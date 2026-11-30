@@ -1,0 +1,4 @@
+-- 30/11/2026: console_team_delete untuk pendaftaran dari batch (massal/susulan/pemulihan):
+-- kolom "Nama tim" di baris lembar anggota tim dikosongkan dan total batch dihitung ulang (jo.bulk_batch_recalc),
+-- supaya tim tidak muncul lagi saat batch dibatalkan lalu dikirim ulang. (string patch; lihat migrasi hapus_tim_ikut_batch_dan_lembar)
+-- Dipakai pertama: Playfield Kids Academy, JO26-WAG-0246 (lembar JO26-SL-027) -> tanpa beregu, Rp1.500.000.
