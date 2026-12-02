@@ -65,6 +65,46 @@
         </div>`).join('')}
       </section>`;
   }
+  JO.addDict({
+    rg_h: ['Jadwal Ritmik', 'Rhythmic schedule'],
+    rg_l: ['Jadwal resmi Ritmik, 16–18 Desember 2026, Gymnasium Sport Jabar Arcamanik, Bandung.', 'Official Rhythmic schedule, 16–18 December 2026, Gymnasium Sport Jabar Arcamanik, Bandung.'],
+    rg_pt: ['Podium Training', 'Podium Training'], rg_jm: ['Judges Meeting', 'Judges Meeting'], rg_upp: ['UPP (upacara penyerahan penghargaan)', 'Award ceremony'],
+    rg_home: ['Kepulangan peserta', 'Participants depart'],
+    rg_note: ['Technical Meeting dilaksanakan secara Zoom (jadwal menyusul). Jadwal detail diinformasikan pada saat TM.', 'The Technical Meeting will be held on Zoom (schedule to follow). Detailed timings will be shared at the TM.'],
+    rg_pth: ['Urutan podium training, Rabu 16 Desember 2026', 'Podium training order, Wednesday 16 December 2026'],
+    rg_no: ['No', 'No'], rg_club: ['Klub', 'Club'], rg_wu: ['Warm up', 'Warm up'], rg_fop: ['FOP', 'FOP'], rg_gym: ['gymnast', 'gymnasts'],
+  });
+  const RG_DAYS = [
+    ['2026-12-16', '08.00 – 18.00', [['rg_pt'], ['rg_jm']]],
+    ['2026-12-17', '07.30 – 19.00', [['KU 9 – 10', 'Floor, Hoop, Ball'], ['KU 5 – 6', 'Floor, Ball'], ['KU 11 – 12', 'Floor, Ball, Club'], ['rg_upp']]],
+    ['2026-12-18', '08.00 – 18.00', [['KU 7 – 8', 'Floor, Hoop'], ['Junior', 'Hoop, Ball, Club, Ribbon'], ['rg_upp']]],
+    ['2026-12-19', '', [['rg_home']]],
+  ];
+  const RG_PT = [
+    ['1', [['Flexa Gymnastic', 13], ['Sumedang Gymnastic', 4], ['Indramayu Gymnastic', 1]], '07.00 – 08.00', '08.00 – 09.00'],
+    ['2', [['Idola', 17]], '08.00 – 09.00', '09.00 – 10.00'],
+    ['3', [['Arena Gymnastic', 18], ['Sensa Gymnastic', 1]], '09.00 – 10.00', '10.00 – 11.00'],
+    ['5', [['Solo RG', 12], ['Persani Surakarta', 4]], '10.00 – 11.00', '11.00 – 12.00'],
+    ['4', [['Jakritmik', 41]], '11.00 – 13.00', '12.00 – 14.00'],
+    ['6', [['Blitz RG', 11], ['RG Bali', 6]], '13.00 – 14.00', '14.00 – 15.00'],
+    ['7', [['Citra Indra', 7], ['Cirebon Gymnastic', 4]], '14.00 – 15.00', '15.00 – 16.00'],
+    ['8', [['Wimilia', 7], ['Bang Indra Gymnastic', 2], ['Puslatcab Gresik', 1]], '15.00 – 16.00', '16.00 – 17.00'],
+    ['9', [['Elastic', 6], ['Galuh Gymnastic', 5], ['Regie Gymnastic', 2]], '16.00 – 17.00', '17.00 – 18.00'],
+  ];
+  function rgSched() {
+    const box = 'border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)';
+    const item = (x) => x.length === 1 ? esc(t(x[0])) : `<strong>${esc(x[0])}</strong> <span class="muted">(${esc(x[1])})</span>`;
+    return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('rg_h'))}</h2><p class="small muted" style="margin:4px 0 14px">${esc(t('rg_l'))}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
+      ${RG_DAYS.map((d) => `<div style="${box}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><strong>${esc(JO.fmtDate(d[0], { weekday: 'long', day: 'numeric', month: 'long' }))}</strong><strong class="num">${esc(d[1])}</strong></div>
+        <ul style="margin:8px 0 0;padding-left:18px">${d[2].map((x) => `<li class="small" style="margin:3px 0">${item(x)}</li>`).join('')}</ul></div>`).join('')}
+      </div>
+      <p class="note" style="margin-top:14px">${esc(t('rg_note'))}</p>
+      <h3 style="margin:22px 0 10px;font-size:1.05rem">${esc(t('rg_pth'))}</h3>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">${esc(t('rg_no'))}</th><th>${esc(t('rg_club'))}</th><th>${esc(t('rg_wu'))}</th><th>${esc(t('rg_fop'))}</th></tr></thead><tbody>
+      ${RG_PT.map((r) => `<tr><td class="c num"><strong>${esc(r[0])}</strong></td><td>${r[1].map((c) => `${esc(c[0])} <span class="tiny muted">${c[1]} ${esc(t('rg_gym'))}</span>`).join('<br>')}</td><td class="num small">${esc(r[2])}</td><td class="num small"><strong>${esc(r[3])}</strong></td></tr>`).join('')}
+      </tbody></table></div></section>`;
+  }
   const app = document.getElementById('app');
   const discs = ['MAG', 'WAG', 'RG', 'AER'];
   let tab = /^#(MAG|WAG|RG|AER)$/.test(location.hash) ? location.hash.slice(1) : 'MAG';
@@ -73,7 +113,7 @@
 
   function body() {
     const cats = data[tab] || [];
-    const art = (tab === 'MAG' || tab === 'WAG') ? artSched(tab) : '';
+    const art = (tab === 'MAG' || tab === 'WAG') ? artSched(tab) : tab === 'RG' ? rgSched() : '';
     if (!cats.length) return art + `<p class="empty">${esc(t(art ? 'sl_empty_art' : 'sl_empty'))}</p>`;
     const s = q.toLowerCase();
     let shown = 0;
