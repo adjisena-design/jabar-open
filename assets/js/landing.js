@@ -67,7 +67,7 @@
     sc_alt: 'A female gymnast walking to the apparatus', sc_days: 'Day by day',
     dec26: 'December 2026', sc_art: "Artistic <em>Men's &amp; Women's</em>",
     day_sat12: 'Sat, 12 Dec', day_sun13: 'Sun, 13 Dec', day_mon14: 'Mon, 14 Dec', day_tue15: 'Tue, 15 Dec', day_wed16: 'Wed, 16 Dec', day_thu17: 'Thu, 17 Dec', day_fri18: 'Fri, 18 Dec', day_sat19: 'Sat, 19 Dec', day_sun20: 'Sun, 20 Dec',
-    sc_a1: 'Judges meeting, podium training for MAG Level 4, WAG Level 4 and Junior', sc_comp: 'Competition', sc_upp: 'Award ceremony', sc_tba: 'To be announced',
+    sc_a1: 'Podium training, 13.00 – 14.30 – 16.00', sc_a2: 'Competition · Sessions 1–3', sc_a3: 'Competition · Sessions 4–6', sc_a4: 'Competition · Sessions 7–9', sc_aj: 'Official schedule', sc_alink: 'Times and categories per session', sc_comp: 'Competition', sc_upp: 'Award ceremony', sc_tba: 'To be announced',
     sc_r1: 'Judges meeting, podium training, competition', sc_e1: 'Orientation meeting (max. 1 coach and/or 1 manager per delegation), judges refresher, official training', sc_e2: 'Competition and award ceremony',
     mem_eyebrow: 'From the arena', mem_title: 'Moments that <em>brought us here.</em>',
     at_eyebrow: 'Athlete registration is open', at_t1: 'This is your stage.', at_t2: 'Show who you are.',

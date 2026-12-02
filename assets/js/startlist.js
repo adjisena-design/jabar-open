@@ -11,6 +11,60 @@
     sl_noresult: ['Tidak ada yang cocok.', 'No matches.'],
     sl_team_only: ['beregu', 'team'], sl_team_only_t: ['Khusus beregu: dinilai untuk tim, tidak diperingkat perorangan', 'Team only: scored for the team, not ranked individually'],
   });
+  JO.addDict({
+    sc_h: ['Jadwal sesi Artistik', 'Artistic session schedule'],
+    sc_l: ['Jadwal resmi Artistik Putra dan Artistik Putri, 12–15 Desember 2026, Gymnasium Arcamanik, Bandung.', "Official Men's and Women's Artistic schedule, 12–15 December 2026, Gymnasium Arcamanik, Bandung."],
+    sc_day: ['Hari', 'Day'], sc_ses: ['Sesi', 'Session'], sc_time: ['Jam', 'Time'], sc_cat: ['Level & kategori', 'Level & category'],
+    sc_pt: ['Podium Training', 'Podium Training'],
+    sl_empty_art: ['Grup dan urutan tampil disiplin ini belum diumumkan.', 'Groups and start order for this discipline have not been announced yet.'],
+  });
+  // Jadwal resmi Artistik (dari panitia, 2 Des 2026). [hari, sesi, jam, disiplin, teks]
+  const ART = [
+    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['WAG'], 'WAG L5 – L6 – Pre Junior'],
+    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['MAG', 'WAG'], 'MAG – WAG Junior'],
+    ['2026-12-13', '1', '07.30 – 09.30', ['WAG'], 'WAG L2 · 9+ (1)'],
+    ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 12+'],
+    ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 11-'],
+    ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L6'],
+    ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG Pre Junior'],
+    ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG Junior'],
+    ['2026-12-13', '3', '13.00 – 15.30', ['WAG'], 'WAG L2 · 9+ (2)'],
+    ['2026-12-13', '3', '13.00 – 15.30', ['WAG'], 'WAG L5 · 12-'],
+    ['2026-12-13', '3', '13.00 – 15.30', ['WAG'], 'WAG L5 · 13+'],
+    ['2026-12-14', '4', '07.30 – 11.40', ['MAG'], 'MAG L3 – L4 – Junior'],
+    ['2026-12-14', '4', '08.00 – 10.00', ['WAG'], 'WAG L3 · 9-'],
+    ['2026-12-14', '5', '10.30 – 12.30', ['WAG'], 'WAG L3 · 10-'],
+    ['2026-12-14', '6', '13.00 – 15.00', ['MAG'], 'MAG L2'],
+    ['2026-12-14', '6', '13.00 – 15.00', ['WAG'], 'WAG L1 · 6-'],
+    ['2026-12-15', '7', '08.00 – 10.00', ['WAG'], 'WAG L1 · 7–8'],
+    ['2026-12-15', '7', '08.00 – 10.00', ['MAG'], 'MAG L1'],
+    ['2026-12-15', '8', '10.30 – 12.00', ['WAG'], 'WAG L1 · 9+'],
+    ['2026-12-15', '8', '10.30 – 12.00', ['WAG'], 'WAG L2 · 6-'],
+    ['2026-12-15', '9', '12.00 – 14.00', ['WAG'], 'WAG L2 · 7–8'],
+  ];
+  const catTxt = (x) => {
+    const en = JO.lang === 'en';
+    return x.replace(/MAG/g, en ? "Men's Artistic" : 'Artistik Putra').replace(/WAG/g, en ? "Women's Artistic" : 'Artistik Putri')
+      .replace(/(\d+)\+/, en ? '$1 yrs & over' : '$1 thn & keatas').replace(/(\d+)-(?=\s|$)/, en ? '$1 yrs & under' : '$1 thn & kebawah')
+      .replace(/(\d+)–(\d+)$/, en ? '$1–$2 yrs' : '$1–$2 thn');
+  };
+  function artSched(d) {
+    const rows = ART.filter((r) => r[3].includes(d));
+    const days = [];
+    rows.forEach((r) => {
+      let day = days.find((x) => x.d === r[0]); if (!day) days.push(day = { d: r[0], ses: [] });
+      let se = day.ses.find((x) => x.s === r[1] && x.t === r[2]); if (!se) day.ses.push(se = { s: r[1], t: r[2], c: [] });
+      se.c.push(catTxt(r[4]));
+    });
+    return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('sc_h'))}</h2><p class="small muted" style="margin:4px 0 14px">${esc(t('sc_l'))}</p>
+      ${days.map((day) => `<h3 style="margin:18px 0 10px;font-size:1.05rem">${esc(JO.fmtDate(day.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
+        ${day.ses.map((se) => `<div style="border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="tiny muted" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">${esc(se.s === 'PT' ? t('sc_pt') : t('sc_ses') + ' ' + se.s)}</span><strong class="num">${esc(se.t)}</strong></div>
+          <ul style="margin:8px 0 0;padding-left:18px">${se.c.map((c) => `<li class="small" style="margin:3px 0">${esc(c)}</li>`).join('')}</ul></div>`).join('')}
+        </div>`).join('')}
+      </section>`;
+  }
   const app = document.getElementById('app');
   const discs = ['MAG', 'WAG', 'RG', 'AER'];
   let tab = /^#(MAG|WAG|RG|AER)$/.test(location.hash) ? location.hash.slice(1) : 'MAG';
@@ -19,7 +73,8 @@
 
   function body() {
     const cats = data[tab] || [];
-    if (!cats.length) return `<p class="empty">${esc(t('sl_empty'))}</p>`;
+    const art = (tab === 'MAG' || tab === 'WAG') ? artSched(tab) : '';
+    if (!cats.length) return art + `<p class="empty">${esc(t(art ? 'sl_empty_art' : 'sl_empty'))}</p>`;
     const s = q.toLowerCase();
     let shown = 0;
     const html = cats.map((c) => {
@@ -33,7 +88,7 @@
           <td>${esc(e.club)}<br><span class="tiny muted">${esc(e.region || '')}</span></td></tr>`).join('')}
         </tbody></table></div></section>`;
     }).join('');
-    return shown ? html : `<p class="empty">${esc(t('sl_noresult'))}</p>`;
+    return art + (shown ? html : `<p class="empty">${esc(t('sl_noresult'))}</p>`);
   }
   function render() {
     app.innerHTML = `<div class="page-head"><h1>${esc(t('sl_title'))}</h1><p>${esc(t('sl_lead'))}</p></div>
