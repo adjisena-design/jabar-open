@@ -284,3 +284,14 @@ dialog::backdrop{background:rgba(19,40,74,.5)}
   .footer .logos{padding-bottom:16px;border-bottom:1px solid var(--line-2);width:100%}
   .footer-in > div:last-child{padding-top:14px}
 }
+
+/* urutan podium training Ritmik: satu klub per baris, kolom gymnast rata kanan, tabel bergeser ke samping di ponsel */
+table.tbl-pt{min-width:560px}
+.tbl-pt td,.tbl-pt th{white-space:nowrap;vertical-align:middle}
+.tbl-pt tbody.pt-g + tbody.pt-g tr:first-child td{border-top:2px solid var(--line)}
+.tbl-pt tbody.pt-g td{border-bottom:1px solid #eef1f6}
+.tbl-pt .pt-no{width:56px;font-size:1rem;background:#fafbfd}
+.tbl-pt .pt-n{width:1%;padding-right:18px;font-variant-numeric:tabular-nums}
+.tbl-pt .pt-t{width:1%;padding-left:18px;padding-right:18px;font-variant-numeric:tabular-nums}
+.tbl-pt .pt-sum td{font-size:.8rem;padding-top:5px;padding-bottom:7px}
+.tbl-pt .pt-sum td{background:#fafbfd}

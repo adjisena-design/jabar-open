@@ -72,7 +72,7 @@
     rg_home: ['Kepulangan peserta', 'Participants depart'],
     rg_note: ['Technical Meeting dilaksanakan secara Zoom (jadwal menyusul). Jadwal detail diinformasikan pada saat TM.', 'The Technical Meeting will be held on Zoom (schedule to follow). Detailed timings will be shared at the TM.'],
     rg_pth: ['Urutan podium training, Rabu 16 Desember 2026', 'Podium training order, Wednesday 16 December 2026'],
-    rg_no: ['No', 'No'], rg_club: ['Klub', 'Club'], rg_wu: ['Warm up', 'Warm up'], rg_fop: ['FOP', 'FOP'], rg_gym: ['gymnast', 'gymnasts'],
+    rg_no: ['No', 'No'], rg_club: ['Klub', 'Club'], rg_wu: ['Warm up', 'Warm up'], rg_fop: ['FOP', 'FOP'], rg_gym: ['gymnast', 'gymnasts'], rg_gymh: ['Gymnast', 'Gymnasts'], rg_total: ['Jumlah', 'Total'],
   });
   const RG_DAYS = [
     ['2026-12-16', '08.00 – 18.00', [['rg_pt'], ['rg_jm']]],
@@ -101,9 +101,10 @@
       </div>
       <p class="note" style="margin-top:14px">${esc(t('rg_note'))}</p>
       <h3 style="margin:22px 0 10px;font-size:1.05rem">${esc(t('rg_pth'))}</h3>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">${esc(t('rg_no'))}</th><th>${esc(t('rg_club'))}</th><th>${esc(t('rg_wu'))}</th><th>${esc(t('rg_fop'))}</th></tr></thead><tbody>
-      ${RG_PT.map((r) => `<tr><td class="c num"><strong>${esc(r[0])}</strong></td><td>${r[1].map((c) => `${esc(c[0])} <span class="tiny muted">${c[1]} ${esc(t('rg_gym'))}</span>`).join('<br>')}</td><td class="num small">${esc(r[2])}</td><td class="num small"><strong>${esc(r[3])}</strong></td></tr>`).join('')}
-      </tbody></table></div></section>`;
+      <div class="tbl-wrap"><table class="tbl tbl-pt"><thead><tr><th class="c">${esc(t('rg_no'))}</th><th>${esc(t('rg_club'))}</th><th class="r">${esc(t('rg_gymh'))}</th><th>${esc(t('rg_wu'))}</th><th>${esc(t('rg_fop'))}</th></tr></thead>
+      ${RG_PT.map((r) => { const n = r[1].length; const rs = n > 1 ? n + 1 : 1; const sum = r[1].reduce((a2, c) => a2 + c[1], 0);
+        return `<tbody class="pt-g">${r[1].map((c, i) => `<tr>${i === 0 ? `<td class="c num pt-no" rowspan="${rs}"><strong>${esc(r[0])}</strong></td>` : ''}<td class="pt-club">${esc(c[0])}</td><td class="r num pt-n">${c[1]}</td>${i === 0 ? `<td class="num pt-t" rowspan="${rs}">${esc(r[2])}</td><td class="num pt-t" rowspan="${rs}"><strong>${esc(r[3])}</strong></td>` : ''}</tr>`).join('')}${n > 1 ? `<tr class="pt-sum"><td class="pt-club muted">${esc(t('rg_total'))}</td><td class="r num pt-n"><strong>${sum}</strong></td></tr>` : ''}</tbody>`; }).join('')}
+      </table></div></section>`;
   }
   const app = document.getElementById('app');
   const discs = ['MAG', 'WAG', 'RG', 'AER'];
