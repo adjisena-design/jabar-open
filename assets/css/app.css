@@ -296,7 +296,34 @@ table.tbl-pt{min-width:560px}
 .tbl-pt .pt-sum td{font-size:.8rem;padding-top:5px;padding-bottom:7px}
 .tbl-pt .pt-sum td{background:#fafbfd}
 
-/* rincian waktu sesi Artistik */
-table.sc-ph{width:100%;margin:10px 0 0;border-collapse:collapse;font-size:.8rem}
-table.sc-ph th{text-align:left;font-weight:600;color:var(--muted,#5b6b88);padding:3px 0;border-top:1px solid #eef1f6}
-table.sc-ph td{text-align:right;padding:3px 0;border-top:1px solid #eef1f6;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* jadwal sesi Artistik: hierarki hari > sesi > kategori > rincian waktu */
+.scx h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scx-disc{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px}
+.scx-disc.w{background:#fde8ee;color:#a3244c}.scx-disc.m{background:var(--blue-lt);color:var(--blue-d)}
+.scx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 6px;font-size:.78rem;color:var(--muted)}
+.scx-legend span::before,.scx-ph li span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+span.wu::before{background:#9db3d4}span.mi::before{background:#5f7fb0}span.co::before{background:var(--blue-d)}span.aw::before{background:#d9a930}
+.scx-day{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:22px 0 12px;padding:10px 16px;border-radius:12px;background:var(--ink);color:#fff}
+.scx-dn{font-weight:800;font-size:1.05rem}.scx-dd{opacity:.85}
+.scx-dt{margin-left:auto;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e4c87d}
+.scx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.scx-card{border:1px solid var(--line-2);border-radius:14px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.scx-card header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--blue-lt);border-bottom:1px solid var(--line)}
+.scx-card.pt header{background:#fbf4e1;border-bottom-color:#f0e2b8}
+.scx-tag{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--blue);padding:4px 9px;border-radius:7px}
+.scx-card.pt .scx-tag{background:#8a6a1f}
+.scx-card header strong{font-size:1.12rem;color:var(--ink);white-space:nowrap}
+.scx-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px;flex:1}
+.scx-cats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scx-cats li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding-left:10px;border-left:3px solid var(--blue-2);line-height:1.35}
+.scx-card.pt .scx-cats li{border-left-color:#d9a930}
+.scx-cats b{color:var(--ink);font-size:.98rem}.scx-cats span{color:var(--ink-2);font-size:.88rem}
+.scx-clubs>span{display:block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.scx-clubs p{margin:0;display:flex;flex-wrap:wrap;gap:5px}
+.scx-clubs i{font-style:normal;font-size:.78rem;color:var(--ink-2);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.scx-ph{list-style:none;margin:auto 0 0;padding:10px 0 0;border-top:1px dashed var(--line-2);display:flex;flex-direction:column;gap:2px}
+.scx-ph li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.82rem;color:var(--muted);padding:4px 8px;border-radius:7px}
+.scx-ph li span{display:flex;align-items:center}
+.scx-ph li b{font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scx-ph li.co{background:var(--blue-lt);color:var(--blue-d);font-weight:700}.scx-ph li.co b{color:var(--ink);font-weight:800}
+.scx-ph li.aw b{color:#8a6a1f}
