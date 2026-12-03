@@ -322,8 +322,8 @@ span.wu::before{background:#9db3d4}span.mi::before{background:#5f7fb0}span.co::b
 .scx-clubs summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
 .scx-clubs summary::-webkit-details-marker{display:none}
 .scx-clubs summary::after{content:"Lihat";font-weight:600;color:var(--blue);font-size:.76rem}
-.scx-clubs[open] summary::after{content:"Tutup"}
-html[lang=en] .scx-clubs summary::after{content:"Show"} html[lang=en] .scx-clubs[open] summary::after{content:"Hide"}
+.scx-clubs[open]:not(.closing) summary::after{content:"Tutup"}
+html[lang=en] .scx-clubs summary::after{content:"Show"} html[lang=en] .scx-clubs[open]:not(.closing) summary::after{content:"Hide"}
 .scx-clubs ul{margin:0;padding:2px 12px 10px 28px;font-size:.84rem;color:var(--ink);line-height:1.45}
 .scx-clubs li{margin:2px 0}
 .scx-ph{list-style:none;margin:auto 0 0;padding:10px 0 0;border-top:1px dashed var(--line-2);display:flex;flex-direction:column;gap:2px}

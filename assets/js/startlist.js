@@ -111,6 +111,51 @@
       }).join('')}
       </section>`;
   }
+  // ---------- lipatan: buka-tutup halus (sama seperti beranda) ----------
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateDetails(d) {
+    if (d.dataset.anim) return; d.dataset.anim = '1';
+    const sum = d.querySelector(':scope > summary');
+    const body = d.querySelector(':scope > :not(summary)');
+    if (!sum || !body || reduce || typeof d.animate !== 'function') return;
+    let anim = null; let fade = null; let closing = false;
+    const edge = () => d.offsetHeight - d.clientHeight; // garis tepi details
+    function done(isOpen) {
+      d.open = isOpen;
+      d.classList.remove('closing');
+      anim = null; closing = false;
+      d.style.height = ''; d.style.overflow = '';
+    }
+    function run(from, to, isOpen) {
+      if (anim) { anim.onfinish = null; anim.cancel(); }
+      if (fade) fade.cancel();
+      anim = d.animate({ height: [from + 'px', to + 'px'] }, { duration: isOpen ? 420 : 320, easing: isOpen ? 'cubic-bezier(.22,.8,.24,1)' : 'cubic-bezier(.4,0,.2,1)' });
+      fade = body.animate(isOpen ? { opacity: [0, 1], transform: ['translateY(-6px)', 'none'] } : { opacity: [1, 0] },
+        { duration: isOpen ? 360 : 220, delay: isOpen ? 60 : 0, easing: 'ease-out', fill: 'both' });
+      anim.onfinish = () => { done(isOpen); if (fade) { fade.cancel(); fade = null; } };
+    }
+    sum.addEventListener('click', (e) => {
+      e.preventDefault();
+      d.style.overflow = 'hidden';
+      if (closing || !d.open) {
+        // buka: kunci tinggi sekarang, tampilkan isi, lalu tumbuh ke tinggi penuh
+        const from = d.offsetHeight;
+        d.style.height = from + 'px';
+        d.open = true; d.classList.remove('closing');
+        closing = false;
+        requestAnimationFrame(() => run(from, sum.offsetHeight + body.offsetHeight + edge(), true));
+      } else {
+        closing = true;
+        d.classList.add('closing');
+        run(d.offsetHeight, sum.offsetHeight + edge(), false);
+      }
+    });
+  }
+  // kartu jadwal digambar ulang setelah data dimuat, jadi lipatan disiapkan saat pertama disentuh
+  document.addEventListener('click', (e) => {
+    const sum = e.target.closest && e.target.closest('details > summary');
+    if (sum && !sum.parentElement.dataset.anim) animateDetails(sum.parentElement);
+  }, true);
   JO.addDict({
     rg_h: ['Jadwal Ritmik', 'Rhythmic schedule'],
     rg_l: ['Jadwal resmi Ritmik, 16–18 Desember 2026, Gymnasium Sport Jabar Arcamanik, Bandung.', 'Official Rhythmic schedule, 16–18 December 2026, Gymnasium Sport Jabar Arcamanik, Bandung.'],
