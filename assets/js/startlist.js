@@ -18,10 +18,10 @@
     sc_pt: ['Podium Training', 'Podium Training'],
     sl_empty_art: ['Grup dan urutan tampil disiplin ini belum diumumkan.', 'Groups and start order for this discipline have not been announced yet.'],
   });
-  // Jadwal resmi Artistik (dari panitia, 2 Des 2026). [hari, sesi, jam, disiplin, teks]
+  // Jadwal resmi Artistik (dari panitia, 2 Des 2026; revisi 3 Des: Sesi 5 L3 10+, podium training MAG L4/Junior dan WAG L4-L6/Pre Junior/Junior). [hari, sesi, jam, disiplin, teks]
   const ART = [
-    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['WAG'], 'WAG L5 – L6 – Pre Junior'],
-    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['MAG', 'WAG'], 'MAG – WAG Junior'],
+    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['MAG'], 'MAG L4 – Junior'],
+    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['WAG'], 'WAG L4 – L5 – L6 – Pre Junior – Junior'],
     ['2026-12-13', '1', '07.30 – 09.30', ['WAG'], 'WAG L2 · 9+ (1)'],
     ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 12+'],
     ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 11-'],
@@ -33,7 +33,7 @@
     ['2026-12-13', '3', '13.00 – 15.30', ['WAG'], 'WAG L5 · 13+'],
     ['2026-12-14', '4', '07.30 – 11.40', ['MAG'], 'MAG L3 – L4 – Junior'],
     ['2026-12-14', '4', '08.00 – 10.00', ['WAG'], 'WAG L3 · 9-'],
-    ['2026-12-14', '5', '10.30 – 12.30', ['WAG'], 'WAG L3 · 10-'],
+    ['2026-12-14', '5', '10.30 – 12.30', ['WAG'], 'WAG L3 · 10+'],
     ['2026-12-14', '6', '13.00 – 15.00', ['MAG'], 'MAG L2'],
     ['2026-12-14', '6', '13.00 – 15.00', ['WAG'], 'WAG L1 · 6-'],
     ['2026-12-15', '7', '08.00 – 10.00', ['WAG'], 'WAG L1 · 7–8'],
