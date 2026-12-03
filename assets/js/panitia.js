@@ -107,11 +107,11 @@
     let c = CLONES.get(w);
     if (!c) {
       c = document.createElement('div'); c.className = 'tbl-stick';
-      c.innerHTML = '<table class="tbl"></table>';
+      c.innerHTML = '<div class="in"><table class="tbl"></table></div>';
       document.body.appendChild(c); CLONES.set(w, c);
-      w.addEventListener('scroll', () => { c.firstChild.style.transform = `translateX(${-w.scrollLeft}px)`; }, { passive: true });
+      w.addEventListener('scroll', () => { c.querySelector('table').style.transform = `translateX(${-w.scrollLeft}px)`; }, { passive: true });
     }
-    const tb = c.firstChild; tb.innerHTML = ''; tb.appendChild(th.cloneNode(true));
+    const tb = c.querySelector('table'); tb.innerHTML = ''; tb.appendChild(th.cloneNode(true));
     tb.style.width = t.offsetWidth + 'px';
     const src = th.querySelectorAll('th'); const dst = tb.querySelectorAll('th');
     src.forEach((x, i) => { if (dst[i]) { const wd = x.getBoundingClientRect().width + 'px'; dst[i].style.width = wd; dst[i].style.minWidth = wd; dst[i].style.maxWidth = wd; } });
@@ -139,7 +139,7 @@
     CLONES.forEach((c, w) => {
       const r = w.getBoundingClientRect(); const h = w.querySelector(':scope > table.tbl > thead').offsetHeight;
       const on = r.top < top && r.bottom > top + h * 2;
-      if (on) { c.style.left = r.left + 'px'; c.style.width = w.clientWidth + 'px'; c.style.top = top + 'px'; }
+      if (on) { c.style.left = r.left + 'px'; c.style.width = r.width + 'px'; c.style.paddingLeft = w.clientLeft + 'px'; c.style.top = (Math.floor(top) - 1) + 'px'; }
       c.classList.toggle('on', on);
     });
   }

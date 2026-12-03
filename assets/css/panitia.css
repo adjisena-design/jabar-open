@@ -638,13 +638,14 @@ body[data-page="panitia"] .app-chips span{font-size:.72rem;font-weight:700;lette
 
 @media (min-width:701px){
   body[data-page="panitia"] .tbl-wrap.fits{overflow:visible}
-  body[data-page="panitia"] .tbl-wrap.fits > .tbl > thead th{position:sticky;top:var(--tl-h,62px);z-index:6;transform:none !important}
+  body[data-page="panitia"] .tbl-wrap.fits > .tbl > thead th{position:sticky;top:calc(var(--tl-h,62px) - 1px);z-index:6;transform:none !important}
   body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:first-child{border-bottom-left-radius:11px}
   body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:last-child{border-bottom-right-radius:11px}
 }
 
 /* salinan kepala tabel lebar (fixed) */
-body[data-page="panitia"] .tbl-stick{position:fixed;z-index:19;overflow:hidden;display:none;pointer-events:none;box-shadow:0 6px 10px -6px rgba(19,40,74,.45)}
+body[data-page="panitia"] .tbl-stick{position:fixed;z-index:19;overflow:hidden;display:none;pointer-events:none;box-sizing:border-box;background:var(--paper)}
+body[data-page="panitia"] .tbl-stick > .in{overflow:hidden;border-radius:12px 12px 0 0;background:var(--ink);box-shadow:0 6px 10px -6px rgba(19,40,74,.45)}
 body[data-page="panitia"] .tbl-stick.on{display:block}
 body[data-page="panitia"] .tbl-stick table.tbl{table-layout:fixed;border-collapse:collapse;font-size:.84rem;margin:0}
 body[data-page="panitia"] .tbl-stick th{border-radius:0 !important}
