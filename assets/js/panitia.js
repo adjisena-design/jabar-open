@@ -97,30 +97,50 @@
     }
   }
   // ---------- kepala tabel tetap terlihat saat halaman digulir ----------
-  // Tabel yang muat selebar layar memakai position:sticky (mulus, tanpa JS saat menggulir).
-  // Tabel yang lebih lebar dari layar (bisa digeser ke samping) memakai cadangan: kepala digeser mengikuti gulir.
-  let stickRaf = 0; let fitRaf = 0;
+  // Tabel yang muat selebar layar: position:sticky (mulus, tanpa JS saat menggulir).
+  // Tabel yang lebih lebar (bisa digeser ke samping): salinan kepala berposisi tetap (fixed) di bawah bilah atas;
+  // posisinya dipegang browser, JS hanya menampilkan/menyembunyikan dan menyamakan geseran samping.
+  let stickRaf = 0; let fitRaf = 0; const CLONES = new Map();
   const topH = () => { const tl = document.querySelector('.topline'); return tl ? Math.max(0, tl.getBoundingClientRect().bottom) : 0; };
+  function buildClone(w) {
+    const t = w.querySelector(':scope > table.tbl'); const th = t && t.tHead; if (!th) return null;
+    let c = CLONES.get(w);
+    if (!c) {
+      c = document.createElement('div'); c.className = 'tbl-stick';
+      c.innerHTML = '<table class="tbl"></table>';
+      document.body.appendChild(c); CLONES.set(w, c);
+      w.addEventListener('scroll', () => { c.firstChild.style.transform = `translateX(${-w.scrollLeft}px)`; }, { passive: true });
+    }
+    const tb = c.firstChild; tb.innerHTML = ''; tb.appendChild(th.cloneNode(true));
+    tb.style.width = t.offsetWidth + 'px';
+    const src = th.querySelectorAll('th'); const dst = tb.querySelectorAll('th');
+    src.forEach((x, i) => { if (dst[i]) { const wd = x.getBoundingClientRect().width + 'px'; dst[i].style.width = wd; dst[i].style.minWidth = wd; dst[i].style.maxWidth = wd; } });
+    tb.style.transform = `translateX(${-w.scrollLeft}px)`;
+    return c;
+  }
   function fitTables() {
     fitRaf = 0;
     const tl = document.querySelector('.topline');
     document.documentElement.style.setProperty('--tl-h', (tl ? tl.offsetHeight : 0) + 'px');
+    const desk = window.matchMedia('(min-width:701px)').matches;
     document.querySelectorAll('.main .tbl-wrap').forEach((w) => {
-      const t = w.querySelector(':scope > table.tbl'); if (!t) return;
-      w.classList.toggle('fits', t.offsetWidth <= w.clientWidth + 1);
+      const t = w.querySelector(':scope > table.tbl'); if (!t || !t.tHead) return;
+      w.classList.remove('fits'); // ukur dalam keadaan bisa digeser, supaya lebar wadah tidak ikut melebar
+      const fits = t.offsetWidth <= w.clientWidth + 1;
+      w.classList.toggle('fits', fits);
+      if (desk && !fits) buildClone(w); else if (CLONES.has(w)) { CLONES.get(w).remove(); CLONES.delete(w); }
     });
+    CLONES.forEach((c, w) => { if (!document.body.contains(w)) { c.remove(); CLONES.delete(w); } });
     stickHeads();
   }
   function stickHeads() {
     stickRaf = 0;
     const top = topH();
-    document.querySelectorAll('.main .tbl-wrap:not(.fits) > table.tbl > thead').forEach((th) => {
-      const cells = th.querySelectorAll('th');
-      if (!cells.length || getComputedStyle(th).display === 'none') return;
-      const r = th.parentElement.getBoundingClientRect(); const h = th.offsetHeight;
-      const off = r.top < top ? Math.max(0, Math.min(top - r.top, r.height - h * 2)) : 0;
-      th.classList.toggle('is-stuck', off > 0);
-      cells.forEach((c) => { c.style.transform = off ? `translateY(${off}px)` : ''; });
+    CLONES.forEach((c, w) => {
+      const r = w.getBoundingClientRect(); const h = w.querySelector(':scope > table.tbl > thead').offsetHeight;
+      const on = r.top < top && r.bottom > top + h * 2;
+      if (on) { c.style.left = r.left + 'px'; c.style.width = w.clientWidth + 'px'; c.style.top = top + 'px'; }
+      c.classList.toggle('on', on);
     });
   }
   const stickSoon = () => { if (!stickRaf) stickRaf = requestAnimationFrame(stickHeads); };

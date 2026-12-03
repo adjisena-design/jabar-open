@@ -626,7 +626,6 @@ body[data-page="panitia"] .tbl > tbody > tr > td:has(> .stk){font-weight:400}
 
 /* kepala tabel menempel di bawah bilah atas saat digulir */
 body[data-page="panitia"] .tbl > thead th{position:relative;z-index:6}
-body[data-page="panitia"] .tbl > thead.is-stuck th{box-shadow:0 6px 10px -6px rgba(19,40,74,.45);border-radius:0 !important}
 /* alat kategori: chip pendek, tidak terpotong ke banyak baris */
 body[data-page="panitia"] .app-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:118px;max-width:220px}
 body[data-page="panitia"] .app-chips span{font-size:.72rem;font-weight:700;letter-spacing:.03em;color:var(--ink-2);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
@@ -643,3 +642,10 @@ body[data-page="panitia"] .app-chips span{font-size:.72rem;font-weight:700;lette
   body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:first-child{border-bottom-left-radius:11px}
   body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:last-child{border-bottom-right-radius:11px}
 }
+
+/* salinan kepala tabel lebar (fixed) */
+body[data-page="panitia"] .tbl-stick{position:fixed;z-index:19;overflow:hidden;display:none;pointer-events:none;box-shadow:0 6px 10px -6px rgba(19,40,74,.45)}
+body[data-page="panitia"] .tbl-stick.on{display:block}
+body[data-page="panitia"] .tbl-stick table.tbl{table-layout:fixed;border-collapse:collapse;font-size:.84rem;margin:0}
+body[data-page="panitia"] .tbl-stick th{border-radius:0 !important}
+@media (max-width:700px){body[data-page="panitia"] .tbl-stick{display:none !important}}
