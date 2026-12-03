@@ -1,0 +1,6 @@
+-- 3 Des 2026: profil atlet publik (migrasi profil_atlet_publik)
+-- * jo.dir_cards: semua kartu atlet has_detail = true
+-- * jo.dir_entry_json: hasil menyertakan 'scores' (per alat) dan 'apparatus'
+-- * public.public_athlete_detail (atlet): tambah 'bio' = athlete_no, nama, gender, usia (2026 - tahun lahir),
+--   klub, kab/kota, provinsi, negara, disiplin, photo (hanya jo.photo_ok), photo_hidden. Tanggal lahir tidak dikirim.
+-- Diterapkan via DO-block replace() pada pg_get_functiondef; lihat riwayat migrasi Supabase.

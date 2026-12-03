@@ -4,7 +4,7 @@
   const { t, esc, rpc } = JO;
   JO.addDict({
     at_title: ['Atlet', 'Athletes'],
-    at_lead: ['Atlet dan tim beregu yang terdaftar penuh di Jabar Open 2026. Setelah jadwal pertandingan atau hasil diumumkan, klik kartu untuk melihat jadwal tampil dan medali.', 'Fully registered athletes and teams at Jabar Open 2026. Once the competition schedule or results are announced, tap a card to see start times and medals.'],
+    at_lead: ['Atlet dan tim beregu yang terdaftar penuh di Jabar Open 2026. Ketuk kartu untuk melihat profil, jadwal tampil, dan hasil.', 'Fully registered athletes and teams at Jabar Open 2026. Once the competition schedule or results are announced, tap a card to see start times and medals.'],
     at_soon_t: ['Segera hadir', 'Coming soon'],
     at_soon_d: ['Halaman ini sedang disiapkan. Pantau Instagram @gimnastikjabar.', 'This page is being prepared. Follow Instagram @gimnastikjabar.'],
     at_q: ['Nama atlet, tim, atau klub', 'Athlete, team or club name'],
@@ -30,6 +30,11 @@
     at_pdp: ['Pas foto atlet berusia di bawah 10 tahun tidak ditampilkan untuk melindungi data pribadi anak, sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.', 'Photos of athletes under 10 are not shown, to protect children\'s personal data under Indonesian Law No. 27 of 2022 on Personal Data Protection.'],
     at_pdp_card: ['Foto disembunyikan · UU PDP', 'Photo hidden · data protection'],
     at_err: ['Data tidak bisa dimuat. Coba lagi.', 'Could not load the data. Please try again.'],
+    at_age: ['{n} tahun', '{n} years old'], at_age_note: ['usia pada tahun kompetisi', 'age in competition year'],
+    at_compete: ['Bertanding di', 'Competing in'], at_open: ['Lihat profil', 'View profile'],
+    at_sched_wait: ['Menyusul setelah start list diumumkan.', 'Follows once the start list is published.'],
+    at_res_wait: ['Menyusul setelah hasil diumumkan.', 'Follows once results are published.'],
+    at_scores: ['Nilai per alat', 'Scores by apparatus'], at_total: ['Total', 'Total'],
   });
   const DISC = { MAG: ['Artistik Putra', "Men's Artistic"], WAG: ['Artistik Putri', "Women's Artistic"], RG: ['Ritmik', 'Rhythmic'], AER: ['Aerobik', 'Aerobic'] };
   const disc = (k) => (DISC[k] ? DISC[k][JO.lang === 'en' ? 1 : 0] : k);
@@ -67,7 +72,7 @@
         <p class="ac-cat" title="${esc(allCats)}"><span>${esc((cats || [])[0] || '')}${(cats || []).length > 1 ? ` <b>+${cats.length - 1}</b>` : ''}</span></p>
       </div>`;
     return x.has_detail
-      ? `<li><button type="button" class="acard is-link" data-kind="${x.kind}" data-id="${esc(x.id)}" aria-haspopup="dialog">${inner}<span class="ac-go"><span>${esc(t('at_view'))}</span>${icChev}</span></button></li>`
+      ? `<li><button type="button" class="acard is-link" data-kind="${x.kind}" data-id="${esc(x.id)}" aria-haspopup="dialog" aria-label="${esc(t('at_open') + ': ' + x.name)}">${inner}<span class="ac-chev" aria-hidden="true">${icChev}</span></button></li>`
       : `<li><div class="acard">${inner}</div></li>`;
   }
 
@@ -153,11 +158,19 @@
     const pri = r.priangan_rank ? `<br><span class="small muted">${esc(t('at_pri', { r: r.priangan_rank }))}${r.priangan_medal ? ` <span class="medal ${r.priangan_medal}"></span>` : ''}</span>` : '';
     return `<div class="dl-row"><span class="dl-k">${esc(t('at_result'))}</span><span><strong>${esc(bits.join(' · '))}</strong>${medal}${r.exhibition ? ` <span class="pill">${esc(t('at_exh'))}</span>` : ''}${app}${pri}</span></div>`;
   }
+  function scoreGrid(r, apps) {
+    const sc = r && r.scores; if (!sc || !Object.keys(sc).length) return '';
+    const keys = (apps && apps.length ? apps : Object.keys(sc)).filter((k) => sc[k] != null);
+    if (!keys.length) return '';
+    return `<div class="dscores" aria-label="${esc(t('at_scores'))}">${keys.map((k) => `<span><small>${esc(k)}</small><b class="num">${Number(sc[k]).toFixed(3)}</b>${r.app_medals && r.app_medals[k] ? `<i class="medal ${r.app_medals[k]}" title="${esc(t('medal_' + r.app_medals[k]))}"></i>` : ''}</span>`).join('')}</div>`;
+  }
   function entryBlock(e, title) {
     const name = JO.lang === 'en' ? e.name_en : e.name_id;
     const tags = [e.team_only ? `<span class="pill gold">${esc(t('at_team_only'))}</span>` : '', e.dns ? `<span class="pill bad">${esc(t('at_dns'))}</span>` : ''].join('');
-    const body = (e.schedule ? schedLine(e.schedule) : `<p class="small muted" style="margin:0">${esc(t('at_pending'))}</p>`) + resultLine(e.result);
-    return `<section class="dblock"><h3>${title ? esc(title) + '<br><span class="small muted dsub">' + esc(name) + '</span>' : esc(name)} ${tags}</h3>${body}</section>`;
+    const sched = e.schedule ? schedLine(e.schedule) : `<div class="dl-row"><span class="dl-k">${esc(t('at_sched'))}</span><span class="muted">${esc(t('at_sched_wait'))}</span></div>`;
+    const res = e.result && (e.result.rank != null || e.result.total != null) ? (e.result.scores && Object.keys(e.result.scores).length ? resultLine({ ...e.result, app_medals: null }) : resultLine(e.result)) + scoreGrid(e.result, e.apparatus)
+      : `<div class="dl-row"><span class="dl-k">${esc(t('at_result'))}</span><span class="muted">${esc(t('at_res_wait'))}</span></div>`;
+    return `<section class="dblock"><h3>${title ? esc(title) + '<br><span class="small muted dsub">' + esc(name) + '</span>' : esc(name)} ${tags}</h3>${sched}${res}</section>`;
   }
   function teamResult(r, label) {
     if (!r || (r.rank == null && r.total == null)) return '';
@@ -166,27 +179,61 @@
     return `<section class="dblock dteam"><h3>${esc(label)}</h3><div class="dl-row"><span class="dl-k">${esc(t('at_result'))}</span><span><strong>${esc(bits.join(' · '))}</strong>${med}</span></div></section>`;
   }
 
-  let dlg;
+  let dlg; let dlgAnim = null;
+  const MOTION_OFF = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function closeDlg() {
+    if (!dlg || !dlg.open || dlgAnim) return;
+    if (MOTION_OFF || typeof dlg.animate !== 'function') { dlg.close(); return; }
+    dlg.classList.add('closing');
+    const phone = window.matchMedia('(max-width:620px)').matches;
+    dlgAnim = dlg.animate(phone ? { transform: ['none', 'translateY(100%)'] } : { opacity: [1, 0], transform: ['none', 'translateY(12px) scale(.98)'] },
+      { duration: phone ? 260 : 200, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    dlgAnim.onfinish = () => { const an = dlgAnim; dlgAnim = null; dlg.classList.remove('closing'); dlg.close(); if (an) an.cancel(); };
+  }
+  function bioHead(x, B) {
+    const photo = B && B.photo ? B.photo : x.photo;
+    const hidden = B ? B.photo_hidden : x.photo_hidden;
+    const pic = x.kind === 'team' ? `<span class="pf-pic pf-team">${icTeam}</span>`
+      : photo ? `<img class="pf-pic" src="${esc(photo)}" alt="${esc(x.name)}">`
+      : `<span class="pf-pic pf-ini"><b>${esc(initials(x.name))}</b>${hidden ? `<span class="pf-lock">${icLock}</span>` : ''}</span>`;
+    const place = B ? [B.kab_kota, B.province].filter(Boolean).join(', ') : x.region;
+    const meta = B ? [B.age ? t('at_age', { n: B.age }) : '', gen(B.gender), disc(B.discipline)].filter(Boolean) : [disc(x.discipline), gen(x.gender)];
+    return `<header class="pf">
+      ${pic}
+      <div class="pf-info">
+        ${B && B.athlete_no ? `<span class="bib">${esc(B.athlete_no)}</span>` : ''}
+        <h2>${esc(x.name)}</h2>
+        <p class="pf-meta">${esc(meta.join(' · '))}</p>
+        <p class="pf-club">${esc(B ? B.club : x.club)}</p>
+        ${place ? `<p class="pf-city">${icPin}<span>${esc(place)}</span></p>` : ''}
+        ${hidden ? `<p class="ac-pdp">${icLock}<span>${esc(t('at_pdp'))}</span></p>` : ''}
+      </div>
+      <button type="button" class="dx" aria-label="${esc(t('at_close'))}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header>`;
+  }
   async function openDetail(kind, id, btn) {
     const x = items.find((i) => i.id === id && i.kind === kind); if (!x) return;
-    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'adlg'; document.body.appendChild(dlg); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); }
-    const head = `<header class="dh">${x.kind === 'team' ? `<span class="av av-team">${icTeam}</span>` : x.photo ? `<img class="av" src="${esc(x.photo)}" alt="">` : `<span class="av av-ini">${esc(initials(x.name))}</span>`}
-      <div><h2>${esc(x.name)}</h2><p class="small muted">${esc(x.club)} · ${esc(x.region)}<br>${esc(disc(x.discipline))} · ${esc(gen(x.gender))}</p>${x.photo_hidden ? `<p class="ac-pdp">${icLock}<span>${esc(t('at_pdp'))}</span></p>` : ''}</div>
-      <button type="button" class="dx" aria-label="${esc(t('at_close'))}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header>`;
-    dlg.innerHTML = head + '<div class="db"><div class="empty"><span class="spinner"></span></div></div>';
-    dlg.querySelector('.dx').onclick = () => dlg.close();
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'adlg'; document.body.appendChild(dlg);
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeDlg(); });
+    }
+    if (dlgAnim) { dlgAnim.onfinish = null; dlgAnim.cancel(); dlgAnim = null; dlg.classList.remove('closing'); }
+    const paint = (B, body) => {
+      dlg.innerHTML = bioHead(x, B) + `<div class="db">${body}</div>`;
+      dlg.querySelector('.dx').onclick = closeDlg;
+    };
+    paint(null, '<div class="empty"><span class="spinner"></span></div>');
     dlg.onclose = () => { if (btn && document.contains(btn)) btn.focus(); };
     if (!dlg.open) dlg.showModal();
-    const box = dlg.querySelector('.db');
     try {
       const D = await rpc('public_athlete_detail', { p_kind: kind, p_id: id });
       if (!D.open) { dlg.close(); closed(); return; }
       if (kind === 'team') {
-        box.innerHTML = teamResult(D.result, t('at_team_result')) + `<h3 class="dsec">${esc(t('at_members'))}</h3>` + D.members.map((m) => entryBlock(m, m.name)).join('');
+        paint(null, teamResult(D.result, t('at_team_result')) + `<h3 class="dsec">${esc(t('at_members'))}</h3>` + D.members.map((m) => entryBlock(m, m.name)).join(''));
       } else {
-        box.innerHTML = D.entries.map((e) => entryBlock(e)).join('') + (D.teams || []).map((tm) => teamResult(tm.result, `${t('at_team')}: ${tm.name}`)).join('');
+        paint(D.bio, `<h3 class="dsec">${esc(t('at_compete'))}</h3>` + D.entries.map((e) => entryBlock(e)).join('') + (D.teams || []).map((tm) => teamResult(tm.result, `${t('at_team')}: ${tm.name}`)).join(''));
       }
-    } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message || t('at_err'))}</p>`; }
+    } catch (e) { const box = dlg.querySelector('.db'); if (box) box.innerHTML = `<p class="note bad">${esc(e.message || t('at_err'))}</p>`; }
   }
 
   function closed() {

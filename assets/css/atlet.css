@@ -85,3 +85,48 @@
 
 .acard{min-height:193px}
 @media (max-width:620px){.acard{min-height:171px}.ac-name{-webkit-line-clamp:2}}
+
+/* ---------- profil atlet (pop-up) ---------- */
+.acard.is-link{position:relative}
+.ac-chev{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--blue);background:var(--blue-lt);opacity:.75;transition:opacity .15s,transform .15s}
+.ac-chev svg{width:13px;height:13px}
+.acard.is-link:hover .ac-chev{opacity:1;transform:translateX(2px)}
+.adlg{width:min(620px,calc(100vw - 24px));overflow:auto;overscroll-behavior:contain}
+.adlg[open]{animation:pfIn .32s cubic-bezier(.22,.8,.24,1)}
+.adlg[open]::backdrop{animation:pfFade .3s ease-out}
+.adlg.closing::backdrop{opacity:0;transition:opacity .2s ease}
+@keyframes pfIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pfUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pfFade{from{opacity:0}to{opacity:1}}
+.pf{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;padding:20px 20px 18px;background:linear-gradient(180deg,var(--blue-lt),#fff 85%);border-bottom:1px solid var(--line)}
+.pf-pic{display:block;width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:16px;background:var(--paper);box-shadow:0 14px 30px -18px rgba(19,40,74,.55)}
+.pf-ini,.pf-team{display:grid;place-items:center;position:relative;color:var(--blue-d);background:#dfe7f3}
+.pf-ini b{font-size:2.6rem;letter-spacing:.02em}
+.pf-team svg{width:56px;height:56px}
+.pf-lock{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink-2);box-shadow:0 0 0 1px var(--line)}
+.pf-lock svg{width:15px;height:15px}
+.pf-info{min-width:0;padding-right:40px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.pf-info h2{margin:2px 0 0;font-size:1.35rem;line-height:1.2;color:var(--ink)}
+.pf-meta{margin:0;font-size:.88rem;font-weight:600;color:var(--blue-d)}
+.pf-club{margin:4px 0 0;font-weight:700;color:var(--ink-2)}
+.pf-city{margin:0;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}
+.pf-city svg{width:15px;height:15px;flex:none}
+.pf .ac-pdp{margin-top:6px;max-width:none}
+.pf .dx{position:absolute;top:14px;right:14px}
+.adlg .db{padding:4px 20px 20px}
+.dsec{margin:16px 0 2px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.dscores{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px 86px}
+.dscores span{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:var(--paper);border:1px solid var(--line);font-size:.82rem}
+.dscores small{font-weight:700;color:var(--muted);letter-spacing:.04em}
+.dscores .medal{width:12px;height:12px}
+@media (max-width:620px){
+  .adlg{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:20px 20px 0 0}
+  .adlg[open]{animation:pfUp .34s cubic-bezier(.22,.8,.24,1)}
+  .pf{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 18px 16px}
+  .pf-pic{width:150px}
+  .pf-info{align-items:center;padding-right:0}
+  .pf .ac-pdp{text-align:left}
+  .dscores{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){.adlg[open],.adlg[open]::backdrop{animation:none}}
+.acard.is-link{padding-right:46px}
