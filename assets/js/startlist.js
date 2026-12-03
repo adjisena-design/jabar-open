@@ -18,10 +18,19 @@
     sc_pt: ['Podium Training', 'Podium Training'],
     sl_empty_art: ['Grup dan urutan tampil disiplin ini belum diumumkan.', 'Groups and start order for this discipline have not been announced yet.'],
   });
-  // Jadwal resmi Artistik (dari panitia, 2 Des 2026; revisi 3 Des: Sesi 5 L3 10+, podium training MAG L4/Junior dan WAG L4-L6/Pre Junior/Junior). [hari, sesi, jam, disiplin, teks]
+  JO.addDict({
+    sc_ph: ['Warm up', 'Warm up'], sc_mi: ['March in', 'March in'], sc_comp: ['Kompetisi', 'Competition'], sc_aw: ['Penghargaan', 'Awards'],
+    sc_clubs: ['Klub', 'Clubs'],
+  });
+  // Jadwal resmi Artistik: lembar "Jadwal" di JBO 2026 - ARTISTIK PER SESI 021226 R1 (dikirim PM 3 Des 2026).
+  // [hari, sesi, jam, disiplin, teks]; sesi 'PT1'..'PT4' = podium training.
   const ART = [
-    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['MAG'], 'MAG L4 – Junior'],
-    ['2026-12-12', 'PT', '13.00 – 14.30 – 16.00', ['WAG'], 'WAG L4 – L5 – L6 – Pre Junior – Junior'],
+    ['2026-12-12', 'PT1', '09.00 – 10.30', ['WAG'], 'WAG L4 – L5'],
+    ['2026-12-12', 'PT2', '10.30 – 12.00', ['MAG'], 'MAG Junior'],
+    ['2026-12-12', 'PT2', '10.30 – 12.00', ['WAG'], 'WAG L4'],
+    ['2026-12-12', 'PT3', '12.30 – 14.00', ['MAG'], 'MAG L4'],
+    ['2026-12-12', 'PT3', '12.30 – 14.00', ['WAG'], 'WAG L4 – L5'],
+    ['2026-12-12', 'PT4', '14.00 – 15.30', ['WAG'], 'WAG L4 – L6 – Pre Junior – Junior'],
     ['2026-12-13', '1', '07.30 – 09.30', ['WAG'], 'WAG L2 · 9+ (1)'],
     ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 12+'],
     ['2026-12-13', '2', '09.30 – 12.00', ['WAG'], 'WAG L4 · 11-'],
@@ -42,26 +51,50 @@
     ['2026-12-15', '8', '10.30 – 12.00', ['WAG'], 'WAG L2 · 6-'],
     ['2026-12-15', '9', '12.00 – 14.00', ['WAG'], 'WAG L2 · 7–8'],
   ];
+  // Rincian waktu per sesi (kunci: hari|sesi|jam): [warm up, march in, kompetisi, penghargaan]
+  const ART_PH = {
+    '2026-12-13|1|07.30 – 09.30': ['07.30 – 08.00', '08.00 – 08.10', '08.10 – 09.30', '09.30 – 10.10'],
+    '2026-12-13|2|09.30 – 12.00': ['09.30 – 10.15', '10.15 – 10.25', '10.25 – 12.00', '12.30 – 13.30'],
+    '2026-12-13|3|13.00 – 15.30': ['13.00 – 13.45', '13.45 – 13.55', '13.55 – 15.30', '15.45 – 16.30'],
+    '2026-12-14|4|07.30 – 11.40': ['07.30 – 08.30', '08.30 – 08.40', '08.40 – 11.40', '11.45 – 12.25'],
+    '2026-12-14|4|08.00 – 10.00': ['08.00 – 08.30', '08.30 – 08.40', '08.40 – 10.00', '10.00 – 10.30'],
+    '2026-12-14|5|10.30 – 12.30': ['10.30 – 11.00', '11.00 – 11.10', '11.10 – 12.30', '12.30 – 13.10'],
+    '2026-12-14|6|13.00 – 15.00': ['13.00 – 13.30', '13.30 – 13.40', '13.40 – 15.00', '15.00 – 15.45'],
+    '2026-12-15|7|08.00 – 10.00': ['08.00 – 08.30', '08.30 – 08.40', '08.40 – 10.00', '10.00 – 10.45'],
+    '2026-12-15|8|10.30 – 12.00': ['10.30 – 11.00', '11.00 – 11.10', '11.10 – 12.00', '12.00 – 12.30'],
+    '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
+  };
+  // Klub per sesi podium training (sesuai lembar panitia)
+  const ART_PT_CLUBS = {
+    PT1: 'Arena – Citra Indra – Fast Gym – I Can – Kanika – Fahmi – Flexa – Fight – Playfield',
+    PT2: 'Malang – Phoenix – Purvatara – Rockstar – Neo – Cirebon – Citra Indra – Galuh – Urca',
+    PT3: 'Fight – Nika Jabar – Nika Jakarta – Rockstar – Sanger – SK – Solo – TCC',
+    PT4: 'Aryon – Fast Gym – Flexa – Kanina – Nika – Rockstar – Rozora – Sanger – TGC – Unstoppable – Urca – Venus – Wild Mild – Win Art',
+  };
   const catTxt = (x) => {
     const en = JO.lang === 'en';
     return x.replace(/MAG/g, en ? "Men's Artistic" : 'Artistik Putra').replace(/WAG/g, en ? "Women's Artistic" : 'Artistik Putri')
       .replace(/(\d+)\+/, en ? '$1 yrs & over' : '$1 thn & keatas').replace(/(\d+)-(?=\s|$)/, en ? '$1 yrs & under' : '$1 thn & kebawah')
       .replace(/(\d+)–(\d+)$/, en ? '$1–$2 yrs' : '$1–$2 thn');
   };
+  const sesLabel = (s) => (/^PT\d/.test(s) ? t('sc_pt') + ' · ' + t('sc_ses') + ' ' + s.slice(2) : t('sc_ses') + ' ' + s);
   function artSched(d) {
     const rows = ART.filter((r) => r[3].includes(d));
     const days = [];
     rows.forEach((r) => {
       let day = days.find((x) => x.d === r[0]); if (!day) days.push(day = { d: r[0], ses: [] });
-      let se = day.ses.find((x) => x.s === r[1] && x.t === r[2]); if (!se) day.ses.push(se = { s: r[1], t: r[2], c: [] });
+      let se = day.ses.find((x) => x.s === r[1] && x.t === r[2]); if (!se) day.ses.push(se = { s: r[1], t: r[2], c: [], ph: ART_PH[r[0] + '|' + r[1] + '|' + r[2]], cl: ART_PT_CLUBS[r[1]] });
       se.c.push(catTxt(r[4]));
     });
+    const phases = (ph) => (ph ? `<table class="sc-ph">${['sc_ph', 'sc_mi', 'sc_comp', 'sc_aw'].map((k, i) => `<tr><th>${esc(t(k))}</th><td class="num">${esc(ph[i])}</td></tr>`).join('')}</table>` : '');
     return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('sc_h'))}</h2><p class="small muted" style="margin:4px 0 14px">${esc(t('sc_l'))}</p>
       ${days.map((day) => `<h3 style="margin:18px 0 10px;font-size:1.05rem">${esc(JO.fmtDate(day.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
         ${day.ses.map((se) => `<div style="border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="tiny muted" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">${esc(se.s === 'PT' ? t('sc_pt') : t('sc_ses') + ' ' + se.s)}</span><strong class="num">${esc(se.t)}</strong></div>
-          <ul style="margin:8px 0 0;padding-left:18px">${se.c.map((c) => `<li class="small" style="margin:3px 0">${esc(c)}</li>`).join('')}</ul></div>`).join('')}
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="tiny muted" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">${esc(sesLabel(se.s))}</span><strong class="num">${esc(se.t)}</strong></div>
+          <ul style="margin:8px 0 0;padding-left:18px">${se.c.map((c) => `<li class="small" style="margin:3px 0">${esc(c)}</li>`).join('')}</ul>
+          ${se.cl ? `<p class="tiny muted" style="margin:8px 0 0"><b>${esc(t('sc_clubs'))}:</b> ${esc(se.cl)}</p>` : ''}
+          ${phases(se.ph)}</div>`).join('')}
         </div>`).join('')}
       </section>`;
   }

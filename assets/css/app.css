@@ -295,3 +295,8 @@ table.tbl-pt{min-width:560px}
 .tbl-pt .pt-t{width:1%;padding-left:18px;padding-right:18px;font-variant-numeric:tabular-nums}
 .tbl-pt .pt-sum td{font-size:.8rem;padding-top:5px;padding-bottom:7px}
 .tbl-pt .pt-sum td{background:#fafbfd}
+
+/* rincian waktu sesi Artistik */
+table.sc-ph{width:100%;margin:10px 0 0;border-collapse:collapse;font-size:.8rem}
+table.sc-ph th{text-align:left;font-weight:600;color:var(--muted,#5b6b88);padding:3px 0;border-top:1px solid #eef1f6}
+table.sc-ph td{text-align:right;padding:3px 0;border-top:1px solid #eef1f6;white-space:nowrap;font-variant-numeric:tabular-nums}
