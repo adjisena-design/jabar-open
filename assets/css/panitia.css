@@ -612,3 +612,14 @@ body[data-page="panitia"] .dlg-head h2{color:var(--ink)}
   body[data-page="panitia"] .tbl > tbody > tr:nth-child(even) > td{background:none}
   body[data-page="panitia"] .tbl > tbody > tr > td:first-child{background:var(--blue-lt);margin:-6px 0 6px;padding-top:10px;padding-bottom:10px;border-radius:11px 11px 0 0}
 }
+
+/* sel bertumpuk rapi: kode > nama > klub/kontak > keterangan, jarak seragam */
+body[data-page="panitia"] .stk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:200px;line-height:1.35}
+body[data-page="panitia"] .stk-k{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;font-weight:700;letter-spacing:.03em;white-space:nowrap;color:var(--blue-d);background:var(--blue-lt);border-radius:6px;padding:2px 8px}
+body[data-page="panitia"] .stk-t{font-weight:700;color:var(--ink);font-size:.9rem}
+body[data-page="panitia"] .stk-s{color:var(--ink-2);font-size:.82rem}
+body[data-page="panitia"] .stk-m{color:var(--muted);font-size:.76rem}
+body[data-page="panitia"] a.stk-m{color:var(--blue-d);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+body[data-page="panitia"] .stk .pill{font-size:.7rem}
+body[data-page="panitia"] .tbl > tbody > tr > td:has(> .stk){font-weight:400}
+@media (max-width:700px){body[data-page="panitia"] .stk{min-width:0}}

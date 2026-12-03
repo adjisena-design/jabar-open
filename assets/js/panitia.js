@@ -646,7 +646,7 @@
         ${d.low_categories.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${c.registered}</td><td class="r">${c.paid}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
       <section class="card" style="margin-top:16px"><h2>Pendaftaran terbaru</h2>
         ${d.recent.length ? `<div class="tbl-wrap"><table class="tbl"><tbody>${d.recent.map((r) => `<tr class="click" data-id="${r.id}">
-          <td><span class="code">${esc(r.code)}</span><br><span class="tiny muted">${dt(r.created_at)}</span></td>
+          <td><div class="stk"><span class="stk-k">${esc(r.code)}</span><span class="stk-m">${dt(r.created_at)}</span></div></td>
           <td>${esc(r.club || r.contact_name)}<br><span class="tiny muted">${r.n_athletes} atlet</span></td>
           <td class="r num">${fmtRp(r.total_amount)}</td><td>${pill(r.status)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada pendaftaran.</p>'}</section>`;
     v.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => { location.hash = '#/pendaftaran/' + tr.dataset.id; });
@@ -841,8 +841,8 @@
       list.innerHTML = `<p class="small muted">${rows.length} pendaftaran</p><div class="tbl-wrap"><table class="tbl"><thead><tr>
         <th>Kode</th><th>Pendaftar</th><th>Atlet</th><th class="r">Total</th><th>Status</th><th>Periksa</th></tr></thead><tbody>
         ${rows.map((r) => `<tr class="click" data-id="${r.id}">
-          <td><span class="code">${esc(r.code)}</span><br><span class="tiny muted">${dt(r.created_at)}</span></td>
-          <td>${esc(r.club || '–')}<br><span class="tiny muted">${esc(r.contact_name)}, ${esc(r.region || '')}</span></td>
+          <td><div class="stk"><span class="stk-k">${esc(r.code)}</span><span class="stk-m">${dt(r.created_at)}</span></div></td>
+          <td><div class="stk"><b class="stk-t">${esc(r.club || '–')}</b><span class="stk-s">${esc(r.contact_name)}</span>${r.region ? `<span class="stk-m">${esc(r.region)}</span>` : ''}</div></td>
           <td class="small">${r.team_name ? `<div class="team-l">${r.team_name.split('; ').map((x) => `<span class="pill gold">Tim</span> ${esc(x)}`).join('<br>')}</div>` : ''}${athList(r)}</td>
           <td class="r num">${fmtRp(r.total_amount)}${r.payment_method === 'manual' ? '<br><span class="pill warn">WNA</span>' : ''}${r.bulk_code ? `<br><span class="pill info" title="Pendaftaran massal">${esc(r.bulk_code)}</span>` : ''}</td>
           <td>${pill(r.status)}</td>
@@ -1119,8 +1119,8 @@
       rows = await api('console_music', { p_filter: muFilter });
       if (!rows.length) { list.innerHTML = '<p class="empty">Tidak ada entri yang cocok.</p>'; return; }
       list.innerHTML = `<p class="small muted">${rows.length} atlet</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Atlet</th><th>Kategori</th><th>Tautan</th><th>Status</th><th></th></tr></thead><tbody>
-        ${rows.map((r) => `<tr data-e="${r.entry_id}"><td><span class="bib">${esc(r.athlete_no || '')}</span> <strong>${esc(r.full_name)}</strong><br>
-            <span class="small muted">${esc(r.club)}, <a href="#/pendaftaran/${r.submission_id}">${esc(r.code)}</a></span>${r.payment_status !== 'lunas' ? ` ${pill(r.payment_status)}` : ''}</td>
+        ${rows.map((r) => `<tr data-e="${r.entry_id}"><td><div class="stk">${r.athlete_no ? `<span class="bib">${esc(r.athlete_no)}</span>` : ''}<b class="stk-t">${esc(r.full_name)}</b><span class="stk-s">${esc(r.club)}</span>
+            <a class="stk-m" href="#/pendaftaran/${r.submission_id}">${esc(r.code)}</a>${r.payment_status !== 'lunas' ? pill(r.payment_status) : ''}</div></td>
           <td class="small">${esc(r.category)}${r.startlist_published ? '<br><span class="pill">start list terbit</span>' : ''}</td>
           <td class="small">${Object.keys(r.music || {}).length ? musicLinks(r) : '<span class="muted">–</span>'}
             ${r.music_updated_at ? `<br><span class="tiny muted">diperbarui ${dt(r.music_updated_at)}${r.music_changes ? ', ganti sudah dipakai' : ''}</span>` : ''}</td>
@@ -1449,8 +1449,8 @@
       ${!L.items.length ? '' : !items.length ? `<p class="empty ms-empty">${tab === 'selesai' ? 'Belum ada pendaftaran massal yang ditandai selesai. Tandai dari tab Dalam proses setelah semua batch lunas dan dokumen diperiksa.' : 'Semua pendaftaran massal sudah ditandai selesai.'}</p>`
         : `<div class="tbl-wrap ms-tblw ${tab === 'selesai' ? 'is-done' : ''}"><table class="tbl"><thead><tr><th>Klub</th><th>Pengisi</th><th>Masa pengisian</th><th class="r">Atlet</th><th class="r">Tagihan</th><th>Perlu tindakan</th><th></th></tr></thead><tbody>
         ${items.map((it) => `<tr class="click ${it.completed_at ? 'ms-done' : ''}" data-id="${it.id}">
-          <td><b>${esc(it.club || it.label)}</b><br><span class="tiny muted">${esc(it.code_label)} · kode …${esc(it.code_hint || '')}</span>
-            ${it.completed_at ? `<br><span class="pill ok">Selesai</span> <span class="tiny muted">${dt(it.completed_at)}${it.completed_by ? ' · ' + esc(it.completed_by) : ''}</span>` : ''}</td>
+          <td><div class="stk"><span class="stk-k">${esc(it.code_label)}</span><b class="stk-t">${esc(it.club || it.label)}</b><span class="stk-m">kode …${esc(it.code_hint || '')}</span>
+            ${it.completed_at ? `<span class="stk-m"><span class="pill ok">Selesai</span> ${dt(it.completed_at)}${it.completed_by ? ' · ' + esc(it.completed_by) : ''}</span>` : ''}</div></td>
           <td class="small">${esc(it.owner_name || it.req_name || '–')}${(it.collaborators || []).length ? `<br><span class="tiny muted">+ ${it.collaborators.map((c) => esc(c.name)).join(', ')}</span>` : ''}</td>
           <td>${st(it)}${it.extended_days ? `<br><span class="tiny muted">diperpanjang ${it.extended_days} hari</span>` : ''}</td>
           <td class="r num">${it.rows_sent}/${it.rows}<br><span class="tiny muted">terkirim/diisi</span></td>
