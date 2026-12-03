@@ -12,7 +12,7 @@
     sl_team_only: ['beregu', 'team'], sl_team_only_t: ['Khusus beregu: dinilai untuk tim, tidak diperingkat perorangan', 'Team only: scored for the team, not ranked individually'],
   });
   JO.addDict({
-    sc_h_mag: ['Jadwal sesi Artistik Putra', "Men's Artistic session schedule"], sc_h_wag: ['Jadwal sesi Artistik Putri', "Women's Artistic session schedule"],
+    sc_h_mag: ['Jadwal sesi Artistik Putra', "Men's Artistic session schedule"], sc_mag_note: ['Nomor sesi dipakai bersama Artistik Putri; sesi yang tidak tampil di sini khusus Artistik Putri.', "Session numbers are shared with Women's Artistic; sessions not shown here are Women's Artistic only."], sc_h_wag: ['Jadwal sesi Artistik Putri', "Women's Artistic session schedule"],
     sc_l: ['Jadwal resmi Artistik Putra dan Artistik Putri, 12–15 Desember 2026, Gymnasium Arcamanik, Bandung.', "Official Men's and Women's Artistic schedule, 12–15 December 2026, Gymnasium Arcamanik, Bandung."],
     sc_day: ['Hari', 'Day'], sc_ses: ['Sesi', 'Session'], sc_time: ['Jam', 'Time'], sc_cat: ['Level & kategori', 'Level & category'],
     sc_pt: ['Podium Training', 'Podium Training'],
@@ -95,7 +95,7 @@
     });
     const PH = [['sc_ph', 'wu'], ['sc_mi', 'mi'], ['sc_comp', 'co'], ['sc_aw', 'aw']];
     const phases = (ph) => (ph ? `<ol class="scx-ph">${PH.map(([k, c], i) => `<li class="${c}"><span class="${c}">${esc(t(k))}</span><b class="num">${esc(ph[i])}</b></li>`).join('')}</ol>` : '');
-    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t(d === 'MAG' ? 'sc_h_mag' : 'sc_h_wag'))}</h2>
+    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t(d === 'MAG' ? 'sc_h_mag' : 'sc_h_wag'))}</h2>${d === 'MAG' ? `<p class="small muted" style="margin:4px 0 0">${esc(t('sc_mag_note'))}</p>` : ''}
       ${days.map((day) => {
         const pt = day.ses.every((se) => /^PT/.test(se.s));
         return `<div class="scx-day"><span class="scx-dn">${esc(JO.fmtDate(day.d, { weekday: 'long' }))}</span><span class="scx-dd">${esc(JO.fmtDate(day.d, { day: 'numeric', month: 'long', year: 'numeric' }))}</span><span class="scx-dt">${esc(pt ? t('sc_pt') : t('sc_compday'))}</span></div>
