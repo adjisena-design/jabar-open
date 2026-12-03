@@ -303,7 +303,7 @@ table.tbl-pt{min-width:560px}
 .scx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 6px;font-size:.78rem;color:var(--muted)}
 .scx-legend span::before,.scx-ph li span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 span.wu::before{background:#9db3d4}span.mi::before{background:#5f7fb0}span.co::before{background:var(--blue-d)}span.aw::before{background:#d9a930}
-.scx-day{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:22px 0 12px;padding:10px 16px;border-radius:12px;background:var(--ink);color:#fff}
+.scx-day{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:16px 0 12px;padding:10px 16px;border-radius:12px;background:var(--ink);color:#fff}
 .scx-dn{font-weight:800;font-size:1.05rem}.scx-dd{opacity:.85}
 .scx-dt{margin-left:auto;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e4c87d}
 .scx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}

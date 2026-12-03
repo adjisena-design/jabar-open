@@ -12,7 +12,7 @@
     sl_team_only: ['beregu', 'team'], sl_team_only_t: ['Khusus beregu: dinilai untuk tim, tidak diperingkat perorangan', 'Team only: scored for the team, not ranked individually'],
   });
   JO.addDict({
-    sc_h: ['Jadwal sesi Artistik', 'Artistic session schedule'],
+    sc_h_mag: ['Jadwal sesi Artistik Putra', "Men's Artistic session schedule"], sc_h_wag: ['Jadwal sesi Artistik Putri', "Women's Artistic session schedule"],
     sc_l: ['Jadwal resmi Artistik Putra dan Artistik Putri, 12–15 Desember 2026, Gymnasium Arcamanik, Bandung.', "Official Men's and Women's Artistic schedule, 12–15 December 2026, Gymnasium Arcamanik, Bandung."],
     sc_day: ['Hari', 'Day'], sc_ses: ['Sesi', 'Session'], sc_time: ['Jam', 'Time'], sc_cat: ['Level & kategori', 'Level & category'],
     sc_pt: ['Podium Training', 'Podium Training'],
@@ -94,9 +94,7 @@
     });
     const PH = [['sc_ph', 'wu'], ['sc_mi', 'mi'], ['sc_comp', 'co'], ['sc_aw', 'aw']];
     const phases = (ph) => (ph ? `<ol class="scx-ph">${PH.map(([k, c], i) => `<li class="${c}"><span class="${c}">${esc(t(k))}</span><b class="num">${esc(ph[i])}</b></li>`).join('')}</ol>` : '');
-    const disc = d === 'MAG' ? t('sc_mag') : t('sc_wag');
-    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t('sc_h'))} <span class="scx-disc ${d === 'MAG' ? 'm' : 'w'}">${esc(disc)}</span></h2><p class="small muted" style="margin:4px 0 6px">${esc(t('sc_l'))}</p>
-      <p class="scx-legend"><span class="wu">${esc(t('sc_ph'))}</span><span class="mi">${esc(t('sc_mi'))}</span><span class="co">${esc(t('sc_comp'))}</span><span class="aw">${esc(t('sc_aw'))}</span></p>
+    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t(d === 'MAG' ? 'sc_h_mag' : 'sc_h_wag'))}</h2>
       ${days.map((day) => {
         const pt = day.ses.every((se) => /^PT/.test(se.s));
         return `<div class="scx-day"><span class="scx-dn">${esc(JO.fmtDate(day.d, { weekday: 'long' }))}</span><span class="scx-dd">${esc(JO.fmtDate(day.d, { day: 'numeric', month: 'long', year: 'numeric' }))}</span><span class="scx-dt">${esc(pt ? t('sc_pt') : t('sc_compday'))}</span></div>
@@ -141,7 +139,7 @@
   function rgSched() {
     const box = 'border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)';
     const item = (x) => x.length === 1 ? esc(t(x[0])) : `<strong>${esc(x[0])}</strong> <span class="muted">(${esc(x[1])})</span>`;
-    return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('rg_h'))}</h2><p class="small muted" style="margin:4px 0 14px">${esc(t('rg_l'))}</p>
+    return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('rg_h'))}</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
       ${RG_DAYS.map((d) => `<div style="${box}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><strong>${esc(JO.fmtDate(d[0], { weekday: 'long', day: 'numeric', month: 'long' }))}</strong><strong class="num">${esc(d[1])}</strong></div>
         <ul style="margin:8px 0 0;padding-left:18px">${d[2].map((x) => `<li class="small" style="margin:3px 0">${item(x)}</li>`).join('')}</ul></div>`).join('')}
