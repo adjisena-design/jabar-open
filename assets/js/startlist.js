@@ -65,11 +65,12 @@
     '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
   };
   // Klub per sesi podium training (sesuai lembar panitia)
+  // Klub per sesi podium training, nama lengkap (lembar panitia 021226 R1)
   const ART_PT_CLUBS = {
-    PT1: 'Arena – Citra Indra – Fast Gym – I Can – Kanika – Fahmi – Flexa – Fight – Playfield',
-    PT2: 'Malang – Phoenix – Purvatara – Rockstar – Neo – Cirebon – Citra Indra – Galuh – Urca',
-    PT3: 'Fight – Nika Jabar – Nika Jakarta – Rockstar – Sanger – SK – Solo – TCC',
-    PT4: 'Aryon – Fast Gym – Flexa – Kanina – Nika – Rockstar – Rozora – Sanger – TGC – Unstoppable – Urca – Venus – Wild Mild – Win Art',
+    PT1: ["Arena Gymnastics Club", "Citra Indra", "Fahmi Gymnastics Kids", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Gymnast Fight Academy", "I Can Gymnastics", "Kanika Gymnastics Club", "Playfield Kids Academy"],
+    PT2: ["Cirebon Gymnastics Club", "Citra Indra", "Galuh Gymnastik Ciamis", "Malang Gymnastic Academy", "Neo Gymnastics", "Phoenix Gym Academy", "Purvatara Gymnastics", "Rockstar Academy (Gymnastics Div.)", "Urca Gymnastics"],
+    PT3: ["Gymnast Fight Academy", "Nika Gymnastics Club Jabar", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Sanger Club", "SK Gymnastics", "Solo Gymnastics", "Tcc Gymnastics Club"],
+    PT4: ["Aryon Gymnastic", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Kanika Gymnastics Club", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Rozora", "Sanger Club", "Tangerang Gymnastics Club (TGC)", "Unstoppable Gymnastic Club", "Urca Gymnastics", "Venus Gymnastic Club", "Wild Mild Jakarta", "Win Art Gymnastics Club"],
   };
   const catTxt = (x) => {
     const en = JO.lang === 'en';
@@ -103,7 +104,7 @@
           <header><span class="scx-tag">${esc(sesLabel(se.s))}</span><strong class="num">${esc(se.t)}</strong></header>
           <div class="scx-body">
             <ul class="scx-cats">${se.c.map(([lv, age]) => `<li><b>${esc(lv)}</b>${age ? `<span>${esc(age)}</span>` : ''}</li>`).join('')}</ul>
-            ${se.cl ? `<div class="scx-clubs"><span>${esc(t('sc_clubs'))}</span><p>${se.cl.split(' – ').map((c) => `<i>${esc(c)}</i>`).join('')}</p></div>` : ''}
+            ${se.cl ? `<details class="scx-clubs"><summary>${esc(t('sc_clubs'))} (${se.cl.length})</summary><ul>${se.cl.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}
             ${phases(se.ph)}
           </div></article>`).join('')}
         </div>`;
@@ -137,15 +138,16 @@
     ['9', [['Elastic', 6], ['Galuh Gymnastic', 5], ['Regie Gymnastic', 2]], '16.00 – 17.00', '17.00 – 18.00'],
   ];
   function rgSched() {
-    const box = 'border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)';
-    const item = (x) => x.length === 1 ? esc(t(x[0])) : `<strong>${esc(x[0])}</strong> <span class="muted">(${esc(x[1])})</span>`;
-    return `<section class="card" style="margin-bottom:20px"><h2>${esc(t('rg_h'))}</h2>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
-      ${RG_DAYS.map((d) => `<div style="${box}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><strong>${esc(JO.fmtDate(d[0], { weekday: 'long', day: 'numeric', month: 'long' }))}</strong><strong class="num">${esc(d[1])}</strong></div>
-        <ul style="margin:8px 0 0;padding-left:18px">${d[2].map((x) => `<li class="small" style="margin:3px 0">${item(x)}</li>`).join('')}</ul></div>`).join('')}
+    const item = (x) => x.length === 1 ? `<li class="${x[0] === 'rg_upp' ? 'aw' : ''}"><b>${esc(t(x[0]))}</b></li>` : `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`;
+    const kind = (d) => (d[2].some((x) => x[0] === 'rg_pt') ? 'pt' : d[1] ? '' : 'off');
+    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t('rg_h'))}</h2>
+      <div class="scx-grid" style="margin-top:12px">
+      ${RG_DAYS.map((d) => `<article class="scx-card ${kind(d)}">
+        <header><span class="scx-tag">${esc(JO.fmtDate(d[0], { weekday: 'long' }))}</span><strong class="num">${esc(d[1] ? d[1] : JO.fmtDate(d[0], { day: 'numeric', month: 'long' }))}</strong></header>
+        <div class="scx-body">${d[1] ? `<p class="scx-date">${esc(JO.fmtDate(d[0], { day: 'numeric', month: 'long', year: 'numeric' }))}</p>` : ''}<ul class="scx-cats">${d[2].map(item).join('')}</ul></div></article>`).join('')}
       </div>
       <p class="note" style="margin-top:14px">${esc(t('rg_note'))}</p>
-      <h3 style="margin:22px 0 10px;font-size:1.05rem">${esc(t('rg_pth'))}</h3>
+      <div class="scx-day"><span class="scx-dn">${esc(t('rg_pth'))}</span><span class="scx-dt">${esc(t('sc_pt'))}</span></div>
       <div class="tbl-wrap"><table class="tbl tbl-pt"><thead><tr><th class="c">${esc(t('rg_no'))}</th><th>${esc(t('rg_club'))}</th><th class="r">${esc(t('rg_gymh'))}</th><th>${esc(t('rg_wu'))}</th><th>${esc(t('rg_fop'))}</th></tr></thead>
       ${RG_PT.map((r) => { const n = r[1].length; const rs = n > 1 ? n + 1 : 1; const sum = r[1].reduce((a2, c) => a2 + c[1], 0);
         return `<tbody class="pt-g">${r[1].map((c, i) => `<tr>${i === 0 ? `<td class="c num pt-no" rowspan="${rs}"><strong>${esc(r[0])}</strong></td>` : ''}<td class="pt-club">${esc(c[0])}</td><td class="r num pt-n">${c[1]}</td>${i === 0 ? `<td class="num pt-t" rowspan="${rs}">${esc(r[2])}</td><td class="num pt-t" rowspan="${rs}"><strong>${esc(r[3])}</strong></td>` : ''}</tr>`).join('')}${n > 1 ? `<tr class="pt-sum"><td class="pt-club muted">${esc(t('rg_total'))}</td><td class="r num pt-n"><strong>${sum}</strong></td></tr>` : ''}</tbody>`; }).join('')}
