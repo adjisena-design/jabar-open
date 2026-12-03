@@ -1,0 +1,7 @@
+-- 03/12/2026: daftar Pendaftaran konsol timeout (>8 dtk). Penyebab: jo.athlete_docs_missing memanggil jo.rules() 6x per atlet.
+-- Perbaikan (migrasi percepat_daftar_pendaftaran_konsol, cache_aturan_per_transaksi):
+--  * jo.athlete_docs_missing_r(a, docs) + jo.athlete_docs_missing(a) memanggil aturan sekali;
+--  * console_submissions membaca aturan dokumen dan proof_minutes sekali per daftar;
+--  * jo.rules() di-cache per transaksi (kunci = updated_at setelan reg_rules);
+--  * indeks jo.mutations(submission_id).
+-- Hasil: console_submissions ~250-500 ms (220 pendaftaran), bulk list ~240 ms.

@@ -97,12 +97,24 @@
     }
   }
   // ---------- kepala tabel tetap terlihat saat halaman digulir ----------
-  let stickRaf = 0;
+  // Tabel yang muat selebar layar memakai position:sticky (mulus, tanpa JS saat menggulir).
+  // Tabel yang lebih lebar dari layar (bisa digeser ke samping) memakai cadangan: kepala digeser mengikuti gulir.
+  let stickRaf = 0; let fitRaf = 0;
+  const topH = () => { const tl = document.querySelector('.topline'); return tl ? Math.max(0, tl.getBoundingClientRect().bottom) : 0; };
+  function fitTables() {
+    fitRaf = 0;
+    const tl = document.querySelector('.topline');
+    document.documentElement.style.setProperty('--tl-h', (tl ? tl.offsetHeight : 0) + 'px');
+    document.querySelectorAll('.main .tbl-wrap').forEach((w) => {
+      const t = w.querySelector(':scope > table.tbl'); if (!t) return;
+      w.classList.toggle('fits', t.offsetWidth <= w.clientWidth + 1);
+    });
+    stickHeads();
+  }
   function stickHeads() {
     stickRaf = 0;
-    const tl = document.querySelector('.topline');
-    const top = tl ? Math.max(0, tl.getBoundingClientRect().bottom) : 0;
-    document.querySelectorAll('.main table.tbl > thead').forEach((th) => {
+    const top = topH();
+    document.querySelectorAll('.main .tbl-wrap:not(.fits) > table.tbl > thead').forEach((th) => {
       const cells = th.querySelectorAll('th');
       if (!cells.length || getComputedStyle(th).display === 'none') return;
       const r = th.parentElement.getBoundingClientRect(); const h = th.offsetHeight;
@@ -112,9 +124,11 @@
     });
   }
   const stickSoon = () => { if (!stickRaf) stickRaf = requestAnimationFrame(stickHeads); };
+  const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fitTables); };
   window.addEventListener('scroll', stickSoon, { passive: true });
-  window.addEventListener('resize', stickSoon);
-  new MutationObserver(stickSoon).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', fitSoon);
+  const mainEl = document.querySelector('.main') || document.body;
+  new MutationObserver(fitSoon).observe(mainEl, { childList: true, subtree: true });
   const dlg = document.getElementById('dlg');
   // ---------- gerak halus: pop-up dan lipatan (sama dengan beranda) ----------
   const MOTION_OFF = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1451,9 +1465,10 @@
       onOk: (d) => api('console_bulk_complete', { p_id: it.id, p_done: true, p_note: d.querySelector('#bcn').value }) });
     if (r) { JO.toast('Ditandai selesai.'); after && after(); }
   }
-  async function pageBulk(v, rest) {
+  let BULK_CACHE = null;
+  async function pageBulk(v, rest, cached) {
     if (rest && rest[0]) return pageBulkDetail(v, rest[0]);
-    const L = await api('console_bulk_list');
+    const L = cached && BULK_CACHE ? BULK_CACHE : (BULK_CACHE = await api('console_bulk_list'));
     const kind = BULK_KIND === 'susulan' ? 'susulan' : 'massal';
     const nKind = { massal: L.items.filter((x) => bulkKind(x) === 'massal').length, susulan: L.items.filter((x) => bulkKind(x) === 'susulan').length };
     const all = L.items.filter((x) => bulkKind(x) === kind);
@@ -1486,8 +1501,8 @@
       ${all.length ? '' : kind === 'susulan' ? '<p class="empty">Belum ada lembar susulan.</p>' : '<p class="empty">Belum ada kode akses. Klub meminta kode lewat WhatsApp Inda dari halaman pendaftaran massal.</p>'}`;
     labelTables(v);
     v.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('[data-del],[data-done],[data-undone]')) return; location.hash = '#/massal/' + tr.dataset.id; });
-    v.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { BULK_TAB = b.dataset.tab; pageBulk(v); });
-    v.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { BULK_KIND = b.dataset.kind; BULK_TAB = 'proses'; pageBulk(v); });
+    v.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { BULK_TAB = b.dataset.tab; pageBulk(v, null, true); });
+    v.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { BULK_KIND = b.dataset.kind; BULK_TAB = 'proses'; pageBulk(v, null, true); });
     v.querySelectorAll('[data-done]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); bulkComplete(L.items.find((x) => x.id === b.dataset.done), true, () => pageBulk(v)); });
     v.querySelectorAll('[data-undone]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); bulkComplete(L.items.find((x) => x.id === b.dataset.undone), false, () => pageBulk(v)); });
     v.querySelectorAll('[data-del]').forEach((bt) => bt.onclick = (e) => { e.stopPropagation(); bulkDelete(L.items.find((x) => x.id === bt.dataset.del), () => pageBulk(v)); });

@@ -625,7 +625,7 @@ body[data-page="panitia"] .tbl > tbody > tr > td:has(> .stk){font-weight:400}
 @media (max-width:700px){body[data-page="panitia"] .stk{min-width:0}}
 
 /* kepala tabel menempel di bawah bilah atas saat digulir */
-body[data-page="panitia"] .tbl > thead th{position:relative;z-index:6;will-change:transform}
+body[data-page="panitia"] .tbl > thead th{position:relative;z-index:6}
 body[data-page="panitia"] .tbl > thead.is-stuck th{box-shadow:0 6px 10px -6px rgba(19,40,74,.45);border-radius:0 !important}
 /* alat kategori: chip pendek, tidak terpotong ke banyak baris */
 body[data-page="panitia"] .app-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:118px;max-width:220px}
@@ -636,3 +636,10 @@ body[data-page="panitia"] .app-chips span{font-size:.72rem;font-weight:700;lette
 .ms-kind button b{margin-left:6px;font-size:.78rem;background:var(--paper);color:var(--ink-2);border-radius:99px;padding:1px 8px}
 .ms-kind button[aria-selected=true]{background:var(--ink);color:#fff}
 .ms-kind button[aria-selected=true] b{background:rgba(255,255,255,.18);color:#fff}
+
+@media (min-width:701px){
+  body[data-page="panitia"] .tbl-wrap.fits{overflow:visible}
+  body[data-page="panitia"] .tbl-wrap.fits > .tbl > thead th{position:sticky;top:var(--tl-h,62px);z-index:6;transform:none !important}
+  body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:first-child{border-bottom-left-radius:11px}
+  body[data-page="panitia"] .tbl-wrap.fits > .tbl > tbody > tr:last-child > td:last-child{border-bottom-right-radius:11px}
+}
