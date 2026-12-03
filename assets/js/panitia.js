@@ -139,7 +139,7 @@
     CLONES.forEach((c, w) => {
       const r = w.getBoundingClientRect(); const h = w.querySelector(':scope > table.tbl > thead').offsetHeight;
       const on = r.top < top && r.bottom > top + h * 2;
-      if (on) { c.style.left = r.left + 'px'; c.style.width = r.width + 'px'; c.style.paddingLeft = w.clientLeft + 'px'; c.style.top = (Math.floor(top) - 1) + 'px'; }
+      if (on) { c.style.left = r.left + 'px'; c.style.width = r.width + 'px'; c.style.paddingLeft = w.clientLeft + 'px'; c.style.top = (top - 1) + 'px'; }
       c.classList.toggle('on', on);
     });
   }
