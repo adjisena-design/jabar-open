@@ -1,0 +1,4 @@
+-- 03/12/2026: public_bulk_open tidak lagi memotong batas waktu lembar khusus (susulan/pemulihan)
+-- ke registration_deadline saat pertama dibuka; batas dari jo.susulan_create / pulih_create tetap dipakai.
+-- (string patch; lihat migrasi lembar_khusus_tetap_batas_waktunya). Pemicu: JO26-SL-031 (batas 3 Des 23.59 WIB)
+-- terpotong ke 30 Nov saat klub membuka tautannya.
