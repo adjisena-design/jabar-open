@@ -96,6 +96,25 @@
       throw e;
     }
   }
+  // ---------- kepala tabel tetap terlihat saat halaman digulir ----------
+  let stickRaf = 0;
+  function stickHeads() {
+    stickRaf = 0;
+    const tl = document.querySelector('.topline');
+    const top = tl ? Math.max(0, tl.getBoundingClientRect().bottom) : 0;
+    document.querySelectorAll('.main table.tbl > thead').forEach((th) => {
+      const cells = th.querySelectorAll('th');
+      if (!cells.length || getComputedStyle(th).display === 'none') return;
+      const r = th.parentElement.getBoundingClientRect(); const h = th.offsetHeight;
+      const off = r.top < top ? Math.max(0, Math.min(top - r.top, r.height - h * 2)) : 0;
+      th.classList.toggle('is-stuck', off > 0);
+      cells.forEach((c) => { c.style.transform = off ? `translateY(${off}px)` : ''; });
+    });
+  }
+  const stickSoon = () => { if (!stickRaf) stickRaf = requestAnimationFrame(stickHeads); };
+  window.addEventListener('scroll', stickSoon, { passive: true });
+  window.addEventListener('resize', stickSoon);
+  new MutationObserver(stickSoon).observe(document.body, { childList: true, subtree: true });
   const dlg = document.getElementById('dlg');
   // ---------- gerak halus: pop-up dan lipatan (sama dengan beranda) ----------
   const MOTION_OFF = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -455,7 +474,7 @@
     ['kontak', 'Kontak', () => !isViewer(), pageContacts, 'phone', 'Komunikasi'],
     ['faq', 'FAQ situs', () => isAdmin(), pageFaq, 'help', 'Komunikasi'],
     ['pendaftaran', 'Pendaftaran', () => isAdmin(), pageSubmissions, 'inbox', 'Peserta'],
-    ['massal', 'Pendaftaran massal', () => isAdmin(), pageBulk, 'list', 'Peserta'],
+    ['massal', 'Massal & susulan', () => isAdmin(), pageBulk, 'list', 'Peserta'],
     ['buka-tutup', 'Buka/tutup & teks beranda', () => isSuper(), pageSiteControl, 'clock', 'Peserta'],
     ['atlet', 'Data atlet', () => isAdmin(), pageAthletes, 'users', 'Peserta'],
     ['musik', 'Musik Ritmik', () => isAdmin() && (!ME.discipline || ME.discipline === 'RG'), pageMusic, 'music', 'Peserta'],
@@ -1405,6 +1424,8 @@
     catch (e) { JO.toast(e.message, 'bad'); }
   }
   let BULK_TAB = 'proses';
+  let BULK_KIND = 'massal';
+  const bulkKind = (it) => (/-MS-/.test(it.code_label || '') ? 'massal' : 'susulan');
   const BKIND = { atlet_ditarik: 'Atlet ditarik', baris_dihapus: 'Baris draf dihapus', batch_dibatalkan: 'Batch dibatalkan' };
   // Tandai selesai (label saja): tampilkan yang masih terbuka sebagai peringatan, tetap boleh ditandai.
   async function bulkComplete(it, done, after) {
@@ -1433,23 +1454,27 @@
   async function pageBulk(v, rest) {
     if (rest && rest[0]) return pageBulkDetail(v, rest[0]);
     const L = await api('console_bulk_list');
-    const done = L.items.filter((x) => x.completed_at), proc = L.items.filter((x) => !x.completed_at);
+    const kind = BULK_KIND === 'susulan' ? 'susulan' : 'massal';
+    const nKind = { massal: L.items.filter((x) => bulkKind(x) === 'massal').length, susulan: L.items.filter((x) => bulkKind(x) === 'susulan').length };
+    const all = L.items.filter((x) => bulkKind(x) === kind);
+    const done = all.filter((x) => x.completed_at), proc = all.filter((x) => !x.completed_at);
     const tab = BULK_TAB === 'selesai' ? 'selesai' : 'proses';
     const items = tab === 'selesai' ? done : proc;
     const st = (it) => it.status === 'dicabut' ? '<span class="pill bad">Kode dicabut</span>'
       : !it.opened_at ? '<span class="pill">Belum dibuka</span>'
       : it.locked ? '<span class="pill">Masa pengisian berakhir</span>' : `<span class="pill info">${esc(bulkLeft(it.expires_at))}</span>`;
-    v.innerHTML = `<div class="row page-act" style="justify-content:space-between;align-items:center;gap:12px 20px"><div><h1>Pendaftaran massal</h1>
-        <p class="muted">Satu kode untuk satu klub. ${L.manager ? '' : 'Hanya Inda dan owner yang bisa membuat kode dan memverifikasi transfer.'}</p></div>
-        ${L.manager ? '<button class="btn btn-primary" id="new">+ Buat kode akses</button>' : ''}</div><div style="height:14px"></div>
-      ${L.items.length ? `<div class="ms-tabs" role="tablist" aria-label="Status pendaftaran massal">
+    v.innerHTML = `<div class="row page-act" style="justify-content:space-between;align-items:center;gap:12px 20px"><div><h1>${kind === 'massal' ? 'Pendaftaran massal' : 'Pendaftaran susulan'}</h1>
+        <p class="muted">${kind === 'massal' ? 'Satu kode untuk satu klub.' : 'Lembar susulan dan pemulihan, satu kode untuk satu klub.'} ${L.manager ? '' : 'Hanya Inda dan owner yang bisa membuat kode dan memverifikasi transfer.'}</p></div>
+        ${L.manager && kind === 'massal' ? '<button class="btn btn-primary" id="new">+ Buat kode akses</button>' : ''}</div>
+      <div class="ms-kind" role="tablist" aria-label="Jenis lembar"><button role="tab" data-kind="massal" aria-selected="${kind === 'massal'}">Massal <b>${nKind.massal}</b></button><button role="tab" data-kind="susulan" aria-selected="${kind === 'susulan'}">Susulan <b>${nKind.susulan}</b></button></div>
+      ${all.length ? `<div class="ms-tabs" role="tablist" aria-label="Status pendaftaran massal">
           <button role="tab" data-tab="proses" aria-selected="${tab === 'proses'}">Dalam proses <b>${proc.length}</b></button>
           <button role="tab" data-tab="selesai" aria-selected="${tab === 'selesai'}"><span class="ms-dot" aria-hidden="true"></span>Selesai <b>${done.length}</b></button>
         </div>` : ''}
-      ${!L.items.length ? '' : !items.length ? `<p class="empty ms-empty">${tab === 'selesai' ? 'Belum ada pendaftaran massal yang ditandai selesai. Tandai dari tab Dalam proses setelah semua batch lunas dan dokumen diperiksa.' : 'Semua pendaftaran massal sudah ditandai selesai.'}</p>`
+      ${!all.length ? '' : !items.length ? `<p class="empty ms-empty">${tab === 'selesai' ? 'Belum ada pendaftaran massal yang ditandai selesai. Tandai dari tab Dalam proses setelah semua batch lunas dan dokumen diperiksa.' : 'Semua pendaftaran massal sudah ditandai selesai.'}</p>`
         : `<div class="tbl-wrap ms-tblw ${tab === 'selesai' ? 'is-done' : ''}"><table class="tbl"><thead><tr><th>Klub</th><th>Pengisi</th><th>Masa pengisian</th><th class="r">Atlet</th><th class="r">Tagihan</th><th>Perlu tindakan</th><th></th></tr></thead><tbody>
         ${items.map((it) => `<tr class="click ${it.completed_at ? 'ms-done' : ''}" data-id="${it.id}">
-          <td><div class="stk"><span class="stk-k">${esc(it.code_label)}</span><b class="stk-t">${esc(it.club || it.label)}</b><span class="stk-m">kode …${esc(it.code_hint || '')}</span>
+          <td><div class="stk"><span class="stk-k">${esc(it.code_label)}${/-PL-/.test(it.code_label || '') ? ' · pemulihan' : ''}</span><b class="stk-t">${esc(it.club || it.label)}</b><span class="stk-m">kode …${esc(it.code_hint || '')}</span>
             ${it.completed_at ? `<span class="stk-m"><span class="pill ok">Selesai</span> ${dt(it.completed_at)}${it.completed_by ? ' · ' + esc(it.completed_by) : ''}</span>` : ''}</div></td>
           <td class="small">${esc(it.owner_name || it.req_name || '–')}${(it.collaborators || []).length ? `<br><span class="tiny muted">+ ${it.collaborators.map((c) => esc(c.name)).join(', ')}</span>` : ''}</td>
           <td>${st(it)}${it.extended_days ? `<br><span class="tiny muted">diperpanjang ${it.extended_days} hari</span>` : ''}</td>
@@ -1458,10 +1483,11 @@
           <td>${it.to_verify ? `<span class="pill warn">${it.to_verify} transfer perlu diverifikasi</span> ` : ''}${it.overdue ? `<span class="pill bad">${it.overdue} batch lewat batas bayar</span> ` : ''}${it.docs_incomplete ? `<span class="pill warn">berkas ${it.docs_incomplete} atlet belum lengkap</span> ` : ''}${(it.over_quota || []).length ? `<span class="pill warn" title="${esc(it.over_quota.map((q) => q.category + ' ' + q.n + '/' + q.max).join(', '))}">melebihi kuota klub</span>` : ''}${!it.to_verify && !it.overdue && !it.docs_incomplete && !(it.over_quota || []).length ? '<span class="tiny muted">–</span>' : ''}</td>
           <td class="r ms-acts">${it.completed_at ? `<button class="btn btn-ghost btn-sm" data-undone="${it.id}">Batalkan selesai</button>` : `<button class="btn btn-ok btn-sm" data-done="${it.id}">Tandai selesai</button>`}${L.manager ? ` <button class="btn btn-ghost btn-sm" data-del="${it.id}" title="Hapus kode dan datanya">Hapus</button>` : ''}</td></tr>`).join('')}
         </tbody></table></div>`}
-      ${L.items.length ? '' : '<p class="empty">Belum ada kode akses. Klub meminta kode lewat WhatsApp Inda dari halaman pendaftaran massal.</p>'}`;
+      ${all.length ? '' : kind === 'susulan' ? '<p class="empty">Belum ada lembar susulan.</p>' : '<p class="empty">Belum ada kode akses. Klub meminta kode lewat WhatsApp Inda dari halaman pendaftaran massal.</p>'}`;
     labelTables(v);
     v.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('[data-del],[data-done],[data-undone]')) return; location.hash = '#/massal/' + tr.dataset.id; });
     v.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { BULK_TAB = b.dataset.tab; pageBulk(v); });
+    v.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { BULK_KIND = b.dataset.kind; BULK_TAB = 'proses'; pageBulk(v); });
     v.querySelectorAll('[data-done]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); bulkComplete(L.items.find((x) => x.id === b.dataset.done), true, () => pageBulk(v)); });
     v.querySelectorAll('[data-undone]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); bulkComplete(L.items.find((x) => x.id === b.dataset.undone), false, () => pageBulk(v)); });
     v.querySelectorAll('[data-del]').forEach((bt) => bt.onclick = (e) => { e.stopPropagation(); bulkDelete(L.items.find((x) => x.id === bt.dataset.del), () => pageBulk(v)); });
@@ -2345,8 +2371,8 @@
           if (disc === 'AER' && c.registered > 0 && (c.registered < 4 || c.delegations < 3)) warn.push('Aturan eksibisi: <4 peserta atau <3 delegasi');
           if (c.exhibition) warn.push('Eksibisi');
           if (!c.active) warn.push('Nonaktif');
-          return `<tr><td><strong>${esc(c.name_id)}</strong><br><span class="tiny muted code">${esc(c.code)}</span></td>
-            <td class="small num">${c.birth_year_min || '…'}–${c.birth_year_max || '…'}</td><td class="small">${esc((c.apparatus || []).join(', '))}</td>
+          return `<tr><td><div class="stk"><span class="stk-k">${esc(c.code)}</span><b class="stk-t">${esc(c.name_id)}</b></div></td>
+            <td class="small num" style="white-space:nowrap">${c.birth_year_min || '…'}–${c.birth_year_max || '…'}</td><td><div class="app-chips">${(c.apparatus || []).map((a) => `<span>${esc(a)}</span>`).join('')}</div></td>
             <td class="r num">${fmtRp(c.fee)}</td><td class="r num">${c.registered}</td><td class="r num">${c.paid}</td><td class="r num">${c.priangan}</td>
             <td class="small">${warn.map((w) => `<span class="pill warn">${esc(w)}</span>`).join(' ')}${c.note ? `<br>${esc(c.note)}` : ''}</td>
             <td style="white-space:nowrap">${isAdmin() && c.registered > 0 ? `<button class="btn btn-ghost btn-sm" data-merge="${c.id}" title="Pindahkan atlet kategori ini ke kategori lain">Gabungkan…</button> ` : ''}${isAdmin() ? `<button class="btn btn-ghost btn-sm" data-edit="${c.id}">Ubah</button>` : ''}</td></tr>`;
@@ -2511,7 +2537,7 @@
           ${c.startlist_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum dipublikasikan</span>'}</div>
         ${D.unpaid ? `<p class="note warn small" style="margin-top:10px">${D.unpaid} entri belum lunas dan tidak masuk start list.</p>` : ''}
         ${D.entries.length ? `<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Atlet</th><th>Klub</th><th>Sesi</th><th>Grup</th><th>Urutan</th></tr></thead><tbody>
-          ${D.entries.map((e) => `<tr data-e="${e.entry_id}"><td>${e.athletes.map((a) => `${esc(a.name)} <span class="tiny muted">${esc(a.athlete_no)}</span>`).join('<br>')}${e.status === 'dns' ? ' <span class="pill bad">DNS</span>' : ''}${e.priangan_status === 'disetujui' ? ' <span class="pill info">P</span>' : ''}</td>
+          ${D.entries.map((e) => `<tr data-e="${e.entry_id}"><td><div class="stk">${e.athletes.map((a) => `${a.athlete_no ? `<span class="bib">${esc(a.athlete_no)}</span>` : ''}<b class="stk-t">${esc(a.name)}</b>`).join('')}${e.status === 'dns' ? '<span class="pill bad">DNS</span>' : ''}${e.priangan_status === 'disetujui' ? '<span class="pill info">Priangan</span>' : ''}</div></td>
             <td class="small">${esc(e.club)}</td>
             <td><select data-f="session_id"><option value="">–</option>${D.sessions.map((s) => `<option value="${s.id}" ${e.session_id === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td>
             <td><input data-f="group_no" type="number" min="1" style="width:70px" value="${e.group_no || ''}"></td>
@@ -2585,7 +2611,7 @@
             const res = e.result || {};
             const judgeTxt = ['D', 'A', 'E', 'PEN', 'FINAL'].map((c) => { const xs = all.filter((x) => x.component === c); return xs.length ? `${c}: ${xs.map((x) => `${num3(x.value)} <span class="muted">(${esc(x.staff)})</span>`).join(', ')}` : ''; }).filter(Boolean).join('<br>');
             return `<tr data-e="${e.entry_id}"><td class="c num">${e.start_order || i + 1}</td>
-              <td>${e.athletes.map((a) => `<strong>${esc(a.name)}</strong> <span class="tiny muted">${esc(a.athlete_no)}</span>`).join('<br>')}<br><span class="tiny muted">${esc(e.club)}</span>${e.status === 'dns' ? ' <span class="pill bad">DNS</span>' : ''}</td>
+              <td><div class="stk">${e.athletes.map((a) => `${a.athlete_no ? `<span class="bib">${esc(a.athlete_no)}</span>` : ''}<b class="stk-t">${esc(a.name)}</b>`).join('')}<span class="stk-s">${esc(e.club)}</span>${e.status === 'dns' ? '<span class="pill bad">DNS</span>' : ''}</div></td>
               ${showComps ? comps.map((c) => `<td class="r"><input class="score-in" inputmode="decimal" data-c="${c.code}" value="${e.own[app + ':' + c.code] != null ? e.own[app + ':' + c.code] : ''}" aria-label="${esc(c.code)} ${esc(e.athletes[0].name)}" ${e.status === 'dns' ? 'disabled' : ''}></td>`).join('') : ''}
               ${!juri ? `${!showComps ? `<td class="judge-vals">${judgeTxt || '–'}</td>` : ''}
                 <td class="r num"><strong data-score>${num3(res.scores ? res.scores[app] : null)}</strong></td>
@@ -2662,7 +2688,7 @@
         ${incomplete ? `<p class="note warn small">${incomplete} atlet belum punya nilai di semua alat.</p>` : ''}
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.length > 1 ? apps.map((a) => `<th class="r">${esc(a.code)}</th>`).join('') : ''}<th class="r">Total</th><th>Medali</th>${anyPri ? '<th class="c">Priangan</th>' : ''}</tr></thead><tbody>
           ${D.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span></td>
-            <td>${r.athletes.map((a) => `${esc(a.name)} <span class="tiny muted">${esc(a.athlete_no)}</span>`).join('<br>')}</td><td class="small">${esc(r.club)}<br><span class="muted">${esc(r.region)}</span></td>
+            <td><div class="stk">${r.athletes.map((a) => `${a.athlete_no ? `<span class="bib">${esc(a.athlete_no)}</span>` : ''}<b class="stk-t">${esc(a.name)}</b>`).join('')}</div></td><td><div class="stk"><span class="stk-s">${esc(r.club)}</span>${r.region ? `<span class="stk-m">${esc(r.region)}</span>` : ''}</div></td>
             ${apps.length > 1 ? apps.map((a) => `<td class="r num">${num3(r.scores[a.code])}${r.app_medals && r.app_medals[a.code] ? ` <span class="medal ${r.app_medals[a.code]}"></span>` : ''}</td>`).join('') : ''}
             <td class="r num"><strong>${num3(r.total)}</strong></td><td>${r.medal ? `<span class="medal ${r.medal}"></span> ${esc(JO.t('medal_' + r.medal))}` : r.mini ? `<span class="pill">Mini ${r.award_rank}</span>` : ''}${r.capped ? ' <span class="pill warn" title="Maks. 2 pesenam per klub; penghargaan turun ke pesenam berikutnya">batas klub</span>' : ''}${r.team_only ? ' <span class="pill gold">khusus beregu</span>' : ''}</td>
             ${anyPri ? `<td class="c">${r.priangan_rank ? r.priangan_rank + (r.priangan_medal ? ` <span class="medal ${r.priangan_medal}"></span>` : '') : ''}</td>` : ''}</tr>`).join('')}
@@ -2752,7 +2778,7 @@
           ${lv.published ? `<span class="pill ok">Dipublikasikan ${dt(lv.published_at)}</span>` : '<span class="pill">Belum dipublikasikan</span>'}</div>
         ${lv.results.length ? `<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Tim</th><th>Anggota (nilai serba bisa)</th><th class="r">Nilai tim</th></tr></thead><tbody>
           ${lv.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span>${r.trophy ? ` <span class="medal ${['emas', 'perak', 'perunggu'][r.rank - 1]}"></span>` : ''}</td>
-            <td><strong>${esc(r.name)}</strong><br><span class="small muted">${esc(r.club)}</span><br>${isAdmin() ? `<a class="small" href="#/pendaftaran/${r.submission_id}">${esc(r.code)}</a>` : `<span class="small code">${esc(r.code)}</span>`}</td>
+            <td><div class="stk"><b class="stk-t">${esc(r.name)}</b><span class="stk-s">${esc(r.club)}</span>${isAdmin() ? `<a class="stk-m" href="#/pendaftaran/${r.submission_id}">${esc(r.code)}</a>` : `<span class="stk-m">${esc(r.code)}</span>`}</div></td>
             <td class="small">${r.members.map((m) => `${esc(m.name)}${m.team_only ? ' <span class="tiny muted">(khusus beregu)</span>' : ''}: <span class="num">${m.counted ? `<strong>${num3(m.total)}</strong>` : num3(m.total)}</span>`).join('<br>')}
               ${r.n_scored < r.n_members ? `<br><span class="pill warn">${r.n_members - r.n_scored} anggota belum bernilai</span>` : ''}</td>
             <td class="r num"><strong>${num3(r.total)}</strong></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted" style="margin-top:10px">Belum ada tim lunas di level ini.</p>'}
@@ -3500,8 +3526,8 @@
       <div class="bar"><div class="field"><label class="f" for="jst">Status</label><select id="jst">${[['baru', 'Baru'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak'], ['', 'Semua']].map(([k, l]) => `<option value="${k}" ${juState.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         ${ME.discipline ? '' : discSelect('jd', juState.disc)}</div>
       ${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Disiplin & brevet</th><th>Dokumen</th><th>Status</th><th></th></tr></thead><tbody>
-        ${rows.map((j) => `<tr><td><strong>${esc(j.full_name)}</strong><br><span class="tiny muted">${esc([j.city, j.province].filter(Boolean).join(', '))}${j.source === 'konsol' ? ' · ditambah admin' : ''} · ${esc(dt(j.created_at))}</span>
-            <br><span class="small num">${esc(j.phone)}</span>${j.email ? ` · <a class="small" href="mailto:${esc(j.email)}">${esc(j.email)}</a>` : ''}${j.note ? `<br><span class="tiny">${esc(j.note)}</span>` : ''}</td>
+        ${rows.map((j) => `<tr><td><div class="stk"><b class="stk-t">${esc(j.full_name)}</b><span class="stk-s">${esc([j.city, j.province].filter(Boolean).join(', ') || '–')}</span>
+            <span class="stk-s num">${esc(j.phone)}${j.email ? ` · <a href="mailto:${esc(j.email)}">${esc(j.email)}</a>` : ''}</span><span class="stk-m">${j.source === 'konsol' ? 'ditambah admin · ' : ''}${esc(dt(j.created_at))}</span>${j.note ? `<span class="stk-m">${esc(j.note)}</span>` : ''}</div></td>
           <td class="small">${j.disciplines.map((d) => `<div><b>${DN[d] || esc(d)}</b>: ${esc(brevetText(j.brevet && j.brevet[d]))}</div>`).join('')}</td>
           <td class="small"><span class="rm">${[['ktp_path', 'KTP'], ['photo_path', 'Foto'], ['bpjs_path', 'BPJS TK'], ['cert_path', 'Sertifikat']].map(([k, l]) => j[k] ? `<button class="btn btn-ghost btn-sm" data-doc="${esc(j[k])}" data-dl="${l} ${esc(j.full_name)}">${l}</button>` : '').join('') || '<span class="muted">–</span>'}</span></td>
           <td><span class="pill ${JST[j.status][1]}">${JST[j.status][0]}</span>${j.staff_name ? `<br><span class="tiny muted">Kode: ${esc(j.staff_name)}${j.staff_active === false ? ' (nonaktif)' : ''}</span>` : ''}${j.reviewed_by_name ? `<br><span class="tiny muted">oleh ${esc(j.reviewed_by_name)}</span>` : ''}${j.review_note && j.status === 'ditolak' ? `<br><span class="tiny">${esc(j.review_note)}</span>` : ''}</td>
@@ -3597,7 +3623,7 @@
     v.innerHTML = `<div class="row page-act" style="justify-content:space-between;align-items:center;gap:12px 20px"><div><h1>Kode akses</h1><p class="muted">Kode hanya tampil sekali. Bila hilang, buat kode baru.</p></div>
       <button class="btn btn-primary" id="new">+ Buat kode baru</button></div><div style="height:14px"></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Peran</th><th>Disiplin</th><th>Batasan juri</th><th>Kode</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>
-      ${rows.map((s) => `<tr><td>${esc(s.name)}${s.active ? '' : ' <span class="pill bad">nonaktif</span>'}${s.note || s.phone ? `<br><span class="tiny muted">${esc([s.phone, s.note].filter(Boolean).join(' · '))}</span>` : ''}</td>
+      ${rows.map((s) => `<tr><td><div class="stk"><b class="stk-t">${esc(s.name)}</b>${s.phone ? `<span class="stk-s num">${esc(s.phone)}</span>` : ''}${s.note ? `<span class="stk-m">${esc(s.note)}</span>` : ''}${s.active ? '' : '<span class="pill bad">nonaktif</span>'}</div></td>
         <td>${ROLE[s.role]}${s.is_dummy ? ' <span class="pill warn">DUMMY</span>' : ''}</td><td>${s.disc_group ? DGN[s.disc_group] : s.discipline ? DN[s.discipline] : 'Semua'}</td>
         <td class="small">${s.role === 'juri' ? `${s.apparatus ? 'Alat: ' + s.apparatus.join(', ') : 'Semua alat'}<br>${s.components ? 'Komponen: ' + s.components.join(', ') : 'Semua komponen'}${winSummary(s)}` : ''}</td>
         <td class="code small">…${esc(s.code_hint || '')}</td><td class="small">${s.last_login_at ? dt(s.last_login_at) : 'Belum pernah'}</td>
