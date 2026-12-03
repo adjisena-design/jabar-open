@@ -97,7 +97,65 @@
     }
   }
   const dlg = document.getElementById('dlg');
+  // ---------- gerak halus: pop-up dan lipatan (sama dengan beranda) ----------
+  const MOTION_OFF = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let dlgAnim = null;
+  function finishDlg() {
+    if (dlgAnim) { const a = dlgAnim; dlgAnim = null; a.onfinish = null; a.cancel(); }
+    dlg.classList.remove('closing');
+    if (dlg.open) dlg.close();
+  }
+  function closeDlg() {
+    if (!dlg.open || dlgAnim) return;
+    if (MOTION_OFF || typeof dlg.animate !== 'function') { dlg.close(); return; }
+    dlg.classList.add('closing');
+    dlgAnim = dlg.animate({ opacity: [1, 0], transform: ['none', 'translateY(10px) scale(.98)'] }, { duration: 200, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    dlgAnim.onfinish = () => { const a = dlgAnim; dlgAnim = null; dlg.classList.remove('closing'); dlg.close(); if (a) a.cancel(); };
+  }
+  function animateDetails(d) {
+    if (d.dataset.anim) return; d.dataset.anim = '1';
+    const sum = d.querySelector(':scope > summary');
+    const body = d.querySelector(':scope > :not(summary)');
+    if (!sum || !body || MOTION_OFF || typeof d.animate !== 'function') return;
+    let anim = null; let fade = null; let closing = false;
+    const edge = () => d.offsetHeight - d.clientHeight; // garis tepi details
+    function done(isOpen) {
+      d.open = isOpen;
+      d.classList.remove('closing');
+      anim = null; closing = false;
+      d.style.height = ''; d.style.overflow = '';
+    }
+    function run(from, to, isOpen) {
+      if (anim) { anim.onfinish = null; anim.cancel(); }
+      if (fade) fade.cancel();
+      anim = d.animate({ height: [from + 'px', to + 'px'] }, { duration: isOpen ? 420 : 320, easing: isOpen ? 'cubic-bezier(.22,.8,.24,1)' : 'cubic-bezier(.4,0,.2,1)' });
+      fade = body.animate(isOpen ? { opacity: [0, 1], transform: ['translateY(-6px)', 'none'] } : { opacity: [1, 0] },
+        { duration: isOpen ? 360 : 220, delay: isOpen ? 60 : 0, easing: 'ease-out', fill: 'both' });
+      anim.onfinish = () => { done(isOpen); if (fade) { fade.cancel(); fade = null; } };
+    }
+    sum.addEventListener('click', (e) => {
+      e.preventDefault();
+      d.style.overflow = 'hidden';
+      if (closing || !d.open) {
+        // buka: kunci tinggi sekarang, tampilkan isi, lalu tumbuh ke tinggi penuh
+        const from = d.offsetHeight;
+        d.style.height = from + 'px';
+        d.open = true; d.classList.remove('closing');
+        closing = false;
+        requestAnimationFrame(() => run(from, sum.offsetHeight + body.offsetHeight + edge(), true));
+      } else {
+        closing = true;
+        d.classList.add('closing');
+        run(d.offsetHeight, sum.offsetHeight + edge(), false);
+      }
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const sm = e.target.closest && e.target.closest('details > summary');
+    if (sm && !sm.parentElement.dataset.anim) animateDetails(sm.parentElement);
+  }, true);
   function dialog({ title, body, ok = 'Simpan', okClass = 'btn-primary', cancel = 'Batal', onOk, wide }) {
+    finishDlg();
     dlg.style.maxWidth = wide ? 'min(900px, calc(100% - 24px))' : '';
     dlg.innerHTML = `<form method="dialog" novalidate><div class="dlg-head"><h2 style="margin:0;font-size:1.15rem">${esc(title)}</h2></div>
       <div class="dlg-body">${body}<div data-err></div></div>
@@ -105,7 +163,7 @@
     dlg.showModal();
     return new Promise((resolve) => {
       const x = dlg.querySelector('[data-x]');
-      if (x) x.onclick = () => { dlg.close(); resolve(null); };
+      if (x) x.onclick = () => { closeDlg(); resolve(null); };
       dlg.onclose = () => resolve(null);
       dlg.querySelector('form').onsubmit = async (e) => {
         e.preventDefault();
@@ -114,7 +172,7 @@
         try {
           const r = onOk ? await onOk(dlg) : true;
           if (r === false) { if (btn) btn.disabled = false; return; }
-          dlg.onclose = null; dlg.close(); resolve(r);
+          dlg.onclose = null; closeDlg(); resolve(r);
         } catch (err) {
           dlg.querySelector('[data-err]').innerHTML = `<p class="note bad" style="margin-top:12px">${esc(err.message)}</p>`;
           if (btn) btn.disabled = false;

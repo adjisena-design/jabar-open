@@ -583,3 +583,32 @@ code.kill{background:var(--bad-lt);color:var(--bad);padding:1px 6px;border-radiu
 .fl-b p{margin:6px 0 0;font-size:.92rem}
 .pill.fl-m{background:var(--blue);color:#fff}
 .pill.fl-o{background:var(--line);color:var(--ink-2)}
+
+/* ==============================================================
+   Hierarki warna konsol (panitia biru, juri merah-oranye lewat variabel tema)
+   ============================================================== */
+/* tabel: kepala gelap, kolom pertama tegas, baris belang lembut */
+body[data-page="panitia"] .tbl > thead th{background:var(--ink);color:#fff;border-bottom:0}
+body[data-page="panitia"] .tbl > thead th:first-child{border-top-left-radius:11px}
+body[data-page="panitia"] .tbl > thead th:last-child{border-top-right-radius:11px}
+body[data-page="panitia"] .tbl > tbody > tr:nth-child(even) > td{background:color-mix(in srgb,var(--paper) 55%,#fff)}
+body[data-page="panitia"] .tbl > tbody > tr > td:first-child{font-weight:600;color:var(--ink)}
+body[data-page="panitia"] .tbl tbody tr.click:hover > td{background:var(--blue-lt)}
+/* kartu: judul bagian di pita berwarna */
+body[data-page="panitia"] .main .card > h2:first-child{margin:-18px -18px 14px;padding:12px 18px;background:var(--blue-lt);color:var(--ink);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;border-left:4px solid var(--blue)}
+body[data-page="panitia"] .main .card > h2:first-child + p.small{margin-top:-4px}
+/* lipatan */
+body[data-page="panitia"] details > summary{cursor:pointer}
+/* pop-up: muncul halus */
+body[data-page="panitia"] dialog[open]{animation:dlgIn .3s cubic-bezier(.22,.8,.24,1)}
+body[data-page="panitia"] dialog[open]::backdrop{animation:bdIn .3s ease-out}
+body[data-page="panitia"] dialog.closing::backdrop{opacity:0;transition:opacity .2s ease}
+body[data-page="panitia"] .dlg-head{background:var(--blue-lt);border-bottom-color:var(--line);border-left:4px solid var(--blue)}
+body[data-page="panitia"] .dlg-head h2{color:var(--ink)}
+@keyframes dlgIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes bdIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){body[data-page="panitia"] dialog[open],body[data-page="panitia"] dialog[open]::backdrop{animation:none}}
+@media (max-width:700px){
+  body[data-page="panitia"] .tbl > tbody > tr:nth-child(even) > td{background:none}
+  body[data-page="panitia"] .tbl > tbody > tr > td:first-child{background:var(--blue-lt);margin:-6px 0 6px;padding-top:10px;padding-bottom:10px;border-radius:11px 11px 0 0}
+}
