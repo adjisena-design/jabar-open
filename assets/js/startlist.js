@@ -22,7 +22,8 @@
     sl_empty_aer: ['Daftar urutan tampil per atlet Aerobik menyusul.', 'The Aerobic start order per athlete will follow.'],
     sl_pt_ath: ['Atlet', 'Athletes'], sl_seelist: ['Lihat start list sesi ini', 'See this session\'s start list'],
     sl_bysess: ['Start list per sesi', 'Start list by session'], sl_bysess_l: ['Urutan tampil resmi per sesi, alur, dan grup. Ketuk sesi untuk melihat daftarnya.', 'Official start order by session, rotation stream and group. Tap a session to see its list.'],
-    sl_pdf: ['Unduh start list (PDF panitia)', 'Download start list (committee PDF)'], sl_pdf_n: ['Versi resmi panitia. Bila ada perbedaan, yang berlaku adalah halaman ini (sudah dikoreksi).', 'Official committee version. Where they differ, this page applies (corrected).'],
+    sl_pdf: ['Unduh start list lengkap (PDF)', 'Download full start list (PDF)'], sl_pdf_pt: ['PDF podium training', 'Podium training PDF'], sl_pdf_c: ['versi panitia', 'committee version'], sl_pdf_ses: ['PDF sesi ini', 'This session (PDF)'],
+    sl_pdf_n: ['PDF dibuat dari data halaman ini, jadi isinya selalu sama. Versi panitia disediakan sebagai arsip.', 'The PDF is built from this page\'s data, so they always match. The committee version is kept as an archive.'],
     sl_lane: ['Alur', 'Stream'], sl_grp: ['Grup', 'Group'], sl_athletes: ['atlet', 'athletes'], sl_cat: ['Kategori', 'Category'], sl_start: ['Mulai di', 'Starts on'],
     sl_rot: ['Rotasi alat', 'Apparatus rotation'], sl_rotn: ['Rotasi', 'Rotation'], sl_dns: ['DNS', 'DNS'], sl_allses: ['Semua sesi', 'All sessions'],
     sl_loading: ['Memuat start list...', 'Loading start list...'], sl_found: ['{n} hasil di semua sesi', '{n} results across all sessions'],
@@ -217,6 +218,7 @@
       </table></div></section>`;
   }
   // ---------- start list per sesi (artistik) ----------
+  const PDF_V = '0412r2a';
   const APPS = { WAG: ['VT', 'UB', 'BB', 'FX'], MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] };
   const APPN = { VT: ['Meja Lompat', 'Vault'], UB: ['Palang Bertingkat', 'Uneven Bars'], BB: ['Balok Keseimbangan', 'Beam'], FX: ['Lantai', 'Floor'],
     PH: ['Kuda Pelana', 'Pommel Horse'], SR: ['Gelang-gelang', 'Rings'], PB: ['Palang Sejajar', 'Parallel Bars'], HB: ['Palang Tunggal', 'High Bar'] };
@@ -250,7 +252,8 @@
     const rotTbl = rot.map(([lane, rows]) => `<div class="sl-rot"><table class="tbl"><thead><tr><th class="c">${esc(t('sl_rotn'))}</th>${APPS[d].map((k) => `<th class="c" title="${esc(appName(k))}">${k}</th>`).join('')}</tr></thead><tbody>
         ${rows.map((r, i) => `<tr><td class="c num">${i + 1}</td>${r.map((g) => `<td class="c"><b>${g ? esc(g) : ''}</b></td>`).join('')}</tr>`).join('')}</tbody></table>${lane ? `<small>${esc(t('sl_lane'))} ${lane}</small>` : ''}</div>`).join('');
     return `<section class="card sl-ses" id="sl-${d}-${esc(x.name.replace(/\D/g, ''))}">
-      <header class="sl-sh"><span class="scx-tag">${esc(x.name)}</span><div><h3>${esc(x.title || '')}</h3><p>${esc(sesWhen(x))} · ${x.entries.length} ${esc(t('sl_athletes'))}</p></div></header>
+      <header class="sl-sh"><span class="scx-tag">${esc(x.name)}</span><div><h3>${esc(x.title || '')}</h3><p>${esc(sesWhen(x))} · ${x.entries.length} ${esc(t('sl_athletes'))}</p></div>
+        <a class="btn btn-ghost sl-sespdf" href="assets/files/startlist/Start-List-${d === 'WAG' ? 'Putri' : 'Putra'}-Sesi-${x.name.replace(/\D/g, '')}.pdf?v=${PDF_V}" download>${esc(t('sl_pdf_ses'))}</a></header>
       <details class="scx-clubs sl-rotd"><summary>${esc(t('sl_rot'))}</summary><div class="sl-rots">${rotTbl}</div></details>
       ${lanes.map((ln) => `${ln ? `<h4 class="sl-lane">${esc(t('sl_lane'))} ${ln}</h4>` : ''}
         ${groups.filter((g) => x.entries.some((e) => e.group === g && (e.lane || 0) === ln)).map((g) => {
@@ -266,7 +269,8 @@
     if (list === undefined) { loadSes(d); return `<section class="card"><p class="muted">${esc(t('sl_loading'))}</p></section>`; }
     if (!list.length) return `<p class="empty">${esc(t('sl_empty_art'))}</p>`;
     const head = `<section class="sl-head"><div><h2>${esc(t('sl_bysess'))}</h2><p class="muted">${esc(t('sl_bysess_l'))}</p></div>
-      <a class="btn btn-ghost sl-pdf" href="assets/files/Start-List-Artistik-Jabar-Open-2026.pdf" download>${esc(t('sl_pdf'))}</a></section><p class="small muted sl-pdfn">${esc(t('sl_pdf_n'))}</p>`;
+      <div class="sl-dl"><a class="btn btn-primary sl-pdf" href="assets/files/startlist/Start-List-Artistik-Jabar-Open-2026.pdf?v=${PDF_V}" download>${esc(t('sl_pdf'))}</a>
+      <a class="small sl-pdf2" href="assets/files/startlist/Podium-Training-Artistik.pdf?v=${PDF_V}" download>${esc(t('sl_pdf_pt'))}</a> · <a class="small sl-pdf2" href="assets/files/Start-List-Artistik-Jabar-Open-2026.pdf" download>${esc(t('sl_pdf_c'))}</a></div></section><p class="small muted sl-pdfn">${esc(t('sl_pdf_n'))}</p>`;
     const s = q.toLowerCase().trim();
     if (s) {
       const hits = [];
