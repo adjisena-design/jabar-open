@@ -1143,14 +1143,19 @@
     { phase: 'Saat pertandingan (setiap atlet)', steps: [
       { m: 1, who: 'Juri', where: 'Lembar kertas', title: 'Juri menulis nilai di lembar kertas',
         text: 'D1/D2, E1, E2, E3, dan pinalti. Lembar diserahkan ke asisten juri di meja alat.' },
-      { m: 1, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ketik nilai dan kirim ke verifikator',
-        text: 'Pilih kategori dan alat → klik atlet → ketik angka saja (titik otomatis: 2-4-0 = 2.40). Enter pindah kolom. Rerata dan Nilai Akhir terisi otomatis (abu-abu). Enter di kolom terakhir = Kirim ke verifikator, lalu atlet berikutnya terbuka.' },
+      { m: 1, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ketik nilai dan kirim ke verifikator (satu halaman per atlet)',
+        text: 'Pilih sesi (bila sudah diatur), kategori, alat, dan grup. Satu halaman = satu atlet, lengkap dengan foto, nomor atlet, usia, tanggal lahir, klub, dan asal: cocokkan dengan atlet yang tampil sebelum mengetik. Ketik angka saja (titik otomatis: 2-4-0 = 2.40); Enter pindah kotak. Rerata dan Nilai Akhir terisi otomatis (abu-abu). Kirim ke verifikator (atau Enter di kotak terakhir) langsung membuka atlet berikutnya yang belum dinilai. Pindah atlet sebelum menyimpan akan diperingatkan.',
+        shots: [['juri-per-atlet-1.jpg', 'Memilih atlet'], ['juri-per-atlet-2.jpg', 'Mengisi dan mengirim nilai'], ['juri-per-atlet-3.jpg', 'Pengaman: nilai belum dikirim'], ['juri-per-atlet-5.jpg', 'Di ponsel atau tablet kecil']] },
       { m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ubah Rerata / Nilai Akhir manual (jarang)',
         text: 'Bila angka di lembar berbeda dari hitungan sistem, ketik langsung di kotak Rerata atau Nilai Akhir. Tanpa konfirmasi, tetapi ditandai Manual, diberitahukan saat kirim, dan tercatat di log. Tidak tampil di live view, situs, maupun PDF.' },
       { m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Tarik kembali sebelum diverifikasi',
-        text: 'Salah kirim? Buka atlet → Tarik kembali, perbaiki, kirim lagi. Nilai yang dikembalikan verifikator tampil merah dengan catatannya.' },
+        text: 'Salah kirim? Ketuk nama atlet di daftar → Tarik kembali, perbaiki, kirim lagi. Nilai yang dikembalikan verifikator bertanda merah di daftar, dengan catatan verifikator di halaman atlet.',
+        shots: [['juri-per-atlet-4.jpg', 'Nilai dikembalikan verifikator']] },
       { m: 1, who: 'Verifikator Nilai', where: 'Verifikasi nilai', href: '#/verifikasi', title: 'Verifikasi atau kembalikan',
         text: 'Antrean diperbarui setiap 3 detik. Cocokkan dengan lembar kertas; angka bisa diubah langsung di kartu. Verifikasi = nilai langsung tayang di Public Live View (belum resmi). Kembalikan = kembali ke asisten juri dengan catatan.' },
+      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Penilaian / Lembar nilai → Tampilan', href: '#/nilai', title: 'Pakai tampilan Per atlet (bila perlu)',
+        text: 'Pilih Tabel untuk melihat semua atlet sekaligus, atau Per atlet untuk halaman dengan foto dan identitas seperti asisten juri. Di Per atlet, tombol verifikasi, kembalikan, dan koreksi ada di bawah kotak nilai. Asisten juri selalu memakai Per atlet.',
+        shots: [['juri-per-atlet-6.jpg', 'Pilih tampilan'], ['juri-per-atlet-7.jpg', 'Verifikasi di tampilan Per atlet']] },
       { m: 0, who: 'Verifikator Nilai', where: 'Verifikasi nilai → Lembar kategori', href: '#/verifikasi', title: 'Koreksi setelah diverifikasi',
         text: 'Buka atlet di Lembar kategori → Simpan koreksi (wajib alasan) atau Batalkan verifikasi. Live view langsung diperbarui; semua tercatat di log.' },
       { m: 0, who: 'Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Pantau tayangan dan beban server',
@@ -1185,7 +1190,7 @@
             return `<li class="${x.m ? 'm' : 'o'}"><span class="fl-n">${x.m ? n : '·'}</span><div class="fl-b">
               <div class="fl-h"><b>${esc(x.title)}</b><span class="pill ${x.m ? 'fl-m' : 'fl-o'}">${x.m ? 'Wajib' : 'Opsional'}</span></div>
               <div class="fl-meta"><span>${esc(x.who)}</span><span>${x.href ? `<a href="${x.href}">${esc(x.where)}</a>` : esc(x.where)}</span></div>
-              <p>${esc(x.text)}</p></div></li>`; }).join('')}</ol></section>`; }).join('')}`;
+              <p>${esc(x.text)}</p>${x.shots ? `<details class="fl-shots"><summary>Panduan bergambar (${x.shots.length})</summary><div class="fl-imgs">${x.shots.map(([f, c]) => `<figure><a href="../assets/img/tutorial/${f}?v=0412" target="_blank" rel="noopener"><img src="../assets/img/tutorial/${f}?v=0412" alt="${esc(c)}" loading="lazy"></a><figcaption>${esc(c)} · ketuk untuk memperbesar</figcaption></figure>`).join('')}</div></details>` : ''}</div></li>`; }).join('')}</ol></section>`; }).join('')}`;
       v.querySelector('#ftg').onclick = () => { all = !all; try { localStorage.setItem('jo_flow_all', all ? '1' : '0'); } catch (e) {} draw(); };
     };
     draw();

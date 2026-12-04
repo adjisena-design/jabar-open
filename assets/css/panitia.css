@@ -659,7 +659,7 @@ body[data-page="panitia"] .tbl-stick th{border-radius:0 !important}
 .jp{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
 .jp-list{position:sticky;top:calc(var(--tl-h,64px) + 12px);max-height:calc(100vh - var(--tl-h,64px) - 32px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px}
 .jp-list ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.jp-list button{width:100%;display:grid;grid-template-columns:26px 34px minmax(0,1fr) 22px;gap:8px;align-items:center;text-align:left;font:inherit;border:0;background:none;border-radius:10px;padding:7px 8px;cursor:pointer;color:var(--ink)}
+.jp-list button{width:100%;display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font:inherit;border:0;background:none;border-radius:10px;padding:7px 8px;cursor:pointer;color:var(--ink)}
 .jp-list button:hover{background:var(--paper)}
 .jp-list button[aria-current=true]{background:var(--blue-lt);box-shadow:inset 3px 0 0 var(--blue)}
 .jp-list button.off{opacity:.55}
@@ -714,3 +714,21 @@ body[data-console="juri"] .jp-list button[aria-current=true]{box-shadow:inset 3p
 .jp-form .sf input.mk,.jp-form .sf input.mk.auto{width:100%;min-width:56px;font-size:1.35rem;padding:10px 2px}
 .jp-form .sf td.avg{min-width:72px}
 @media (min-width:901px){.jp{grid-template-columns:250px minmax(0,1fr)}}
+.jp>*{min-width:0}
+@media (max-width:900px){
+  .jp-form .sf{border-spacing:4px 6px}
+  .jp-form .sf input.mk,.jp-form .sf input.mk.auto{min-width:42px;font-size:1.1rem;padding:9px 0}
+  .jp-form .sf th{font-size:.66rem;letter-spacing:.02em}
+  .jp-form .sf td.avg{min-width:56px;font-size:1.05rem}
+}
+@media (max-width:900px){.jp-main{padding:16px 12px}.jp-form .sf-wrap{margin:4px -2px 0;padding:2px}.jp-form .sf{border-spacing:3px 6px}}
+@media (max-width:900px){.jp-form .sf th{white-space:normal;line-height:1.15;vertical-align:bottom}}
+.fl-shots{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.fl-shots summary{cursor:pointer;padding:10px 14px;font-weight:700;color:var(--blue-d);list-style:none}
+.fl-shots summary::-webkit-details-marker{display:none}
+.fl-shots summary::before{content:'+';display:inline-block;width:1.1em;font-weight:800}
+.fl-shots[open] summary::before{content:'\2212'}
+.fl-imgs{display:grid;gap:18px;padding:4px 14px 16px}
+.fl-imgs figure{margin:0}
+.fl-imgs img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 24px -18px rgba(0,0,0,.4)}
+.fl-imgs figcaption{font-size:.8rem;color:var(--muted);margin-top:6px}
