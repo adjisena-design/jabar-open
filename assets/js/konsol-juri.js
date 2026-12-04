@@ -199,14 +199,15 @@
       drawGroups();
     };
     // ---------- penyaring sesi & grup ----------
-    const rowsInView = () => D.entries.filter((e) => (!S.sess || String(e.session_id) === String(S.sess)) && (S.grp === '' || String(e.group_no || '') === S.grp));
+    const rowsInView = () => D.entries.filter((e) => (!S.sess || String(e.session_id) === String(S.sess)) && (S.grp === '' || gk(e) === S.grp));
+    function gk(e) { return e.group_label || String(e.group_no || ''); }
     const drawGroups = () => {
       const box = v.querySelector('#grps');
       const base = D.entries.filter((e) => !S.sess || String(e.session_id) === String(S.sess));
-      const gs = [...new Set(base.map((e) => String(e.group_no || '')))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : Number(a) - Number(b)));
+      const gs = [...new Set(base.map(gk))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : (isNaN(a) || isNaN(b) ? a.localeCompare(b) : Number(a) - Number(b))));
       if (!gs.some((g) => g !== '')) { S.grp = ''; box.innerHTML = ''; return; }
       if (S.grp !== '' && !gs.includes(S.grp)) S.grp = '';
-      box.innerHTML = `<div class="jgrps" role="tablist"><button type="button" role="tab" data-g="" aria-selected="${S.grp === ''}">Semua grup<small>${base.length}</small></button>${gs.filter((g) => g !== '').map((g) => `<button type="button" role="tab" data-g="${g}" aria-selected="${S.grp === g}">Grup ${g}<small>${base.filter((e) => String(e.group_no || '') === g).length}</small></button>`).join('')}</div>`;
+      box.innerHTML = `<div class="jgrps" role="tablist"><button type="button" role="tab" data-g="" aria-selected="${S.grp === ''}">Semua grup<small>${base.length}</small></button>${gs.filter((g) => g !== '').map((g) => `<button type="button" role="tab" data-g="${g}" aria-selected="${S.grp === g}">Grup ${g}<small>${base.filter((e) => gk(e) === g).length}</small></button>`).join('')}</div>`;
       box.querySelectorAll('[data-g]').forEach((b) => b.onclick = async () => { if (!(await leaveOk())) return; S.grp = b.dataset.g; S.cur = ''; drawGroups(); drawSheet(); });
     };
     let PG = null;                             // formulir halaman per atlet yang sedang terbuka
@@ -373,7 +374,7 @@
           ${a.birth_date ? `<p class="jp-meta">${esc([a.age ? a.age + ' tahun' : '', GEN[a.gender] || ''].filter(Boolean).join(' · '))}<span class="muted"> · lahir ${esc(JO.fmtDate(a.birth_date))}</span></p>` : ''}
           ${solo ? `<p class="jp-club">${esc(e.club || '')}</p>` : ''}
           ${a.kab_kota || a.province ? `<p class="jp-city">${esc([a.kab_kota, a.province].filter(Boolean).join(', '))}</p>` : ''}</div></div>`;
-      const where = [e.session, e.group_no ? 'Grup ' + e.group_no : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
+      const where = [e.session, (e.group_label || e.group_no) ? 'Grup ' + (e.group_label || e.group_no) : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
       sheetBox.innerHTML = `<div class="jp">
         <aside class="jp-list" aria-label="Daftar atlet"><ol>${rows.map((x, k) => `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
             <span class="jl-n">${x.start_order || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`).join('')}</ol></aside>
@@ -638,7 +639,7 @@
           ${a.birth_date ? `<p class="jp-meta">${esc([a.age ? a.age + ' tahun' : '', GEN[a.gender] || ''].filter(Boolean).join(' · '))}<span class="muted"> · lahir ${esc(JO.fmtDate(a.birth_date))}</span></p>` : ''}
           ${solo ? `<p class="jp-club">${esc(e.club || '')}</p>` : ''}
           ${a.kab_kota || a.province ? `<p class="jp-city">${esc([a.kab_kota, a.province].filter(Boolean).join(', '))}</p>` : ''}</div></div>`;
-      const where = [e.session, e.group_no ? 'Grup ' + e.group_no : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
+      const where = [e.session, (e.group_label || e.group_no) ? 'Grup ' + (e.group_label || e.group_no) : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
       sheetBox.innerHTML = `<div class="jp">
         <aside class="jp-list" aria-label="Daftar atlet"><ol>${rows.map((x, k) => `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
             <span class="jl-n">${x.start_order || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`).join('')}</ol></aside>
@@ -872,7 +873,7 @@
           ${a.birth_date ? `<p class="jp-meta">${esc([a.age ? a.age + ' tahun' : '', GEN[a.gender] || ''].filter(Boolean).join(' · '))}<span class="muted"> · lahir ${esc(JO.fmtDate(a.birth_date))}</span></p>` : ''}
           ${solo ? `<p class="jp-club">${esc(e.club || '')}</p>` : ''}
           ${a.kab_kota || a.province ? `<p class="jp-city">${esc([a.kab_kota, a.province].filter(Boolean).join(', '))}</p>` : ''}</div></div>`;
-      const where = [e.session, e.group_no ? 'Grup ' + e.group_no : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
+      const where = [e.session, (e.group_label || e.group_no) ? 'Grup ' + (e.group_label || e.group_no) : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
       sheetBox.innerHTML = `<div class="jp">
         <aside class="jp-list" aria-label="Daftar atlet"><ol>${rows.map((x, k) => `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
             <span class="jl-n">${x.start_order || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`).join('')}</ol></aside>

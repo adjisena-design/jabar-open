@@ -1,0 +1,8 @@
+-- 4 Des 2026: start list artistik dari PDF panitia "JBO 2026 - ARTISTIK PER SESI"
+-- * kolom baru: jo.entries.group_label (A–H / I–K), jo.entries.lane (alur 1/2), jo.entries.in_startlist (masuk start list walau belum lunas)
+--   jo.sessions.end_time, jo.sessions.title
+-- * 12 sesi dibuat (WAG 1–9, MAG 4/6/7); 922 entri diberi sesi, grup, alur, urutan
+--   koreksi: Sesi 5 = Senin 14 Des 10.30–12.30; WAG Sesi 6 dinomori ulang 1–121; WAG Sesi 9 no. 82 alur 2
+-- * nama atlet dibersihkan dari tanggal lahir (3 atlet Phoenix)
+-- * Muhamad Alief Arrasyid (MAG-066, JO26-MAG-0250, belum lunas): in_startlist = true atas keputusan panitia
+-- * public_startlist_sessions(discipline) baru; public_startlist & console_j_sheet ikut in_startlist; start list WAG/MAG dipublikasikan

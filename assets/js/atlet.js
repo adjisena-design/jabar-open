@@ -144,7 +144,7 @@
   function schedLine(s) {
     if (!s) return '';
     const parts = [s.session, s.day ? JO.fmtDate(s.day, { weekday: 'long', day: 'numeric', month: 'long' }) : '', s.start_time ? s.start_time.slice(0, 5).replace(':', '.') : ''].filter(Boolean);
-    const pos = [s.group_no ? `${t('at_group')} ${s.group_no}` : '', s.start_order ? `${t('at_order')} ${s.start_order}` : ''].filter(Boolean);
+    const pos = [(s.group || s.group_no) ? `${t('at_group')} ${s.group || s.group_no}` : '', s.start_order ? `${t('at_order')} ${s.start_order}` : ''].filter(Boolean);
     return `<div class="dl-row"><span class="dl-k">${esc(t('at_sched'))}</span><span>${esc(parts.join(' · ') || '–')}${pos.length ? `<br><span class="small muted">${esc(pos.join(' · '))}</span>` : ''}</span></div>`;
   }
   function resultLine(r) {

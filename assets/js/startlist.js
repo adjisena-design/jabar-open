@@ -19,6 +19,15 @@
     sl_empty_art: ['Grup dan urutan tampil disiplin ini belum diumumkan.', 'Groups and start order for this discipline have not been announced yet.'],
   });
   JO.addDict({
+    sl_empty_aer: ['Daftar urutan tampil per atlet Aerobik menyusul.', 'The Aerobic start order per athlete will follow.'],
+    sl_pt_ath: ['Atlet', 'Athletes'], sl_seelist: ['Lihat start list sesi ini', 'See this session\'s start list'],
+    sl_bysess: ['Start list per sesi', 'Start list by session'], sl_bysess_l: ['Urutan tampil resmi per sesi, alur, dan grup. Ketuk sesi untuk melihat daftarnya.', 'Official start order by session, rotation stream and group. Tap a session to see its list.'],
+    sl_pdf: ['Unduh start list (PDF panitia)', 'Download start list (committee PDF)'], sl_pdf_n: ['Versi resmi panitia. Bila ada perbedaan, yang berlaku adalah halaman ini (sudah dikoreksi).', 'Official committee version. Where they differ, this page applies (corrected).'],
+    sl_lane: ['Alur', 'Stream'], sl_grp: ['Grup', 'Group'], sl_athletes: ['atlet', 'athletes'], sl_cat: ['Kategori', 'Category'], sl_start: ['Mulai di', 'Starts on'],
+    sl_rot: ['Rotasi alat', 'Apparatus rotation'], sl_rotn: ['Rotasi', 'Rotation'], sl_dns: ['DNS', 'DNS'], sl_allses: ['Semua sesi', 'All sessions'],
+    sl_loading: ['Memuat start list...', 'Loading start list...'], sl_found: ['{n} hasil di semua sesi', '{n} results across all sessions'],
+  });
+  JO.addDict({
     sc_ph: ['Warm up', 'Warm up'], sc_mi: ['March in', 'March in'], sc_comp: ['Kompetisi', 'Competition'], sc_aw: ['Penghargaan', 'Awards'],
     sc_clubs: ['Klub', 'Clubs'], sc_mag: ['Artistik Putra', "Men's Artistic"], sc_wag: ['Artistik Putri', "Women's Artistic"], sc_compday: ['Kompetisi', 'Competition'],
   });
@@ -85,6 +94,13 @@
     const m = txt.match(/^(.*?)\s·\s(.*)$/);
     return m ? [m[1], m[2]] : [txt, ''];
   };
+  let PT_ATH = null;   // daftar atlet podium training (dari start list panitia), dimuat sekali
+  const catShort = (name) => name.replace(/^Artistik Putr[ai] /, '').replace(/^Level (\d)/, 'L$1').replace(/ \(([^)]*)\)$/, ' · $1');
+  function ptList(rows, d) {
+    const mine = rows.filter((r) => (d === 'MAG' ? /Putra/ : /Putri/).test(r[3]));
+    if (!mine.length) return '';
+    return `<details class="scx-clubs scx-ath"><summary>${esc(t('sl_pt_ath'))} (${mine.length})</summary><ol>${mine.map((r) => `<li><span class="num">${r[0]}</span><b>${esc(r[1])}</b><small>${esc(r[2])} · ${esc(catShort(r[3]))}</small></li>`).join('')}</ol></details>`;
+  }
   function artSched(d) {
     const rows = ART.filter((r) => r[3].includes(d));
     const days = [];
@@ -105,6 +121,8 @@
           <div class="scx-body">
             <ul class="scx-cats">${se.c.map(([lv, age]) => `<li><b>${esc(lv)}</b>${age ? `<span>${esc(age)}</span>` : ''}</li>`).join('')}</ul>
             ${se.cl ? `<details class="scx-clubs"><summary>${esc(t('sc_clubs'))} (${se.cl.length})</summary><ul>${se.cl.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}
+            ${PT_ATH && PT_ATH[se.s] ? ptList(PT_ATH[se.s], d) : ''}
+            ${/^PT/.test(se.s) ? '' : `<a class="scx-jump" href="#sl-${d}-${esc(se.s)}" data-jump="${esc(se.s)}">${esc(t('sl_seelist'))} &rarr;</a>`}
             ${phases(se.ph)}
           </div></article>`).join('')}
         </div>`;
@@ -198,6 +216,126 @@
         return `<tbody class="pt-g">${r[1].map((c, i) => `<tr>${i === 0 ? `<td class="c num pt-no" rowspan="${rs}"><strong>${esc(r[0])}</strong></td>` : ''}<td class="pt-club">${esc(c[0])}</td><td class="r num pt-n">${c[1]}</td>${i === 0 ? `<td class="num pt-t" rowspan="${rs}">${esc(r[2])}</td><td class="num pt-t" rowspan="${rs}"><strong>${esc(r[3])}</strong></td>` : ''}</tr>`).join('')}${n > 1 ? `<tr class="pt-sum"><td class="pt-club muted">${esc(t('rg_total'))}</td><td class="r num pt-n"><strong>${sum}</strong></td></tr>` : ''}</tbody>`; }).join('')}
       </table></div></section>`;
   }
+  // ---------- start list per sesi (artistik) ----------
+  const APPS = { WAG: ['VT', 'UB', 'BB', 'FX'], MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] };
+  const APPN = { VT: ['Meja Lompat', 'Vault'], UB: ['Palang Bertingkat', 'Uneven Bars'], BB: ['Balok Keseimbangan', 'Beam'], FX: ['Lantai', 'Floor'],
+    PH: ['Kuda Pelana', 'Pommel Horse'], SR: ['Gelang-gelang', 'Rings'], PB: ['Palang Sejajar', 'Parallel Bars'], HB: ['Palang Tunggal', 'High Bar'] };
+  const appName = (k) => (APPN[k] ? APPN[k][JO.lang === 'en' ? 1 : 0] : k);
+  // rotasi resmi (halaman terakhir start list panitia): rotasi -> grup per alat
+  function rotation(d, groups) {
+    if (d === 'WAG') {
+      const mk = (g) => [[g[0], g[1], g[2], g[3]], [g[3], g[0], g[1], g[2]], [g[2], g[3], g[0], g[1]], [g[1], g[2], g[3], g[0]]];
+      const out = []; if (groups.some((g) => 'ABCD'.includes(g))) out.push([1, mk('ABCD')]); if (groups.some((g) => 'EFGH'.includes(g))) out.push([2, mk('EFGH')]);
+      return out;
+    }
+    if (groups.includes('K')) return [[0, [['I', 'J', 'K', '', '', ''], ['K', 'I', 'J', '', '', ''], ['J', 'K', 'I', '', '', ''], ['', '', '', 'I', 'J', 'K'], ['', '', '', 'K', 'I', 'J'], ['', '', '', 'J', 'K', 'I']]]];
+    return [[0, [['I', 'J', '', '', '', ''], ['J', 'I', '', '', '', ''], ['', '', 'I', 'J', '', ''], ['', '', 'J', 'I', '', ''], ['', '', '', '', 'I', 'J'], ['', '', '', '', 'J', 'I']]]];
+  }
+  const startApp = (rot, d, g) => { for (const [, rows] of rot) { const i = rows[0].indexOf(g); if (i >= 0) return APPS[d][i]; } return ''; };
+  const hm = (x) => (x ? x.slice(0, 5).replace(':', '.') : '');
+  const sesWhen = (x) => [JO.fmtDate(x.day, { weekday: 'long', day: 'numeric', month: 'long' }), [hm(x.start_time), hm(x.end_time)].filter(Boolean).join(' – ')].join(' · ');
+  let SES = {}; let curSes = {};
+  function rowHtml(e, showSes) {
+    const a = e.athletes || [];
+    return `<tr class="${e.status === 'dns' ? 'off' : ''}"><td class="c num sl-no"><strong>${e.start_order || '–'}</strong></td>
+      <td><div class="stk"><span class="stk-t">${a.map((x) => esc(x.name)).join(' / ')}${e.status === 'dns' ? ` <span class="pill bad">${esc(t('sl_dns'))}</span>` : ''}</span><span class="stk-s">${esc(e.club || '')}${e.region ? ` · ${esc(e.region)}` : ''}</span></div></td>
+      <td class="small">${esc(catShort(JO.lang === 'en' ? e.category_en || e.category_id_name : e.category_id_name))}</td>
+      ${showSes ? `<td class="small nowrap">${esc(showSes)}</td>` : ''}</tr>`;
+  }
+  const thead = (showSes) => `<thead><tr><th class="c">${esc(t('sl_order'))}</th><th>${esc(t('sl_name'))} / ${esc(t('sl_club'))}</th><th>${esc(t('sl_cat'))}</th>${showSes ? `<th>${esc(t('sl_session'))}</th>` : ''}</tr></thead>`;
+  function sesBlock(d, x) {
+    const groups = [...new Set(x.entries.map((e) => e.group).filter(Boolean))].sort();
+    const rot = rotation(d, groups);
+    const lanes = [...new Set(x.entries.map((e) => e.lane || 0))].sort();
+    const rotTbl = rot.map(([lane, rows]) => `<div class="sl-rot"><table class="tbl"><thead><tr><th class="c">${esc(t('sl_rotn'))}</th>${APPS[d].map((k) => `<th class="c" title="${esc(appName(k))}">${k}</th>`).join('')}</tr></thead><tbody>
+        ${rows.map((r, i) => `<tr><td class="c num">${i + 1}</td>${r.map((g) => `<td class="c"><b>${g ? esc(g) : ''}</b></td>`).join('')}</tr>`).join('')}</tbody></table>${lane ? `<small>${esc(t('sl_lane'))} ${lane}</small>` : ''}</div>`).join('');
+    return `<section class="card sl-ses" id="sl-${d}-${esc(x.name.replace(/\D/g, ''))}">
+      <header class="sl-sh"><span class="scx-tag">${esc(x.name)}</span><div><h3>${esc(x.title || '')}</h3><p>${esc(sesWhen(x))} · ${x.entries.length} ${esc(t('sl_athletes'))}</p></div></header>
+      <details class="scx-clubs sl-rotd"><summary>${esc(t('sl_rot'))}</summary><div class="sl-rots">${rotTbl}</div></details>
+      ${lanes.map((ln) => `${ln ? `<h4 class="sl-lane">${esc(t('sl_lane'))} ${ln}</h4>` : ''}
+        ${groups.filter((g) => x.entries.some((e) => e.group === g && (e.lane || 0) === ln)).map((g) => {
+          const rows = x.entries.filter((e) => e.group === g && (e.lane || 0) === ln);
+          const sa = startApp(rot, d, g);
+          return `<div class="sl-grp"><div class="sl-gh"><b>${esc(t('sl_grp'))} ${esc(g)}</b><span>${rows.length} ${esc(t('sl_athletes'))}</span>${sa ? `<span class="sl-sa">${esc(t('sl_start'))} ${esc(appName(sa))}</span>` : ''}</div>
+            <div class="tbl-wrap"><table class="tbl sl-tbl">${thead(false)}<tbody>${rows.map((e) => rowHtml(e, '')).join('')}</tbody></table></div></div>`;
+        }).join('')}`).join('')}
+    </section>`;
+  }
+  function sesView(d) {
+    const list = SES[d];
+    if (list === undefined) { loadSes(d); return `<section class="card"><p class="muted">${esc(t('sl_loading'))}</p></section>`; }
+    if (!list.length) return `<p class="empty">${esc(t('sl_empty_art'))}</p>`;
+    const head = `<section class="sl-head"><div><h2>${esc(t('sl_bysess'))}</h2><p class="muted">${esc(t('sl_bysess_l'))}</p></div>
+      <a class="btn btn-ghost sl-pdf" href="assets/files/Start-List-Artistik-Jabar-Open-2026.pdf" download>${esc(t('sl_pdf'))}</a></section><p class="small muted sl-pdfn">${esc(t('sl_pdf_n'))}</p>`;
+    const s = q.toLowerCase().trim();
+    if (s) {
+      const hits = [];
+      list.forEach((x) => x.entries.forEach((e) => { if (((e.athletes || []).map((a) => a.name + ' ' + (a.athlete_no || '')).join(' ') + ' ' + e.club).toLowerCase().includes(s)) hits.push([x, e]); }));
+      return head + `<section class="card"><p class="small muted">${esc(t('sl_found', { n: hits.length }))}</p>${hits.length ? `<div class="tbl-wrap"><table class="tbl sl-tbl">${thead(true)}<tbody>${hits.map(([x, e]) => rowHtml(e, `${x.name} · ${t('sl_grp')} ${e.group || '–'} · ${JO.fmtDate(x.day, { weekday: 'short', day: 'numeric', month: 'short' })} ${hm(x.start_time)}`)).join('')}</tbody></table></div>` : ''}</section>`;
+    }
+    const cur = curSes[d] && list.find((x) => x.name === curSes[d]) ? curSes[d] : list[0].name;
+    curSes[d] = cur;
+    return head + `<div class="sl-chips" role="tablist">${list.map((x) => `<button type="button" role="tab" data-ses="${esc(x.name)}" aria-selected="${x.name === cur}"><b>${esc(x.name)}</b><small>${esc(JO.fmtDate(x.day, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(hm(x.start_time))}</small></button>`).join('')}</div>
+      ${sesBlock(d, list.find((x) => x.name === cur))}`;
+  }
+  async function loadSes(d) {
+    if (loadSes[d]) return; loadSes[d] = 1;
+    try { SES[d] = await rpc('public_startlist_sessions', { p_discipline: d }); } catch (e) { SES[d] = []; }
+    if (tab === d) { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
+  }
+  async function loadPT() {
+    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0412', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
+    if (tab === 'MAG' || tab === 'WAG') { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
+  }
+  // ---------- jadwal aerobik (lembar "Jadwal kegiatan" panitia, 4 Des 2026) ----------
+  JO.addDict({
+    ae_h: ['Jadwal Aerobik', 'Aerobic schedule'], ae_l: ['Jadwal resmi Gimnastik Aerobik, 18–21 Desember 2026, Gimnasium Arcamanik Sports Center, Bandung. Bila ada perubahan akan diinformasikan kemudian.', 'Official Aerobic Gymnastics schedule, 18–21 December 2026, Arcamanik Sports Center, Bandung. Changes will be announced.'],
+    ae_allday: ['Sepanjang hari', 'All day'], ae_comp: ['Urutan pertandingan, Minggu 20 Desember 2026', 'Competition order, Sunday 20 December 2026'],
+    ae_tr: ['Jadwal latihan resmi, Sabtu 19 Desember 2026', 'Official training slots, Saturday 19 December 2026'],
+    ae_tr_l: ['Setiap kelompok bergeser tiap 30 menit: Pemanasan 1, lalu Pemanasan 2, lalu lantai pertandingan. Angka = jumlah atlet.', 'Each group moves every 30 minutes: Warm-up 1, then Warm-up 2, then the competition floor. Numbers = athletes.'],
+    ae_grp: ['Kelompok', 'Group'], ae_p1: ['Pemanasan 1', 'Warm-up 1'], ae_p2: ['Pemanasan 2', 'Warm-up 2'], ae_fl: ['Lantai pertandingan', 'Competition floor'],
+    ae_pdf: ['Unduh jadwal Aerobik (PDF panitia)', 'Download Aerobic schedule (committee PDF)'], ae_who: ['Peserta', 'For'],
+  });
+  const AER_DAYS = [
+    ['2026-12-18', [['ae_allday', 'Kedatangan', 'Arrival'], ['ae_allday', 'Persiapan dan set up area pertandingan', 'Competition area set-up'], ['ae_allday', 'Latihan mandiri', 'Free practice']]],
+    ['2026-12-19', [['08.00 – 11.30', 'Latihan resmi sesuai jadwal', 'Official training (see slots below)'], ['10.00 – 12.00', 'Penyegaran juri', 'Judges refresher'],
+      ['13.00 – 14.00', 'Rapat orientasi (official delegasi, 1 orang)', 'Orientation meeting (1 delegation official)'], ['13.00 – 14.00', 'Latihan pembukaan disiplin gimnastik aerobik (atlet)', 'Opening ceremony rehearsal (athletes)'], ['13.00 – 14.00', 'Latihan mass dance (atlet)', 'Mass dance rehearsal (athletes)']]],
+    ['2026-12-20', [['09.00 – 19.05', 'Pembukaan, pertandingan, upacara penghormatan pemenang, penutupan', 'Opening, competition, award ceremony, closing']]],
+    ['2026-12-21', [['ae_allday', 'Kepulangan', 'Departure']]],
+  ];
+  const AER_COMP = [
+    ['09.00 – 09.40', 'cer', 'Pembukaan Gimnastik, disiplin Gimnastik Aerobik', 'Opening, Aerobic Gymnastics'], ['09.42 – 09.47', 'cer', 'Mass Dance', 'Mass Dance'],
+    ['09.47 – 09.55', 'prep', 'Persiapan pertandingan', 'Competition preparation'],
+    ['10.00 – 10.07', 'comp', 'Pre National Development Individual Men', ''], ['10.07 – 10.57', 'comp', 'Pre National Development Individual Women', ''],
+    ['11.03 – 11.15', 'brk', 'Rehat', 'Break'],
+    ['11.15 – 11.29', 'comp', 'National Development Individual Men', ''], ['11.36 – 12.11', 'comp', 'National Development Individual Women', ''],
+    ['12.18 – 13.30', 'brk', 'ISHOMA (istirahat, salat, makan)', 'Lunch and prayer break'],
+    ['13.30 – 13.44', 'comp', 'Youth Individual Men', ''], ['13.51 – 14.05', 'comp', 'Youth Mix Pair', ''], ['14.12 – 14.47', 'comp', 'Youth Individual Women', ''],
+    ['14.52 – 15.30', 'brk', 'Rehat', 'Break'],
+    ['15.30 – 15.37', 'comp', 'Junior Mix Pair', ''], ['15.43 – 15.57', 'comp', 'Junior Individual Men', ''], ['16.04 – 17.07', 'comp', 'Junior Individual Women', ''],
+    ['17.14 – 17.40', 'prep', 'Persiapan upacara penghormatan pemenang', 'Award ceremony preparation'], ['17.40 – 18.40', 'aw', 'Upacara penghormatan pemenang', 'Award ceremony'],
+    ['18.45 – 18.55', 'cer', 'Foto bersama', 'Group photo'], ['19.00 – 19.05', 'cer', 'Penutupan disiplin Gimnastik Aerobik', 'Closing, Aerobic Gymnastics'],
+  ];
+  const AER_TR = [
+    [[['Al Bahri Gym Club', 1], ['MAN 2 Brebes', 1], ['SAGC Jakarta', 3], ['SAGC Kota Bogor', 1]], '08.00 – 08.30', '08.30 – 09.00', '09.00 – 09.30'],
+    [[['POPB DKI Jakarta', 7], ['PPOP DKI Jakarta', 2], ['Gymnastics Q', 4]], '08.30 – 09.00', '09.00 – 09.30', '09.30 – 10.00'],
+    [[['Marshall Gym Club', 3], ['Arena Gym Club Bdg', 1], ['Sportifit Aer Gym Club Bdg', 1]], '09.00 – 09.30', '09.30 – 10.00', '10.00 – 10.30'],
+    [[['FGI Sumedang', 1], ['Aer Gym Yogyakarta', 1], ['Wimilia Semarang', 3], ['Spobda Jambi', 3]], '09.30 – 10.00', '10.00 – 10.30', '10.30 – 11.00'],
+    [[['Aer Gym Way Kanan', 3], ['Aer Gym Pesawaran', 3], ['Aer Gym LPG Timur', 2], ['Aer Gym LPG Utara', 3], ['Aer Gym BDR LPG', 3]], '10.00 – 10.30', '10.30 – 11.00', '11.00 – 11.30'],
+  ];
+  function aerSched() {
+    const en = JO.lang === 'en';
+    return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t('ae_h'))}</h2><p class="small muted" style="margin:4px 0 0">${esc(t('ae_l'))}</p>
+      <div class="scx-grid" style="margin-top:12px">${AER_DAYS.map(([d, items]) => `<article class="scx-card ${d === '2026-12-20' ? '' : d === '2026-12-19' ? 'pt' : 'off'}">
+        <header><span class="scx-tag">${esc(JO.fmtDate(d, { weekday: 'long' }))}</span><strong class="num">${esc(JO.fmtDate(d, { day: 'numeric', month: 'long' }))}</strong></header>
+        <div class="scx-body"><ul class="scx-cats ae-items">${items.map((x) => `<li><span class="num">${esc(x[0] === 'ae_allday' ? t('ae_allday') : x[0])}</span><b>${esc(en ? x[2] : x[1])}</b></li>`).join('')}</ul></div></article>`).join('')}</div>
+      <a class="btn btn-ghost sl-pdf" style="margin-top:14px" href="assets/files/Jadwal-Aerobik-Jabar-Open-2026.pdf" download>${esc(t('ae_pdf'))}</a></section>
+      <section class="card" style="margin-bottom:20px"><h2>${esc(t('ae_comp'))}</h2>
+        <ol class="ae-run">${AER_COMP.map((r) => `<li class="${r[1]}"><span class="num">${esc(r[0])}</span><b>${esc(en && r[3] ? r[3] : r[2])}</b></li>`).join('')}</ol></section>
+      <section class="card" style="margin-bottom:20px"><h2>${esc(t('ae_tr'))}</h2><p class="small muted" style="margin:4px 0 12px">${esc(t('ae_tr_l'))}</p>
+        <div class="tbl-wrap"><table class="tbl ae-tr"><thead><tr><th class="c">${esc(t('ae_grp'))}</th><th>${esc(t('sl_club'))}</th><th class="c">${esc(t('ae_p1'))}</th><th class="c">${esc(t('ae_p2'))}</th><th class="c">${esc(t('ae_fl'))}</th></tr></thead>
+        <tbody>${AER_TR.map((g, i) => `<tr><td class="c num"><strong>${i + 1}</strong></td><td><ul class="ae-clubs">${g[0].map(([c, n]) => `<li>${esc(c)} <span class="num muted">${n}</span></li>`).join('')}</ul></td><td class="c num nowrap">${g[1]}</td><td class="c num nowrap">${g[2]}</td><td class="c num nowrap"><strong>${g[3]}</strong></td></tr>`).join('')}</tbody></table></div></section>`;
+  }
   const app = document.getElementById('app');
   const discs = ['MAG', 'WAG', 'RG', 'AER'];
   let tab = /^#(MAG|WAG|RG|AER)$/.test(location.hash) ? location.hash.slice(1) : 'MAG';
@@ -206,8 +344,9 @@
 
   function body() {
     const cats = data[tab] || [];
-    const art = (tab === 'MAG' || tab === 'WAG') ? artSched(tab) : tab === 'RG' ? rgSched() : '';
-    if (!cats.length) return art + `<p class="empty">${esc(t(art ? 'sl_empty_art' : 'sl_empty'))}</p>`;
+    if (tab === 'MAG' || tab === 'WAG') return artSched(tab) + sesView(tab);
+    const art = tab === 'RG' ? rgSched() : tab === 'AER' ? aerSched() : '';
+    if (!cats.length) return art + `<p class="empty">${esc(t(tab === 'AER' ? 'sl_empty_aer' : art ? 'sl_empty_art' : 'sl_empty'))}</p>`;
     const s = q.toLowerCase();
     let shown = 0;
     const html = cats.map((c) => {
@@ -230,6 +369,12 @@
       <div id="list">${body()}</div>`;
     app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); render(); });
     app.querySelector('#q').oninput = (e) => { q = e.target.value; app.querySelector('#list').innerHTML = body(); };
+    app.querySelector('#list').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-ses]');
+      if (c) { curSes[tab] = c.dataset.ses; app.querySelector('#list').innerHTML = body(); const el = app.querySelector('.sl-ses'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const j = e.target.closest('[data-jump]');
+      if (j) { e.preventDefault(); curSes[tab] = 'Sesi ' + j.dataset.jump; q = ''; app.querySelector('#q').value = ''; app.querySelector('#list').innerHTML = body(); const el = app.querySelector('.sl-chips'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
   }
   async function init() {
     JO.header('startlist.html'); JO.footer(); JO.applyI18n();
@@ -239,6 +384,7 @@
       all.forEach((c) => (data[c.discipline] || (data[c.discipline] = [])).push(c));
     } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
     render();
+    loadPT();
     JO.onLang(render);
   }
   init();
