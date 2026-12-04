@@ -74,11 +74,11 @@
     '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
   };
   // Klub per sesi podium training (sesuai lembar panitia)
-  // Klub per sesi podium training, nama lengkap (lembar panitia 021226 R1)
+  // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2: sebagian Fast Gym pindah PT1 -> PT3)
   const ART_PT_CLUBS = {
     PT1: ["Arena Gymnastics Club", "Citra Indra", "Fahmi Gymnastics Kids", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Gymnast Fight Academy", "I Can Gymnastics", "Kanika Gymnastics Club", "Playfield Kids Academy"],
     PT2: ["Cirebon Gymnastics Club", "Citra Indra", "Galuh Gymnastik Ciamis", "Malang Gymnastic Academy", "Neo Gymnastics", "Phoenix Gym Academy", "Purvatara Gymnastics", "Rockstar Academy (Gymnastics Div.)", "Urca Gymnastics"],
-    PT3: ["Gymnast Fight Academy", "Nika Gymnastics Club Jabar", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Sanger Club", "SK Gymnastics", "Solo Gymnastics", "Tcc Gymnastics Club"],
+    PT3: ["Fast Gym Artistic Gymnastics Club", "Gymnast Fight Academy", "Nika Gymnastics Club Jabar", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Sanger Club", "SK Gymnastics", "Solo Gymnastics", "Tcc Gymnastics Club"],
     PT4: ["Aryon Gymnastic", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Kanika Gymnastics Club", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Rozora", "Sanger Club", "Tangerang Gymnastics Club (TGC)", "Unstoppable Gymnastic Club", "Urca Gymnastics", "Venus Gymnastic Club", "Wild Mild Jakarta", "Win Art Gymnastics Club"],
   };
   const catTxt = (x) => {
@@ -284,7 +284,7 @@
     if (tab === d) { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   async function loadPT() {
-    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0412', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
+    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0412r2', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
     if (tab === 'MAG' || tab === 'WAG') { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   // ---------- jadwal aerobik (lembar "Jadwal kegiatan" panitia, 4 Des 2026) ----------
