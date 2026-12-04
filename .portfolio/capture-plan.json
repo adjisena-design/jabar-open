@@ -1,0 +1,401 @@
+{
+  "slug": "jabar-open",
+  "base": "https://gimnastikjabaropen2026.com/",
+  "mask": [
+    "[data-private]",
+    ".codebox",
+    ".mono-link"
+  ],
+  "hideCss": ".faq-fab,.faq-widget,#faqw{display:none!important} .row .ph,.jp-pic,.jl-pic{background-image:none!important} .jp-pic img,.jl-pic img,img.jp-pic,img.jl-pic{visibility:hidden!important}",
+  "logins": {
+    "admin": {
+      "path": "/panitia/",
+      "steps": [
+        {
+          "waitFor": "#code"
+        },
+        {
+          "fill": [
+            "#code",
+            "$JO_ADMIN_CODE"
+          ]
+        },
+        {
+          "click": "#lf button[type=submit]"
+        },
+        {
+          "waitFor": ".side"
+        }
+      ]
+    },
+    "asjur": {
+      "path": "/juri/",
+      "steps": [
+        {
+          "waitFor": "#code"
+        },
+        {
+          "fill": [
+            "#code",
+            "$JO_DUMMY_ASJUR"
+          ]
+        },
+        {
+          "click": "#lf button[type=submit]"
+        },
+        {
+          "waitFor": ".side"
+        }
+      ]
+    },
+    "verif": {
+      "path": "/juri/",
+      "steps": [
+        {
+          "waitFor": "#code"
+        },
+        {
+          "fill": [
+            "#code",
+            "$JO_DUMMY_VERIF"
+          ]
+        },
+        {
+          "click": "#lf button[type=submit]"
+        },
+        {
+          "waitFor": ".side"
+        }
+      ]
+    }
+  },
+  "shots": [
+    {
+      "id": "hero",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 2000
+    },
+    {
+      "id": "scroll",
+      "type": "video",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "scroll": 900
+        },
+        {
+          "wait": 500
+        },
+        {
+          "scroll": 1100
+        },
+        {
+          "wait": 500
+        },
+        {
+          "scroll": "bottom"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "id": "lang-switch",
+      "type": "video",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "click": ".lang-sw [data-lang=en]"
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "click": ".lang-sw [data-lang=id]"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "id": "daftar",
+      "path": "/daftar.html",
+      "devices": [
+        "desktop",
+        "mobile"
+      ]
+    },
+    {
+      "id": "venue-3d",
+      "type": "video",
+      "path": "/venue.html",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 4000,
+      "seconds": 16,
+      "steps": [
+        {
+          "wait": 1200
+        },
+        {
+          "click": "button:text-is('Denah')"
+        },
+        {
+          "wait": 2600
+        },
+        {
+          "click": "button:text-is('Dari tribun')"
+        },
+        {
+          "wait": 2600
+        },
+        {
+          "click": "button:text-is('Atap')"
+        },
+        {
+          "wait": 2200
+        },
+        {
+          "click": "button:text-is('Pintu masuk')"
+        },
+        {
+          "wait": 2600
+        }
+      ]
+    },
+    {
+      "id": "venue",
+      "path": "/venue.html",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 4500
+    },
+    {
+      "id": "login-panitia",
+      "path": "/panitia/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500
+    },
+    {
+      "id": "login-juri",
+      "path": "/juri/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500
+    },
+    {
+      "id": "console-ringkasan",
+      "login": "admin",
+      "path": "/panitia/#/ringkasan",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 3000,
+      "mask": [
+        "td",
+        ".jq-card b",
+        ".who"
+      ]
+    },
+    {
+      "id": "console-pendaftaran",
+      "login": "admin",
+      "path": "/panitia/#/pendaftaran",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 3000,
+      "mask": [
+        "tbody td:not(:last-child)"
+      ]
+    },
+    {
+      "id": "console-kategori",
+      "login": "admin",
+      "path": "/panitia/#/kategori",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 3000,
+      "mask": [
+        "span.small.muted"
+      ]
+    },
+    {
+      "id": "console-aturan",
+      "login": "admin",
+      "path": "/panitia/#/aturan/cek?b=2015-03-14&g=P&n=WNI",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 2500,
+      "type": "video",
+      "seconds": 8,
+      "steps": [
+        {
+          "wait": 800
+        },
+        {
+          "select": [
+            "select >> nth=0",
+            "Perempuan"
+          ]
+        },
+        {
+          "wait": 2500
+        },
+        {
+          "scroll": 400
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "id": "console-tour",
+      "type": "video",
+      "login": "admin",
+      "path": "/panitia/#/ringkasan",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 3000,
+      "seconds": 14,
+      "mask": [
+        ".who",
+        "span.small.muted"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "click": ".side a[href='#/kategori']"
+        },
+        {
+          "wait": 2600
+        },
+        {
+          "click": ".side a[href='#/aturan']"
+        },
+        {
+          "wait": 2600
+        },
+        {
+          "scroll": 600
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "juri-nilai",
+      "login": "asjur",
+      "path": "/juri/#/nilai?c=20",
+      "devices": [
+        "desktop",
+        "tablet"
+      ],
+      "settle": 2500,
+      "mask": [
+        ".who",
+        ".jp-pic",
+        ".jp-info h2",
+        ".jp-meta",
+        ".jp-city",
+        ".jp-club",
+        ".jl-pic",
+        ".jl-nm",
+        ".bib",
+        "header strong",
+        ".jsheet td strong",
+        "td:has(strong) .tiny"
+      ],
+      "steps": [
+        {
+          "waitFor": "text=Lantai"
+        },
+        {
+          "click": "button:has-text('Lantai')"
+        },
+        {
+          "wait": 2500
+        }
+      ]
+    },
+    {
+      "id": "juri-verifikasi",
+      "login": "verif",
+      "path": "/juri/#/verifikasi",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 3500,
+      "mask": [
+        ".who",
+        ".jp-pic",
+        ".jp-info h2",
+        ".jp-meta",
+        ".jp-city",
+        ".jp-club",
+        ".jl-pic",
+        ".jl-nm",
+        ".bib",
+        "header strong",
+        ".jsheet td strong",
+        "td:has(strong) .tiny"
+      ]
+    },
+    {
+      "id": "live-board",
+      "path": "/live.html?layar=1",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 3000,
+      "mask": [
+        ".row .n",
+        ".row .ph"
+      ]
+    },
+    {
+      "id": "live-update",
+      "type": "video",
+      "path": "/live.html?layar=1&tv=1",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 2500,
+      "seconds": 16,
+      "mask": [
+        ".row .n",
+        ".row .ph"
+      ]
+    }
+  ]
+}
