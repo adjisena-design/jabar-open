@@ -301,7 +301,7 @@ begin
   select count(*) into n from jo.jscores where mode = 'dummy';
   delete from jo.jscores where mode = 'dummy';
   delete from jo.jscore_log where mode = 'dummy';
-  delete from jo.sim_order;
+  delete from jo.sim_order where true;
   update jo.live_screens set active = false where mode = 'dummy';
   insert into jo.settings (key, value, updated_at) values ('live_dummy_on', 'false'::jsonb, now())
   on conflict (key) do update set value = 'false'::jsonb, updated_at = now();
