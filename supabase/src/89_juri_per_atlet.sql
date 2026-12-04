@@ -1,0 +1,5 @@
+-- 4 Des 2026: penilaian per atlet di konsol juri (migrasi konsol_juri_halaman_atlet)
+-- * jo.j_entry_athletes(entry): identitas atlet untuk juri (no, nama, gender, tgl lahir, usia, kab/kota, provinsi, has_photo)
+-- * console_j_sheet: entri + 'session' (nama sesi) + 'athletes' (hanya mode resmi; mode simulasi tetap nama dummy)
+-- * console_j_categories: 'sessions' (daftar sesi) dan per kategori 'session_ids'
+-- * console_j_photos(uuid[]): pas foto semua usia untuk konsol juri (mode resmi saja, maks 60 per panggilan)

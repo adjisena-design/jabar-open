@@ -650,3 +650,67 @@ body[data-page="panitia"] .tbl-stick.on{display:block}
 body[data-page="panitia"] .tbl-stick table.tbl{table-layout:fixed;border-collapse:collapse;font-size:.84rem;margin:0}
 body[data-page="panitia"] .tbl-stick th{border-radius:0 !important}
 @media (max-width:700px){body[data-page="panitia"] .tbl-stick{display:none !important}}
+
+/* ---------- konsol juri: penilaian per atlet ---------- */
+.jgrps{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.jgrps button{font:inherit;font-weight:650;font-size:.88rem;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);border-radius:999px;padding:6px 12px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.jgrps button small{font-size:.72rem;color:var(--muted);font-weight:600}
+.jgrps button[aria-selected=true]{background:var(--blue-lt);border-color:var(--blue);color:var(--ink)}
+.jp{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.jp-list{position:sticky;top:calc(var(--tl-h,64px) + 12px);max-height:calc(100vh - var(--tl-h,64px) - 32px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px}
+.jp-list ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.jp-list button{width:100%;display:grid;grid-template-columns:26px 34px minmax(0,1fr) 22px;gap:8px;align-items:center;text-align:left;font:inherit;border:0;background:none;border-radius:10px;padding:7px 8px;cursor:pointer;color:var(--ink)}
+.jp-list button:hover{background:var(--paper)}
+.jp-list button[aria-current=true]{background:var(--blue-lt);box-shadow:inset 3px 0 0 var(--blue)}
+.jp-list button.off{opacity:.55}
+.jl-n{font-size:.8rem;font-weight:700;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.jl-pic{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 20%;display:grid;place-items:center;background:var(--paper);color:var(--ink-2);font-size:.7rem}
+.jl-nm{min-width:0;font-weight:650;font-size:.88rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jl-nm small{display:block;font-weight:500;font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.jl-st{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;border:1.5px solid var(--line-2);color:transparent}
+.jl-st.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.jl-st.sent{background:#fff;border-color:var(--ok);color:var(--ok)}
+.jl-st.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.jl-st.draft{border-style:dashed;border-color:var(--warn)}
+.jl-st.dns{width:auto;border-radius:6px;padding:0 4px;color:var(--bad);border-color:var(--bad);font-size:.62rem}
+.jp-main{margin:0}
+.jp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.jp-count{font-size:.9rem;color:var(--muted)} .jp-count b{color:var(--ink);font-size:1.05rem}
+.jp-id{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+.jp-id+.jp-id{margin-top:12px}
+.jp-id.sm{grid-template-columns:96px minmax(0,1fr)}
+.jp-pic{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--paper);display:grid;place-items:center;color:var(--ink-2);border:1px solid var(--line)}
+.jp-pic.ini b,.jl-pic.ini b{font-weight:800}
+.jp-pic.ini b{font-size:2.2rem}
+.jp-info{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.jp-info h2{margin:2px 0 0;font-size:1.5rem;line-height:1.15}
+.jp-id.sm .jp-info h2{font-size:1.15rem}
+.jp-meta{margin:0;font-weight:650;color:var(--ink-2)}
+.jp-club{margin:4px 0 0;font-weight:700;font-size:1.02rem}
+.jp-city{margin:0;color:var(--muted)}
+.jp-cat{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+.jp-cat span{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:.84rem;font-weight:650;color:var(--ink-2)}
+.jp-app{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+.jp-app-k{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.jp-app b{font-size:1.25rem}
+.jp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.jp-nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.jp-nav .btn{min-width:150px}
+.jview{margin:0}
+@media (max-width:900px){
+  .jp{grid-template-columns:1fr}
+  .jp-list{position:static;max-height:none;overflow-x:auto;padding:6px}
+  .jp-list ol{flex-direction:row;gap:6px}
+  .jp-list li{flex:0 0 auto}
+  .jp-list button{grid-template-columns:auto 30px auto auto;width:auto;max-width:230px;border:1px solid var(--line)}
+  .jl-pic{width:30px;height:30px}
+  .jp-id{grid-template-columns:110px minmax(0,1fr);gap:14px}
+  .jp-info h2{font-size:1.25rem}
+  .jp-acts .btn{flex:1 1 auto}
+  .jp-nav .btn{min-width:0;flex:1}
+}
+body[data-console="juri"] .jp-list button[aria-current=true]{box-shadow:inset 3px 0 0 #e9543c}
+.jp-form .sf{width:100%}
+.jp-form .sf input.mk,.jp-form .sf input.mk.auto{width:100%;min-width:56px;font-size:1.35rem;padding:10px 2px}
+.jp-form .sf td.avg{min-width:72px}
+@media (min-width:901px){.jp{grid-template-columns:250px minmax(0,1fr)}}
