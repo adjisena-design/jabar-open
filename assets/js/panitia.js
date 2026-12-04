@@ -479,7 +479,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '0412b';
+  const MOD_V = '0412c';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -621,7 +621,9 @@
     if (!page) { root.querySelector('#view').innerHTML = '<h1>Konsol</h1><p class="note info">Belum ada halaman untuk peran Anda saat ini. Modul proyek sedang dinonaktifkan owner.</p>'; return; }
     root.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.k === page[0]));
     if (root.querySelector('#nav a[aria-current]')) root.querySelector('#nav a[aria-current]').setAttribute('aria-current', 'page');
-    const v = root.querySelector('#view');
+    // 04/12/2026: wadah baru per navigasi, agar halaman sebelumnya yang selesai dimuat belakangan
+    // tidak menimpa halaman yang sedang dibuka (mis. Ringkasan lambat lalu klik Pendaftaran).
+    const old = root.querySelector('#view'); const v = old.cloneNode(false); old.replaceWith(v);
     clearInterval(pageTimer); pageTimer = null;
     loading(v);
     window.scrollTo(0, 0);
@@ -850,7 +852,7 @@
   // =====================================================================
   //  PENDAFTARAN
   // =====================================================================
-  const subFilter = { discipline: '', status: '', flag: '', q: '', category: '' };
+  const subFilter = { discipline: '', status: '', flag: '', q: '', category: '', sort: 'baru' };
   function hashParams() { const i = location.hash.indexOf('?'); return new URLSearchParams(i >= 0 ? location.hash.slice(i + 1) : ''); }
   // daftar atlet per pendaftaran: jumlah, lalu satu nama per baris; lebih dari 5 atlet: 3 tampil, sisanya dilipat
   function athList(r) {
@@ -885,28 +887,65 @@
           <option value="musik" ${subFilter.flag === 'musik' ? 'selected' : ''}>Musik Ritmik belum beres</option>
           <option value="aturan" ${subFilter.flag === 'aturan' ? 'selected' : ''}>Tidak sesuai aturan kategori</option>
           <option value="berkas" ${subFilter.flag === 'berkas' ? 'selected' : ''}>Berkas atlet belum lengkap</option></select></div>
+        <div class="field"><label class="f" for="fo">Urutkan</label><select id="fo">
+          ${[['baru', 'Terbaru dulu'], ['lama', 'Terlama dulu (kronologis)'], ['klub', 'Nama klub A–Z'], ['total', 'Total tagihan terbesar']].map(([k, l]) => `<option value="${k}" ${subFilter.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="field" style="flex:1;min-width:200px"><label class="f" for="fq">Cari</label><input id="fq" type="search" placeholder="Kode, nama atlet, klub, email, nominal" value="${esc(subFilter.q)}"></div>
       </div><div id="list"><div class="empty"><span class="spinner"></span></div></div>`;
-    const load = async () => {
-      const list = v.querySelector('#list');
-      const rows = await api('console_submissions', { p_filter: subFilter });
-      if (!rows.length) { list.innerHTML = '<p class="empty">Tidak ada pendaftaran yang cocok dengan filter.</p>'; return; }
-      list.innerHTML = `<p class="small muted">${rows.length} pendaftaran</p><div class="tbl-wrap"><table class="tbl"><thead><tr>
-        <th>Kode</th><th>Pendaftar</th><th>Atlet</th><th class="r">Total</th><th>Status</th><th>Periksa</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-id="${r.id}">
+    // 04/12/2026: dimuat per 100 baris; baris berikutnya otomatis saat mendekati bawah (atau tombol Muat lagi).
+    const PAGE = 100;
+    const pg = { rows: [], total: 0, off: 0, busy: false, token: 0, io: null };
+    const rowHtml = (r) => `<tr class="click" data-id="${r.id}">
           <td><div class="stk"><span class="stk-k">${esc(r.code)}</span><span class="stk-m">${dt(r.created_at)}</span></div></td>
           <td><div class="stk"><b class="stk-t">${esc(r.club || '–')}</b><span class="stk-s">${esc(r.contact_name)}</span>${r.region ? `<span class="stk-m">${esc(r.region)}</span>` : ''}</div></td>
           <td class="small">${r.team_name ? `<div class="team-l">${r.team_name.split('; ').map((x) => `<span class="pill gold">Tim</span> ${esc(x)}`).join('<br>')}</div>` : ''}${athList(r)}</td>
           <td class="r num">${fmtRp(r.total_amount)}${r.payment_method === 'manual' ? '<br><span class="pill warn">WNA</span>' : ''}${r.bulk_code ? `<br><span class="pill info" title="Pendaftaran massal">${esc(r.bulk_code)}</span>` : ''}</td>
           <td>${pill(r.status)}</td>
           <td class="small">${r.proof_uploaded_at ? '<span class="pill info">Bukti ada</span> ' : ''}${r.mutation_matched ? '<span class="pill ok">Mutasi cocok</span> ' : ''}
-            ${r.expires_at ? `<span class="pill warn">hapus otomatis ${esc(new Date(r.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</span> ` : ''}${r.docs_pending ? `<span class="pill">dokumen ${r.docs_pending} atlet</span> ` : ''}${r.priangan_pending ? `<span class="pill warn">${r.priangan_pending} cek Priangan</span> ` : ''}${r.music_pending ? `<span class="pill warn">${r.music_pending} musik</span> ` : ''}${r.rule_issues ? `<span class="pill warn" title="Atlet yang kategorinya tidak lagi sesuai aturan">${r.rule_issues} tidak sesuai aturan</span>` : ''}${r.docs_missing ? ` <span class="pill warn" title="Atlet dengan berkas wajib belum diunggah">berkas ${r.docs_missing} atlet belum lengkap</span>` : ''}</td></tr>`).join('')}
-        </tbody></table></div>`;
-      list.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('.ath-more')) return; location.hash = '#/pendaftaran/' + tr.dataset.id; });
+            ${r.expires_at ? `<span class="pill warn">hapus otomatis ${esc(new Date(r.expires_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</span> ` : ''}${r.docs_pending ? `<span class="pill">dokumen ${r.docs_pending} atlet</span> ` : ''}${r.priangan_pending ? `<span class="pill warn">${r.priangan_pending} cek Priangan</span> ` : ''}${r.music_pending ? `<span class="pill warn">${r.music_pending} musik</span> ` : ''}${r.rule_issues ? `<span class="pill warn" title="Atlet yang kategorinya tidak lagi sesuai aturan">${r.rule_issues} tidak sesuai aturan</span>` : ''}${r.docs_missing ? ` <span class="pill warn" title="Atlet dengan berkas wajib belum diunggah">berkas ${r.docs_missing} atlet belum lengkap</span>` : ''}</td></tr>`;
+    const bindRows = (scope) => scope.querySelectorAll('tr[data-id]:not([data-b])').forEach((tr) => { tr.dataset.b = '1'; tr.onclick = (e) => { if (e.target.closest('.ath-more')) return; location.hash = '#/pendaftaran/' + tr.dataset.id; }; });
+    const drawFoot = () => {
+      const c = v.querySelector('#cnt'); if (c) c.textContent = pg.off < pg.total ? `Menampilkan ${pg.off} dari ${pg.total} pendaftaran` : `${pg.total} pendaftaran`;
+      const mw = v.querySelector('#mw'); if (mw) mw.hidden = pg.off >= pg.total;
+      const btn = v.querySelector('#more'); if (btn) { btn.disabled = pg.busy; btn.textContent = pg.busy ? 'Memuat…' : `Muat ${Math.min(PAGE, pg.total - pg.off)} lagi`; }
+    };
+    const more = async () => {
+      if (pg.busy || pg.off >= pg.total) return;
+      const tk = pg.token; pg.busy = true; drawFoot();
+      try {
+        const R = await api('console_submissions', { p_filter: { ...subFilter, limit: PAGE, offset: pg.off } });
+        if (tk !== pg.token) return;
+        pg.rows.push(...R.rows); pg.off += R.rows.length; pg.total = R.total;
+        const tb = v.querySelector('#list tbody'); if (tb) { tb.insertAdjacentHTML('beforeend', R.rows.map(rowHtml).join('')); bindRows(tb); }
+        if (!R.rows.length) pg.off = pg.total;
+      } catch (e) { JO.toast(e.message, 'bad'); }
+      finally { if (tk === pg.token) { pg.busy = false; drawFoot(); } }
+    };
+    const load = async () => {
+      const list = v.querySelector('#list');
+      const tk = ++pg.token; pg.rows = []; pg.off = 0; pg.total = 0; pg.busy = true;
+      if (pg.io) { pg.io.disconnect(); pg.io = null; }
+      let R;
+      try { R = await api('console_submissions', { p_filter: { ...subFilter, limit: PAGE, offset: 0 } }); }
+      finally { if (tk === pg.token) pg.busy = false; }
+      if (tk !== pg.token) return;
+      pg.rows = R.rows; pg.off = R.rows.length; pg.total = R.total;
+      if (!R.rows.length) { list.innerHTML = '<p class="empty">Tidak ada pendaftaran yang cocok dengan filter.</p>'; return; }
+      list.innerHTML = `<p class="small muted" id="cnt"></p><div class="tbl-wrap"><table class="tbl"><thead><tr>
+        <th>Kode</th><th>Pendaftar</th><th>Atlet</th><th class="r">Total</th><th>Status</th><th>Periksa</th></tr></thead><tbody>
+        ${R.rows.map(rowHtml).join('')}
+        </tbody></table></div><div class="more-wrap" id="mw"><button class="btn btn-ghost" id="more" type="button"></button></div>`;
+      bindRows(list); drawFoot();
+      const btnMore = list.querySelector('#more'); const mw = list.querySelector('#mw');
+      if (!btnMore || !list.isConnected) return;   // halaman sudah diganti (pindah menu / dibuka dua kali)
+      btnMore.onclick = more;
+      if ('IntersectionObserver' in window) {
+        pg.io = new IntersectionObserver((en) => { if (list.isConnected && en.some((x) => x.isIntersecting)) more(); }, { rootMargin: '600px 0px' });
+        pg.io.observe(mw);
+      }
     };
     const bind = (sel, key, ev) => { const el = v.querySelector(sel); if (el) el.addEventListener(ev || 'change', () => { subFilter[key] = el.value; load().catch((e) => fail(v.querySelector('#list'), e)); }); };
     if (v.querySelector('#fd')) v.querySelector('#fd').addEventListener('change', (e) => { subFilter.discipline = e.target.value; subFilter.category = ''; v.querySelector('#fc').innerHTML = catOpts(); });
-    bind('#fd', 'discipline'); bind('#fs', 'status'); bind('#ff', 'flag'); bind('#fc', 'category');
+    bind('#fd', 'discipline'); bind('#fs', 'status'); bind('#ff', 'flag'); bind('#fc', 'category'); bind('#fo', 'sort');
     let tm; v.querySelector('#fq').addEventListener('input', (e) => { clearTimeout(tm); tm = setTimeout(() => { subFilter.q = e.target.value.trim(); load(); }, 300); });
     await load();
   }
@@ -1993,7 +2032,7 @@
   }
 
   async function pageAthletes(v) {
-    const f = { discipline: '', status: '', q: '', category: '', flag: '' };
+    const f = { discipline: '', status: '', q: '', category: '', flag: '', sort: 'nomor' };
     await refreshCats();
     const catOpts = () => `<option value="">Semua kategori</option>${CATS.categories.filter((c) => { const d = f.discipline || ME.discipline; return !d || c.discipline === d; })
       .map((c) => `<option value="${c.id}" ${String(c.id) === f.category ? 'selected' : ''}>${esc(c.name_id)}${c.active ? '' : ' (nonaktif)'}</option>`).join('')}`;
@@ -2002,36 +2041,36 @@
         <div class="field" style="min-width:220px;max-width:340px"><label class="f" for="ac">Kategori</label><select id="ac">${catOpts()}</select></div>
         <div class="field"><label class="f" for="as">Pembayaran</label><select id="as"><option value="">Semua</option>${Object.entries(ST).filter(([k]) => k !== 'dibatalkan').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
         <div class="field"><label class="f" for="af">Periksa</label><select id="af"><option value="">Semua</option><option value="aturan">Tidak sesuai aturan kategori</option><option value="berkas">Berkas belum lengkap</option></select></div>
+        <div class="field"><label class="f" for="ao">Urutkan</label><select id="ao"><option value="nomor">Nomor atlet</option><option value="baru">Pendaftaran terbaru</option><option value="lama">Pendaftaran terlama (kronologis)</option><option value="nama">Nama A–Z</option><option value="klub">Klub A–Z</option></select></div>
         <div class="field" style="flex:1;min-width:200px"><label class="f" for="aq">Cari</label><input id="aq" type="search" placeholder="Nama, nomor atlet, klub, kota"></div>
         <button class="btn btn-dark" id="ax" type="button">Unduh Excel</button>
         ${myDiscs().some((d) => d === 'MAG' || d === 'WAG') ? '<button class="btn btn-ghost" id="anom" type="button">Nominative Form</button>' : ''}</div><div id="list"></div>`;
     const nb = v.querySelector('#anom'); if (nb) nb.onclick = () => nominativeDialog();
+    // 04/12/2026: dimuat per 100 baris; baris berikutnya otomatis saat mendekati bawah (atau tombol Muat lagi).
+    const PAGE = 100;
     let rows = [];
-    const load = async () => {
-      const list = v.querySelector('#list'); loading(list);
-      rows = await api('console_athletes', { p_filter: f });
-      const kv = (k, v) => (v ? `<div><span>${esc(k)}</span><b>${v}</b></div>` : '');
-      const det = (r) => `<div class="ath-det">
-          ${r.rule_issue ? `<div style="grid-column:1/-1"><span>Tidak sesuai aturan</span><b>${esc(r.rule_issue)}</b></div>` : ''}
-          ${r.docs_missing ? `<div style="grid-column:1/-1"><span>Berkas belum lengkap</span><b>${esc(r.docs_missing)}</b></div>` : ''}
-          ${kv('Tanggal lahir', esc(r.birth_date) + ` (usia ${r.age})`)}
-          ${kv('Kewarganegaraan', esc(r.nationality === 'WNA' ? 'WNA · ' + (r.country || '') : 'WNI'))}
-          ${r.nationality === 'WNI' ? kv('Alamat (KTP)', esc([r.kab_kota, r.province].filter(Boolean).join(', '))) : ''}
-          ${kv('Klub', esc([r.club, r.club_kab_kota].filter(Boolean).join(', ')))}
-          ${kv('Kode pendaftaran', `<a href="#/pendaftaran/${r.submission_id}">${esc(r.submission_code)}</a>`)}
-          ${r.nationality === 'WNI' ? kv('BPJS TK', r.has_bpjs ? 'Diunggah' : 'Belum (bawa ke venue)') : ''}
-          ${kv('Orang tua/wali', esc([r.guardian_name, r.guardian_phone, r.guardian_email].filter(Boolean).join(' · ')))}
-          ${kv('Penanggung jawab', esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(' · ')))}
-        </div>`;
-      list.innerHTML = rows.length ? `<p class="small muted">${rows.length} atlet</p><div class="tbl-wrap"><table class="tbl ath-tbl"><thead><tr>
-        <th></th><th>No.</th><th>Nama</th><th>Klub</th><th>Kategori</th><th>Bayar</th><th>Dokumen</th><th></th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-row="${r.id}"><td class="tg" aria-hidden="true">${icon('chev')}</td><td><span class="bib">${esc(r.athlete_no)}</span></td>
+    const pg = { total: 0, off: 0, busy: false, token: 0, io: null };
+    const kv = (k, v) => (v ? `<div><span>${esc(k)}</span><b>${v}</b></div>` : '');
+    const det = (r) => `<div class="ath-det">
+        ${r.rule_issue ? `<div style="grid-column:1/-1"><span>Tidak sesuai aturan</span><b>${esc(r.rule_issue)}</b></div>` : ''}
+        ${r.docs_missing ? `<div style="grid-column:1/-1"><span>Berkas belum lengkap</span><b>${esc(r.docs_missing)}</b></div>` : ''}
+        ${kv('Tanggal lahir', esc(r.birth_date) + ` (usia ${r.age})`)}
+        ${kv('Kewarganegaraan', esc(r.nationality === 'WNA' ? 'WNA · ' + (r.country || '') : 'WNI'))}
+        ${r.nationality === 'WNI' ? kv('Alamat (KTP)', esc([r.kab_kota, r.province].filter(Boolean).join(', '))) : ''}
+        ${kv('Klub', esc([r.club, r.club_kab_kota].filter(Boolean).join(', ')))}
+        ${kv('Kode pendaftaran', `<a href="#/pendaftaran/${r.submission_id}">${esc(r.submission_code)}</a>`)}
+        ${r.nationality === 'WNI' ? kv('BPJS TK', r.has_bpjs ? 'Diunggah' : 'Belum (bawa ke venue)') : ''}
+        ${kv('Orang tua/wali', esc([r.guardian_name, r.guardian_phone, r.guardian_email].filter(Boolean).join(' · ')))}
+        ${kv('Penanggung jawab', esc([r.contact_name, r.contact_phone, r.contact_email].filter(Boolean).join(' · ')))}
+      </div>`;
+    const rowHtml = (r) => `<tr class="click" data-row="${r.id}"><td class="tg" aria-hidden="true">${icon('chev')}</td><td><span class="bib">${esc(r.athlete_no)}</span></td>
           <td><b class="nm">${esc(r.full_name)}</b><span class="sub">${r.gender === 'M' ? 'L' : 'P'} · ${r.age} th${r.nationality === 'WNA' ? ' · WNA' : ''}</span></td>
           <td>${esc(r.club)}<span class="sub">${esc(r.nationality === 'WNA' ? r.country : r.kab_kota || '')}</span></td>
           <td class="catc">${esc(r.categories || '')}${r.rule_issue ? `<br><span class="pill warn" title="${esc(r.rule_issue)}">Tidak sesuai aturan</span>` : ''}${r.docs_missing ? `<br><span class="pill warn" title="Belum diunggah: ${esc(r.docs_missing)}">Berkas belum lengkap</span>` : ''}</td>
           <td>${pill(r.payment_status)}</td><td class="nowrap">${esc(r.doc_status)}${r.nationality === 'WNI' && !r.has_bpjs ? ' <span class="pill warn" title="Tanpa BPJS Ketenagakerjaan">BPJS</span>' : ''}${r.aic_update_pending ? ' <span class="pill info" data-aicp title="AIC sudah diperbarui, belum dikirim ulang">AIC baru</span>' : ''}</td>
           <td class="r">${rowMenu('', [{ label: 'Buka pendaftaran', attr: `data-open="${r.submission_id}"` }, { label: 'Cek kelayakan', attr: `data-chk="${r.id}"` }].concat(isSuper() ? [{ sep: true }, { label: 'Hapus atlet', attr: `data-delath="${r.id}"`, danger: true }] : []))}</td></tr>
-          <tr class="det-row" data-det="${r.id}" hidden><td></td><td colspan="7">${det(r)}<h3 class="fp-title">Berkas</h3><div data-fp="${r.id}"></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Tidak ada atlet yang cocok.</p>';
+          <tr class="det-row" data-det="${r.id}" hidden><td></td><td colspan="7">${det(r)}<h3 class="fp-title">Berkas</h3><div data-fp="${r.id}"></div></td></tr>`;
+    const bindAll = (list) => {
       list.querySelectorAll('tr[data-row]').forEach((tr) => tr.onclick = (ev) => {
         if (ev.target.closest('.rm, a, button')) return;
         const d = list.querySelector(`tr[data-det="${tr.dataset.row}"]`);
@@ -2061,12 +2100,57 @@
         catch (e) { JO.toast(e.message, 'bad'); }
       });
     };
+    const drawFoot = () => {
+      const c = v.querySelector('#cnt'); if (c) c.textContent = pg.off < pg.total ? `Menampilkan ${pg.off} dari ${pg.total} atlet` : `${pg.total} atlet`;
+      const mw = v.querySelector('#mw'); if (mw) mw.hidden = pg.off >= pg.total;
+      const btn = v.querySelector('#more'); if (btn) { btn.disabled = pg.busy; btn.textContent = pg.busy ? 'Memuat…' : `Muat ${Math.min(PAGE, pg.total - pg.off)} lagi`; }
+    };
+    const more = async () => {
+      if (pg.busy || pg.off >= pg.total) return;
+      const tk = pg.token; pg.busy = true; drawFoot();
+      try {
+        const R = await api('console_athletes', { p_filter: { ...f, limit: PAGE, offset: pg.off } });
+        if (tk !== pg.token) return;
+        rows.push(...R.rows); pg.off += R.rows.length; pg.total = R.total;
+        const list = v.querySelector('#list'); const tb = list.querySelector('tbody');
+        if (tb) { tb.insertAdjacentHTML('beforeend', R.rows.map(rowHtml).join('')); bindAll(list); }
+        if (!R.rows.length) pg.off = pg.total;
+      } catch (e) { JO.toast(e.message, 'bad'); }
+      finally { if (tk === pg.token) { pg.busy = false; drawFoot(); } }
+    };
+    const load = async () => {
+      const list = v.querySelector('#list'); loading(list);
+      const tk = ++pg.token; rows = []; pg.off = 0; pg.total = 0; pg.busy = true;
+      if (pg.io) { pg.io.disconnect(); pg.io = null; }
+      let R;
+      try { R = await api('console_athletes', { p_filter: { ...f, limit: PAGE, offset: 0 } }); }
+      finally { if (tk === pg.token) pg.busy = false; }
+      if (tk !== pg.token) return;
+      rows = R.rows; pg.off = R.rows.length; pg.total = R.total;
+      list.innerHTML = rows.length ? `<p class="small muted" id="cnt"></p><div class="tbl-wrap"><table class="tbl ath-tbl"><thead><tr>
+        <th></th><th>No.</th><th>Nama</th><th>Klub</th><th>Kategori</th><th>Bayar</th><th>Dokumen</th><th></th></tr></thead><tbody>
+        ${rows.map(rowHtml).join('')}</tbody></table></div><div class="more-wrap" id="mw"><button class="btn btn-ghost" id="more" type="button"></button></div>` : '<p class="empty">Tidak ada atlet yang cocok.</p>';
+      if (!rows.length) return;
+      bindAll(list); drawFoot();
+      const btnMore = list.querySelector('#more'); const mw = list.querySelector('#mw');
+      if (!btnMore || !list.isConnected) return;   // halaman sudah diganti (pindah menu / dibuka dua kali)
+      btnMore.onclick = more;
+      if ('IntersectionObserver' in window) {
+        pg.io = new IntersectionObserver((en) => { if (list.isConnected && en.some((x) => x.isIntersecting)) more(); }, { rootMargin: '600px 0px' });
+        pg.io.observe(mw);
+      }
+    };
     const ad = v.querySelector('#ad'); if (ad) ad.onchange = () => { f.discipline = ad.value; f.category = ''; v.querySelector('#ac').innerHTML = catOpts(); load(); };
     v.querySelector('#ac').onchange = (e) => { f.category = e.target.value; load(); };
     v.querySelector('#af').onchange = (e) => { f.flag = e.target.value; load(); };
     v.querySelector('#as').onchange = (e) => { f.status = e.target.value; load(); };
+    v.querySelector('#ao').onchange = (e) => { f.sort = e.target.value; load(); };
     let tm; v.querySelector('#aq').oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { f.q = e.target.value.trim(); load(); }, 300); };
-    v.querySelector('#ax').onclick = () => exportXlsx(`atlet-jabar-open-2026-${new Date().toISOString().slice(0, 10)}.xlsx`, rows, [
+    v.querySelector('#ax').onclick = async () => {
+      // semua atlet sesuai filter, bukan hanya baris yang sudah dimuat
+      const b = v.querySelector('#ax'); b.disabled = true; const lb = b.textContent; b.textContent = 'Menyiapkan…';
+      let all; try { all = await api('console_athletes', { p_filter: f }); } catch (e) { JO.toast(e.message, 'bad'); return; } finally { b.disabled = false; b.textContent = lb; }
+      exportXlsx(`atlet-jabar-open-2026-${new Date().toISOString().slice(0, 10)}.xlsx`, all, [
       ['athlete_no', 'No. atlet'], ['full_name', 'Nama lengkap'], ['gender', 'L/P', (r) => (r.gender === 'M' ? 'L' : 'P')], ['birth_date', 'Tanggal lahir'], ['age', 'Usia 2026'],
       ['discipline', 'Disiplin', (r) => DN[r.discipline]], ['categories', 'Kategori'], ['rule_issue', 'Tidak sesuai aturan'], ['docs_missing', 'Berkas belum lengkap'], ['club', 'Klub'], ['club_kab_kota', 'Kab/kota klub'],
       ['nationality', 'WNI/WNA'], ['country', 'Negara'], ['province', 'Provinsi (KTP)'], ['kab_kota', 'Kab/kota (KTP)'],
@@ -2074,6 +2158,7 @@
       ['has_bpjs', 'BPJS TK diunggah', (r) => (r.nationality === 'WNA' ? '-' : r.has_bpjs ? 'Ya' : 'Belum (bawa ke venue)')],
       ['guardian_name', 'Orang tua/wali'], ['guardian_phone', 'WA orang tua/wali'], ['guardian_email', 'Email orang tua/wali'],
       ['contact_name', 'Penanggung jawab'], ['contact_phone', 'WA penanggung jawab'], ['contact_email', 'Email penanggung jawab']]);
+    };
     await load();
   }
 

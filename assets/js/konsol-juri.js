@@ -115,8 +115,34 @@
         if (opts.onEnterLast) opts.onEnterLast();
       });
     });
+    // 04/12/2026: kotak D/E/A yang masih kosong (Pen boleh kosong; Rerata manual menggantikan kotak E,
+    // Nilai Akhir manual menggantikan semua kotak lompatan itu). Sama dengan jo.slots_missing di database.
+    const filled = (k) => { const x = root.querySelector(`input[data-k="${k}"]`); return !!(x && x.dataset.dg); };
+    const missing = () => {
+      const out = [];
+      for (let r = 1; r <= runs; r++) {
+        if (art && filled('AKHIR' + sfx(r))) continue;
+        const manE = art && filled('RERATA' + sfx(r));
+        (panel.slots || []).forEach((sl) => {
+          if (sl.comp === 'PEN' || (sl.comp === 'E' && manE)) return;
+          const el = root.querySelector(`input[data-k="${sl.key + sfx(r)}"]`);
+          if (el && !el.dataset.dg) out.push({ el, label: (sl.label || sl.key) + (runs > 1 ? ` (lompatan ${r})` : '') });
+        });
+      }
+      return out;
+    };
+    const guard = () => {
+      inputs.forEach((x) => x.classList.remove('miss'));
+      const m = missing();
+      if (!m.length) return true;
+      m.forEach((x) => x.el.classList.add('miss'));
+      m[0].el.focus();
+      JO.toast(`Isian belum lengkap: ${m.map((x) => x.label).join(', ')}`, 'bad');
+      return false;
+    };
+    inputs.forEach((el) => el.addEventListener('beforeinput', () => el.classList.remove('miss')));
     update();
-    return { read, update, inputs, nav, calc: () => calc(panel, read()) };
+    return { read, update, inputs, nav, missing, guard, calc: () => calc(panel, read()) };
   }
   const hasA = (panel) => (panel.slots || []).some((x) => x.comp === 'A');
 
@@ -261,6 +287,7 @@
       dlg.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null; let closed = false;
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
+        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         const needNote = ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified');
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
@@ -378,6 +405,7 @@
       main.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null;
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
+        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim ke verifikator' : 'Tetap verifikasi',
@@ -453,6 +481,7 @@
         F.update();
         card.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
           let note = null;
+          if (b.dataset.a === 'verify' && !F.guard()) return;
           if (b.dataset.a === 'return') { note = await ctx.askReason('Kembalikan ke asisten juri', 'Catatan (mis. E2 salah ketik)', { min: 2 }); if (note == null) return; }
           card.querySelectorAll('button').forEach((x) => { x.disabled = true; });
           try {
@@ -641,6 +670,7 @@
       main.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null;
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
+        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim ke verifikator' : 'Tetap verifikasi',
@@ -874,6 +904,7 @@
       main.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null;
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
+        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim ke verifikator' : 'Tetap verifikasi',

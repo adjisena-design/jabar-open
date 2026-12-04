@@ -497,6 +497,29 @@ end $$;
 -- Simpan / kirim / verifikasi / kembalikan / batalkan
 -- p_action: 'draft' | 'submit' | 'unsubmit' | 'verify' | 'return' | 'correct' | 'unverify' | 'clear'
 -- ---------------------------------------------------------------------
+-- 04/12/2026: kotak nilai yang masih kosong (D, E, A; Pen boleh kosong). Lembar artistik: Rerata manual
+-- menggantikan kotak E lompatan itu, Nilai Akhir manual menggantikan semua kotak lompatan itu.
+create or replace function jo.slots_missing(p jo.judge_panels, s jsonb) returns text[]
+language plpgsql immutable set search_path = '' as $$
+declare r integer; nruns integer := greatest(coalesce(p.runs, 1), 1); sfx text; sl jsonb; art boolean := p.sheet = 'artistik';
+  man_e boolean; man_ak boolean; out text[] := '{}';
+begin
+  for r in 1..nruns loop
+    sfx := case when r = 1 then '' else '@' || r end;
+    man_e := art and nullif(trim(coalesce(s->>('RERATA' || sfx), '')), '') is not null;
+    man_ak := art and nullif(trim(coalesce(s->>('AKHIR' || sfx), '')), '') is not null;
+    if man_ak then continue; end if;
+    for sl in select * from jsonb_array_elements(coalesce(p.slots, '[]'::jsonb)) loop
+      if sl->>'comp' = 'PEN' then continue; end if;
+      if sl->>'comp' = 'E' and man_e then continue; end if;
+      if nullif(trim(coalesce(s->>((sl->>'key') || sfx), '')), '') is null then
+        out := out || (coalesce(sl->>'label', sl->>'key') || case when nruns > 1 then ' (lompatan ' || r || ')' else '' end);
+      end if;
+    end loop;
+  end loop;
+  return out;
+end $$;
+
 create or replace function public.console_j_save(p_entry uuid, p_apparatus text, p_slots jsonb, p_action text, p_note text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare st jo.staff; e jo.entries; c jo.categories; s jo.submissions; j jo.jscores; pnl jo.judge_panels;
@@ -544,6 +567,9 @@ begin
       raise exception 'Nilai ini sudah % ke verifikator. Tarik kembali dulu untuk mengubah.', case v_status when 'verified' then 'diverifikasi' else 'dikirim' end;
     end if;
     if v_status = 'verified' then raise exception 'Nilai sudah diverifikasi. Gunakan Koreksi.'; end if;
+    if v_act = 'submit' and cardinality(jo.slots_missing(pnl, v_slots)) > 0 then
+      raise exception 'Isian belum lengkap: %. Lengkapi semua kotak sebelum mengirim.', array_to_string(jo.slots_missing(pnl, v_slots), ', ');
+    end if;
     if v_act = 'submit' and (calc->>'total') is null then
       raise exception '%', case when (calc->>'partial') is not null then 'Isi semua lompatan sebelum mengirim.' else 'Isi nilai dulu sebelum mengirim.' end;
     end if;
@@ -553,6 +579,9 @@ begin
     v_status := 'draft'; v_slots := j.slots; calc := jo.calc_slots(pnl, v_slots);
   elsif v_act in ('verify','correct') then
     if not is_ver then raise exception 'Hanya verifikator nilai yang bisa memverifikasi.' using hint = 'ERR_FORBIDDEN'; end if;
+    if cardinality(jo.slots_missing(pnl, v_slots)) > 0 then
+      raise exception 'Isian belum lengkap: %. Lengkapi semua kotak sebelum verifikasi.', array_to_string(jo.slots_missing(pnl, v_slots), ', ');
+    end if;
     if (calc->>'total') is null then raise exception '%', case when (calc->>'partial') is not null then 'Isi semua lompatan sebelum verifikasi.' else 'Nilai masih kosong.' end; end if;
     if v_act = 'correct' and v_status = 'verified' and length(trim(coalesce(p_note,''))) < 3 then
       raise exception 'Tulis alasan koreksi.';

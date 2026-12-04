@@ -553,6 +553,7 @@ code.kill{background:var(--bad-lt);color:var(--bad);padding:1px 6px;border-radiu
 .sf input.mk.auto{background:var(--paper);border-style:dashed;width:88px}
 .sf input.mk.auto::placeholder{color:#9b8f8a;opacity:1;font-weight:600}
 .sf input.mk.man{background:#fff4ec;border:2px solid #e9543c;color:#b8371f}
+.sf input.mk.miss{border:2px solid var(--bad);background:var(--bad-lt);box-shadow:0 0 0 3px rgba(180,35,24,.15)}
 .sf input.mk:disabled{background:var(--paper);color:var(--ink)}
 .sf td.avg{min-width:96px;text-align:center;font-size:1.3rem;font-weight:800;color:var(--faint);font-variant-numeric:tabular-nums;background:var(--paper);border-radius:10px;border:1.5px dashed var(--line-2)}
 .sf-flags{font-size:.8rem;color:#b8371f;margin-top:6px;min-height:0}
@@ -732,3 +733,7 @@ body[data-console="juri"] .jp-list button[aria-current=true]{box-shadow:inset 3p
 .fl-imgs figure{margin:0}
 .fl-imgs img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 24px -18px rgba(0,0,0,.4)}
 .fl-imgs figcaption{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* 04/12/2026: muat lagi (Pendaftaran, Data atlet) */
+.more-wrap{display:flex;justify-content:center;margin:16px 0 8px}
+.more-wrap[hidden]{display:none}
