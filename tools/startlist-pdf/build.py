@@ -95,7 +95,7 @@ def summary(sessions, pt):
         n = int(re.sub(r'\D', '', s['name'])); ph = PH.get((s['discipline'], n), ['', '', '', ''])
         h += f'<tr><td><b>{E(s["name"])}</b></td><td>{DN[s["discipline"]].replace("Artistik ", "")}</td><td class="num">{hm(s["start_time"])} – {hm(s["end_time"])}</td><td class="lv">{E(s["title"] or "")}</td><td class="r num">{len(s["entries"])}</td>' + ''.join(f'<td class="num">{p}</td>' for p in ph) + '</tr>'
     tot = sum(len(s['entries']) for s in sessions)
-    h += f'</tbody></table><p class="note">Total {tot} atlet kompetisi ({sum(len(s["entries"]) for s in sessions if s["discipline"]=="WAG")} putri, {sum(len(s["entries"]) for s in sessions if s["discipline"]=="MAG")} putra). Technical Meeting Artistik Putra &amp; Putri: Jumat, 11 Desember 2026, 16.00 WIB, via Zoom Meetings. Nomor sesi dipakai bersama putra dan putri. Versi terbaru selalu di gimnastikjabaropen2026.com/startlist.html.</p>'
+    h += f'</tbody></table><p class="note">Total {tot} atlet kompetisi ({sum(len(s["entries"]) for s in sessions if s["discipline"]=="WAG")} putri, {sum(len(s["entries"]) for s in sessions if s["discipline"]=="MAG")} putra). Technical Meeting Artistik Putra &amp; Putri: Jumat, 11 Desember 2026, 16.00 WIB, via Zoom Meetings: https://zoom.us/j/97264852492?pwd=aLwgqZ2Z09DZoQXOuy0cPw0l9aWEAD.1 (Meeting ID 972 6485 2492, passcode 496490). Nomor sesi dipakai bersama putra dan putri. Versi terbaru selalu di gimnastikjabaropen2026.com/startlist.html.</p>'
     return h
 def pt_section(k, t, lab, first):
     rows = [{'no': i + 1, 'name': r[1], 'ano': r[4], 'club': r[2], 'cat': cat_short(r[3]) + (' (Putra)' if 'Putra' in r[3] else '')} for i, r in enumerate(PTD[k])]

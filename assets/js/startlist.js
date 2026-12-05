@@ -13,6 +13,7 @@
   });
   JO.addDict({
     sc_tm_art: ['Technical Meeting Artistik Putra & Putri: Jumat, 11 Desember 2026, pukul 16.00 WIB, via Zoom Meetings.', "Technical Meeting, Men's & Women's Artistic: Friday 11 December 2026, 16.00 WIB (UTC+7), via Zoom Meetings."],
+    sc_zoom_join: ['Gabung Zoom', 'Join Zoom'],
     sc_h_mag: ['Jadwal sesi Artistik Putra', "Men's Artistic session schedule"], sc_mag_note: ['Nomor sesi dipakai bersama Artistik Putri; sesi yang tidak tampil di sini khusus Artistik Putri.', "Session numbers are shared with Women's Artistic; sessions not shown here are Women's Artistic only."], sc_h_wag: ['Jadwal sesi Artistik Putri', "Women's Artistic session schedule"],
     sc_l: ['Jadwal resmi Artistik Putra dan Artistik Putri, 12–15 Desember 2026, Gymnasium Arcamanik, Bandung.', "Official Men's and Women's Artistic schedule, 12–15 December 2026, Gymnasium Arcamanik, Bandung."],
     sc_day: ['Hari', 'Day'], sc_ses: ['Sesi', 'Session'], sc_time: ['Jam', 'Time'], sc_cat: ['Level & kategori', 'Level & category'],
@@ -76,9 +77,9 @@
     '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
   };
   // Klub per sesi podium training (sesuai lembar panitia)
-  // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2_1: Fast Gym pindah PT1 -> PT3, kecuali Devihana)
+  // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2_1 + Devihana ke PT3, disetujui Bu Woro & Kang Fegie 5 Des)
   const ART_PT_CLUBS = {
-    PT1: ["Arena Gymnastics Club", "Citra Indra", "Fahmi Gymnastics Kids", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Gymnast Fight Academy", "I Can Gymnastics", "Kanika Gymnastics Club", "Playfield Kids Academy"],
+    PT1: ["Arena Gymnastics Club", "Citra Indra", "Fahmi Gymnastics Kids", "Flexa Gym", "Gymnast Fight Academy", "I Can Gymnastics", "Kanika Gymnastics Club", "Playfield Kids Academy"],
     PT2: ["Cirebon Gymnastics Club", "Citra Indra", "Galuh Gymnastik Ciamis", "Malang Gymnastic Academy", "Neo Gymnastics", "Phoenix Gym Academy", "Purvatara Gymnastics", "Rockstar Academy (Gymnastics Div.)", "Urca Gymnastics"],
     PT3: ["Fast Gym Artistic Gymnastics Club", "Gymnast Fight Academy", "Nika Gymnastics Club Jabar", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Sanger Club", "SK Gymnastics", "Solo Gymnastics", "Tcc Gymnastics Club"],
     PT4: ["Aryon Gymnastic", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Kanika Gymnastics Club", "Nika Gymnastics Club Jakarta", "Rockstar Academy (Gymnastics Div.)", "Rozora", "Sanger Club", "Tangerang Gymnastics Club (TGC)", "Unstoppable Gymnastic Club", "Urca Gymnastics", "Venus Gymnastic Club", "Wild Mild Jakarta", "Win Art Gymnastics Club"],
@@ -96,6 +97,8 @@
     const m = txt.match(/^(.*?)\s·\s(.*)$/);
     return m ? [m[1], m[2]] : [txt, ''];
   };
+  const ZOOM_URL = 'https://zoom.us/j/97264852492?pwd=aLwgqZ2Z09DZoQXOuy0cPw0l9aWEAD.1';
+  const ZOOM = `<span class="sc-zoom"><a href="${ZOOM_URL}" target="_blank" rel="noopener">${esc(t('sc_zoom_join'))}</a> · Meeting ID <b class="num">972 6485 2492</b> · Passcode <b class="num">496490</b></span>`;
   let PT_ATH = null;   // daftar atlet podium training (dari start list panitia), dimuat sekali
   const catShort = (name) => name.replace(/^Artistik Putr[ai] /, '').replace(/^Level (\d)/, 'L$1').replace(/ \(([^)]*)\)$/, ' · $1');
   function ptList(rows, d) {
@@ -114,7 +117,7 @@
     const PH = [['sc_ph', 'wu'], ['sc_mi', 'mi'], ['sc_comp', 'co'], ['sc_aw', 'aw']];
     const phases = (ph) => (ph ? `<ol class="scx-ph">${PH.map(([k, c], i) => `<li class="${c}"><span class="${c}">${esc(t(k))}</span><b class="num">${esc(ph[i])}</b></li>`).join('')}</ol>` : '');
     return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t(d === 'MAG' ? 'sc_h_mag' : 'sc_h_wag'))}</h2>${d === 'MAG' ? `<p class="small muted" style="margin:4px 0 0">${esc(t('sc_mag_note'))}</p>` : ''}
-      <p class="sc-tm">${esc(t('sc_tm_art'))}</p>
+      <p class="sc-tm">${esc(t('sc_tm_art'))} ${ZOOM}</p>
       ${days.map((day) => {
         const pt = day.ses.every((se) => /^PT/.test(se.s));
         return `<div class="scx-day"><span class="scx-dn">${esc(JO.fmtDate(day.d, { weekday: 'long' }))}</span><span class="scx-dd">${esc(JO.fmtDate(day.d, { day: 'numeric', month: 'long', year: 'numeric' }))}</span><span class="scx-dt">${esc(pt ? t('sc_pt') : t('sc_compday'))}</span></div>
@@ -212,7 +215,7 @@
         <header><span class="scx-tag">${esc(JO.fmtDate(d[0], { weekday: 'long' }))}</span><strong class="num">${esc(d[1] ? d[1] : JO.fmtDate(d[0], { day: 'numeric', month: 'long' }))}</strong></header>
         <div class="scx-body">${d[1] ? `<p class="scx-date">${esc(JO.fmtDate(d[0], { day: 'numeric', month: 'long', year: 'numeric' }))}</p>` : ''}<ul class="scx-cats">${d[2].map(item).join('')}</ul></div></article>`).join('')}
       </div>
-      <p class="note" style="margin-top:14px">${esc(t('rg_note'))}</p>
+      <p class="note sc-tm" style="margin-top:14px">${esc(t('rg_note'))} ${ZOOM}</p>
       <div class="scx-day"><span class="scx-dn">${esc(t('rg_pth'))}</span><span class="scx-dt">${esc(t('sc_pt'))}</span></div>
       <div class="tbl-wrap"><table class="tbl tbl-pt"><thead><tr><th class="c">${esc(t('rg_no'))}</th><th>${esc(t('rg_club'))}</th><th class="r">${esc(t('rg_gymh'))}</th><th>${esc(t('rg_wu'))}</th><th>${esc(t('rg_fop'))}</th></tr></thead>
       ${RG_PT.map((r) => { const n = r[1].length; const rs = n > 1 ? n + 1 : 1; const sum = r[1].reduce((a2, c) => a2 + c[1], 0);
@@ -220,7 +223,7 @@
       </table></div></section>`;
   }
   // ---------- start list per sesi (artistik) ----------
-  const PDF_V = '0512a';
+  const PDF_V = '0512b';
   const APPS = { WAG: ['VT', 'UB', 'BB', 'FX'], MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] };
   const APPN = { VT: ['Meja Lompat', 'Vault'], UB: ['Palang Bertingkat', 'Uneven Bars'], BB: ['Balok Keseimbangan', 'Beam'], FX: ['Lantai', 'Floor'],
     PH: ['Kuda Pelana', 'Pommel Horse'], SR: ['Gelang-gelang', 'Rings'], PB: ['Palang Sejajar', 'Parallel Bars'], HB: ['Palang Tunggal', 'High Bar'] };
@@ -290,7 +293,7 @@
     if (tab === d) { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   async function loadPT() {
-    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0512r3', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
+    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0512r4', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
     if (tab === 'MAG' || tab === 'WAG') { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   // ---------- jadwal aerobik (lembar "Jadwal kegiatan" panitia, 4 Des 2026) ----------
