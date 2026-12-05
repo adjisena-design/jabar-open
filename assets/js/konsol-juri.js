@@ -966,85 +966,71 @@
   // =====================================================================
   async function layarPage(v, ctx) {
     const { esc, api } = ctx;
-    await loadCats(ctx, true);
     let L = await api('console_live_screens');
-    const site = (window.JO && JO.siteUrl ? JO.siteUrl() : location.origin + '/');
+    const site = (window.JO && JO.siteUrl ? JO.siteUrl() : location.origin + '/').replace(/juri\/$/, '');
+    const DNM = { MAG: 'Artistik Putra', WAG: 'Artistik Putri', RG: 'Ritmik', AER: 'Aerobik', ART: 'Artistik (Putra + Putri)' };
+    const sup = ctx.ME.role === 'owner' || ctx.ME.role === 'superadmin';
     const draw = () => {
-      const sup = ctx.ME.role === 'owner' || ctx.ME.role === 'superadmin';
-      v.innerHTML = `<h1>Layar live</h1><p class="muted">Setiap layar = satu TV di venue atau satu tayangan di halaman Public Live View. Tautan venue memakai kunci layar dan tetap jalan walau tayangan publik dijeda.</p>${modeBanner(ctx)}
-        <section class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><b>Public Live View</b><br><a class="small" href="${esc(site)}live.html" target="_blank" rel="noopener">${esc(site)}live.html</a></div>
+      const D = L.display || {};
+      const venue = (extra) => `${site}live.html?k=${encodeURIComponent(L.venue_key || '')}&tv=1${extra || ''}`;
+      const link = (u, label) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><span style="min-width:190px">${label}</span><code class="tiny" style="flex:1;min-width:200px;word-break:break-all">${esc(u)}</code>
+          <button class="btn btn-ghost btn-sm" data-cp="${esc(u)}">Salin</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(u)}">Buka</a></div>`;
+      v.innerHTML = `<h1>Layar live</h1><p class="muted">Cukup buka <b>live.html</b>: halaman menayangkan sendiri semua yang sedang dinilai (nilai terverifikasi), resmi maupun simulasi. Tidak perlu membuat layar.</p>${modeBanner(ctx)}
+        <section class="card"><h2 style="margin-top:0">Sedang tayang</h2>
+          ${L.streams.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${L.streams.map((s) => `<a class="pill ${s.mode === 'dummy' ? 'bad' : 'ok'}" target="_blank" rel="noopener" href="${esc(site)}live.html?kat=${s.id}&m=${s.mode}">${esc(DNM[s.discipline] || s.discipline)} · ${esc(s.name)}${s.mode === 'dummy' ? ' · SIMULASI' : ''}</a>`).join('')}</div>`
+            : `<p class="small muted" style="margin:0">Belum ada. Kategori tayang otomatis saat sesinya berjalan (jadwal start list) atau begitu ada nilai terverifikasi${L.mode === 'dummy' ? '. Di mode simulasi: verifikasi satu nilai dan pastikan simulasi ditayangkan' : ''}.</p>`}
+          ${L.sessions_now.length ? `<p class="small" style="margin:10px 0 0">Sesi berjalan: ${L.sessions_now.map((x) => `${esc(x.name)} ${esc(DNM[x.discipline] || '')}`).join(' · ')}</p>` : ''}
+          <p class="small" style="margin:10px 0 0">Halaman publik: <a href="${esc(site)}live.html" target="_blank" rel="noopener">${esc(site)}live.html</a> · beberapa kategori paralel = tombol pilihan di bilah atas + "Bergantian semua".</p></section>
+        <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><h2 style="margin:0">Tayangan publik</h2>
+            <p class="small" style="margin:6px 0 0">${L.public_on ? '<span class="pill ok">Publik: tayang</span>' : '<span class="pill warn">Publik: dijeda</span>'} ${L.dummy_on ? '<span class="pill bad">Simulasi tayang di situs</span>' : '<span class="pill">Simulasi tidak tayang</span>'}
+            <span class="pill" id="vw">Penonton online: ${L.viewers}/${L.cap} perangkat</span></p></div>
           <div class="acts-l">
             ${L.mode === 'dummy' || sup ? `<button class="btn btn-sm ${L.dummy_on ? 'btn-bad' : 'btn-dark'}" id="dmy">${L.dummy_on ? 'Sembunyikan simulasi dari publik' : 'Tayangkan simulasi (DUMMY) ke publik'}</button>` : ''}
-            ${L.can_public ? `<button class="btn btn-sm ${L.public_on ? 'btn-ghost' : 'btn-primary'}" id="pub">${L.public_on ? 'Jeda tayangan publik (venue tetap jalan)' : 'Buka lagi tayangan publik'}</button>` : ''}
+            ${L.can_public ? `<button class="btn btn-sm ${L.public_on ? 'btn-ghost' : 'btn-primary'}" id="pub">${L.public_on ? 'Jeda tayangan publik (TV venue tetap jalan)' : 'Buka lagi tayangan publik'}</button>` : ''}
           </div></div>
-          <p class="small" style="margin:10px 0 0">${L.public_on ? '<span class="pill ok">Publik: tayang</span>' : '<span class="pill warn">Publik: dijeda</span>'} ${L.dummy_on ? '<span class="pill bad">Simulasi sedang tayang di situs</span>' : '<span class="pill">Simulasi tidak tayang</span>'}</p></section>
+          ${L.can_public ? `<div class="row" style="gap:8px;margin-top:12px;align-items:flex-end"><div class="field" style="margin:0"><label class="f">Batas penonton online (perangkat bersamaan)</label><input id="cap" type="number" min="1" max="200" value="${L.cap}" style="width:140px"></div>
+            <button class="btn btn-dark btn-sm" id="caps">Simpan batas</button></div>
+            <p class="small muted" style="margin:6px 0 0">Penonton di atas batas melihat halaman tunggu (dicoba ulang otomatis) dengan tautan ke Hasil dan Start list. TV venue tidak dihitung. Tab yang disembunyikan 2 menit melepas kursinya.</p>` : ''}</section>
+        ${L.venue_key ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">TV venue</h2>
+          <p class="small muted" style="margin:0 0 6px">Tautan berkunci: tidak dihitung batas penonton dan tetap jalan saat publik dijeda. Jangan dibagikan ke publik. Klik dua kali layar untuk layar penuh; gerakkan mouse untuk memunculkan tombol pilihan kategori.</p>
+          ${link(venue(), '<b>Semua (bergantian)</b>')}
+          <details style="margin-top:6px"><summary class="small">Tautan per disiplin (pertandingan paralel, mis. TV 1 = Putri, TV 2 = Putra)</summary>
+            ${['WAG', 'MAG', 'ART', 'RG', 'AER'].map((d) => link(venue('&d=' + d), esc(DNM[d]))).join('')}</details>
+          ${sup ? '<div class="acts-l" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="rk">Ganti kunci venue</button></div>' : ''}</section>` : ''}
+        ${L.can_display ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">Tampilan layar</h2>
+          <div class="grid-2"><div class="field"><label class="f">Tampilan</label><select id="dv">
+            <option value="rotate" ${D.view !== 'aa' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option>
+            <option value="aa" ${D.view === 'aa' ? 'selected' : ''}>Serba bisa saja (total semua alat)</option></select></div>
+          <div class="field"><span class="f">Layout</span><div class="seg">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${n === 1 ? '1 · papan penuh' : n === 2 ? '2 · papan + 1 kamera' : '3 · 2 kamera + 3 teratas'}</label>`).join('')}</div></div></div>
+          <div class="grid-2"><div class="field"><label class="f">Kamera 1 (YouTube Live / embed)</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="https://youtube.com/live/..."></div>
+          <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="https://youtube.com/live/..."></div></div>
+          <div class="grid-3"><div class="field"><label class="f">Atlet di slide 1</label><input id="f1" type="number" min="3" max="14" value="${D.first_n || 6}"></div>
+          <div class="field"><label class="f">Atlet slide berikutnya</label><input id="n1" type="number" min="3" max="14" value="${D.next_n || 10}"></div>
+          <div class="field"><label class="f">Detik per slide</label><input id="ps" type="number" min="4" max="60" value="${D.page_secs || 8}"></div></div>
+          <div class="acts-l"><button class="btn btn-dark btn-sm" id="dsv">Simpan tampilan</button></div></section>` : ''}
         <section class="card" style="margin-top:14px"><h2 style="margin-top:0">Teks berjalan${L.mode === 'dummy' ? ' (simulasi)' : ''}</h2>
           <textarea id="tk" rows="2" maxlength="600" placeholder="Mis. Sesi berikutnya: Artistik Putri Level 5 pukul 13.00 WIB · Terima kasih para mitra">${esc(L.mode === 'dummy' ? L.ticker_dummy : L.ticker)}</textarea>
-          <div class="acts-l" style="margin-top:8px"><button class="btn btn-dark btn-sm" id="tks" ${L.can_edit ? '' : 'disabled'}>Simpan teks berjalan</button></div></section>
-        <div class="row" style="justify-content:space-between;margin:18px 0 8px"><h2 style="margin:0">Layar</h2>${L.can_edit ? '<button class="btn btn-primary btn-sm" id="add">+ Tambah layar</button>' : ''}</div>
-        ${L.screens.length ? `<div class="scr-grid">${L.screens.map((s) => `<article class="scr ${s.active ? 'on' : ''} ${s.mode}">
-          <header><div><b>${esc(s.name)}</b>${s.mode === 'dummy' ? ' <span class="pill bad">DUMMY</span>' : ''}<br><span class="small muted">${esc(s.category || 'Belum pilih kategori')} · ${s.view === 'aa' ? 'Serba bisa' : s.view === 'app' ? 'Alat ' + esc(s.apparatus || '') : 'Bergantian serba bisa & per alat'} · layout ${s.layout}</span></div>
-            <span class="pill ${s.active ? 'ok' : ''}">${s.active ? 'Tayang' : 'Mati'}</span></header>
-          <div class="small">Publik: <a href="${esc(site)}live.html?layar=${s.id}" target="_blank" rel="noopener">live.html?layar=${s.id}</a><br>
-            Venue (TV): <code class="tiny">live.html?layar=${s.id}&amp;k=${esc(s.vkey)}</code> <button class="btn btn-ghost btn-sm" data-cp="${esc(site)}live.html?layar=${s.id}&k=${esc(s.vkey)}&tv=1">Salin</button></div>
-          ${L.can_edit && (s.mode === L.mode || sup) ? `<footer><button class="btn btn-sm ${s.active ? 'btn-ghost' : 'btn-ok'}" data-tg="${s.id}">${s.active ? 'Matikan' : 'Tayangkan'}</button><button class="btn btn-ghost btn-sm" data-ed="${s.id}">Ubah</button>
-            <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(site)}live.html?layar=${s.id}&k=${esc(s.vkey)}&tv=1">Buka</a></footer>` : ''}</article>`).join('')}</div>` : '<p class="empty">Belum ada layar. Tambahkan satu layar per TV.</p>'}`;
+          <div class="acts-l" style="margin-top:8px"><button class="btn btn-dark btn-sm" id="tks" ${L.can_edit ? '' : 'disabled'}>Simpan teks berjalan</button></div></section>`;
       const set = async (p, msg) => { try { L = await api('console_live_settings', { p }); ctx.toast(msg); draw(); } catch (e) { ctx.toast(e.message, 'bad'); } };
-      const dmy = v.querySelector('#dmy'); if (dmy) dmy.onclick = () => set({ dummy_on: !L.dummy_on }, L.dummy_on ? 'Simulasi disembunyikan.' : 'Simulasi tayang di situs publik.');
-      const pub = v.querySelector('#pub'); if (pub) pub.onclick = () => set({ public_on: !L.public_on }, L.public_on ? 'Tayangan publik dijeda.' : 'Tayangan publik dibuka.');
-      v.querySelector('#tks').onclick = () => set({ ticker: v.querySelector('#tk').value }, 'Teks berjalan disimpan.');
+      const on = (id, fn) => { const el = v.querySelector(id); if (el) el.onclick = fn; };
+      on('#dmy', () => set({ dummy_on: !L.dummy_on }, L.dummy_on ? 'Simulasi disembunyikan.' : 'Simulasi tayang di situs publik.'));
+      on('#pub', () => set({ public_on: !L.public_on }, L.public_on ? 'Tayangan publik dijeda.' : 'Tayangan publik dibuka.'));
+      on('#caps', () => set({ public_cap: Number(v.querySelector('#cap').value) }, 'Batas penonton disimpan.'));
+      on('#rk', async () => { const ok = await ctx.dialog({ title: 'Ganti kunci venue?', ok: 'Ganti kunci', body: '<p>Tautan TV lama tidak lagi dihitung sebagai venue (masuk kuota penonton dan ikut jeda). Salin ulang tautan baru ke setiap TV.</p>', onOk: async () => true }); if (ok) set({ regen_key: true }, 'Kunci venue diganti.'); });
+      on('#tks', () => set({ ticker: v.querySelector('#tk').value }, 'Teks berjalan disimpan.'));
+      on('#dsv', () => set({ display: { view: v.querySelector('#dv').value, layout: Number(v.querySelector('input[name=dl]:checked').value),
+        cam1: v.querySelector('#c1').value, cam2: v.querySelector('#c2').value, first_n: v.querySelector('#f1').value,
+        next_n: v.querySelector('#n1').value, page_secs: v.querySelector('#ps').value } }, 'Tampilan disimpan.'));
       v.querySelectorAll('[data-cp]').forEach((b) => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => ctx.toast('Tautan disalin.')));
-      v.querySelectorAll('[data-tg]').forEach((b) => b.onclick = async () => { const s = L.screens.find((x) => x.id === Number(b.dataset.tg)); try { L = await api('console_live_screen_save', { p: { ...s, active: !s.active } }); draw(); } catch (e) { ctx.toast(e.message, 'bad'); } });
-      v.querySelectorAll('[data-ed]').forEach((b) => b.onclick = () => edit(L.screens.find((x) => x.id === Number(b.dataset.ed))));
-      const add = v.querySelector('#add'); if (add) add.onclick = () => edit(null);
     };
-    const edit = async (s) => {
-      const sup = ctx.ME.role === 'owner' || ctx.ME.role === 'superadmin';
-      const cats = JC.categories;
-      const appsOf = (cid) => { const c = cats.find((x) => String(x.id) === String(cid)); if (!c) return []; const d = JC.disciplines.find((x) => x.code === c.discipline); return (d ? d.apparatus : []).filter((a) => c.apparatus.includes(a.code)); };
-      const r = await ctx.dialog({ title: s ? 'Ubah layar' : 'Layar baru', ok: 'Simpan', wide: true,
-        body: `<div class="grid-2"><div class="field"><label class="f">Nama layar</label><input id="ln" value="${esc(s ? s.name : '')}" placeholder="mis. TV 1 Tribun Barat"></div>
-          ${sup && !s ? `<div class="field"><label class="f">Mode</label><select id="lmo"><option value="real">Resmi (real)</option><option value="dummy">Simulasi (DUMMY)</option></select></div>` : '<div></div>'}</div>
-          <div class="field"><label class="f">Kategori</label><select id="lc"><option value="">Pilih kategori</option>${catOptions(s ? s.category_id : '')}</select></div>
-          <div class="grid-2"><div class="field"><label class="f">Tampilan</label><select id="lv">
-            <option value="aa" ${!s || s.view === 'aa' ? 'selected' : ''}>Serba bisa (total semua alat)</option>
-            <option value="app" ${s && s.view === 'app' ? 'selected' : ''}>Satu alat</option>
-            <option value="rotate" ${s && s.view === 'rotate' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option></select></div>
-          <div class="field"><label class="f">Alat (tampilan satu alat)</label><select id="la"></select></div></div>
-          <div class="field"><span class="f">Layout</span><div class="seg" id="ll">${[1, 2, 3].map((n) => `<label><input type="radio" name="ll" value="${n}" ${(s ? s.layout : 1) === n ? 'checked' : ''}>${n === 1 ? '1 · papan penuh' : n === 2 ? '2 · papan + 1 kamera' : '3 · 2 kamera + 3 teratas'}</label>`).join('')}</div></div>
-          <div class="grid-2"><div class="field"><label class="f">Kamera 1 (tautan YouTube Live / embed)</label><input id="c1" value="${esc(s && s.cam1 ? s.cam1 : '')}" placeholder="https://youtube.com/live/..."></div>
-          <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(s && s.cam2 ? s.cam2 : '')}" placeholder="https://youtube.com/live/..."></div></div>
-          <div class="grid-3"><div class="field"><label class="f">Atlet di slide 1</label><input id="f1" type="number" min="3" max="14" value="${s ? s.first_n : 6}"></div>
-          <div class="field"><label class="f">Atlet slide berikutnya</label><input id="n1" type="number" min="3" max="14" value="${s ? s.next_n : 10}"></div>
-          <div class="field"><label class="f">Detik per slide</label><input id="ps" type="number" min="4" max="60" value="${s ? s.page_secs : 8}"></div></div>
-          <label class="check"><input type="checkbox" id="lact" ${s && s.active ? 'checked' : ''}><span>Tayangkan sekarang</span></label>
-          ${s ? '<label class="check"><input type="checkbox" id="ldel"><span>Hapus layar ini</span></label>' : ''}`,
-        onOk: async (d) => {
-          const del = d.querySelector('#ldel') && d.querySelector('#ldel').checked;
-          L = await api('console_live_screen_save', { p: { id: s ? s.id : null, delete: del ? 'true' : 'false', mode: d.querySelector('#lmo') ? d.querySelector('#lmo').value : (s ? s.mode : L.mode),
-            name: d.querySelector('#ln').value, category_id: d.querySelector('#lc').value, view: d.querySelector('#lv').value, apparatus: d.querySelector('#la').value,
-            layout: d.querySelector('input[name=ll]:checked').value, cam1: d.querySelector('#c1').value, cam2: d.querySelector('#c2').value,
-            first_n: d.querySelector('#f1').value, next_n: d.querySelector('#n1').value, page_secs: d.querySelector('#ps').value, active: d.querySelector('#lact').checked } });
-          return true;
-        } });
-      if (r) { ctx.toast('Layar disimpan.'); draw(); }
-      setTimeout(() => {}, 0);
-    };
-    // isi pilihan alat saat kategori berganti (dialog)
-    document.getElementById('dlg').addEventListener('change', (ev) => {
-      if (ev.target.id !== 'lc') return;
-      fillApps();
-    });
-    const fillApps = () => {
-      const d = document.getElementById('dlg'); const lc = d.querySelector('#lc'); const la = d.querySelector('#la'); if (!lc || !la) return;
-      const c = JC.categories.find((x) => String(x.id) === lc.value); const disc = c && JC.disciplines.find((x) => x.code === c.discipline);
-      const cur = la.value || la.dataset.cur || '';
-      la.innerHTML = '<option value="">–</option>' + (disc ? disc.apparatus.filter((a) => c.apparatus.includes(a.code)).map((a) => `<option value="${a.code}" ${cur === a.code ? 'selected' : ''}>${esc(a.id)}</option>`).join('') : '');
-    };
-    new MutationObserver(() => { const d = document.getElementById('dlg'); const la = d && d.querySelector('#la'); if (la && !la.dataset.done) { la.dataset.done = '1'; const s = L.screens.find((x) => d.querySelector('#ln') && x.name === d.querySelector('#ln').value); if (s) la.dataset.cur = s.apparatus || ''; fillApps(); } })
-      .observe(document.getElementById('dlg'), { childList: true, subtree: true });
     draw();
+    // penonton online & arus tayang diperbarui tiap 15 detik (tanpa mengganggu isian)
+    const iv = setInterval(async () => {
+      if (!document.body.contains(v) || !v.querySelector('#vw')) { clearInterval(iv); return; }
+      try { const n = await api('console_live_screens'); const vw = v.querySelector('#vw'); if (vw) vw.textContent = `Penonton online: ${n.viewers}/${n.cap} perangkat`;
+        if (JSON.stringify(n.streams) !== JSON.stringify(L.streams) && !v.contains(document.activeElement)) { L = n; draw(); } } catch (e) { /* abaikan */ }
+    }, 15000);
   }
 
   // =====================================================================
@@ -1165,8 +1151,8 @@
         text: 'Per sesi: TD; per alat: Ketua panel, D1/D2, E1–E3, Asisten juri, Verifikator. Nama juri tampil di atas kolom lembar nilai dan dicetak di PDF hasil. Gunakan Salin dari sesi lain untuk sesi berikutnya.' },
       { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Panel juri', href: '#/panel', title: 'Sesuaikan panel isian (bila perlu)',
         text: 'Default Artistik: D1/D2, E1–E3, Pinalti; Meja Lompat 2 lompatan (nilai = rata-rata). Tambah/hapus E, ubah jumlah lompatan, atau buat panel khusus untuk kategori/alat tertentu.' },
-      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Siapkan layar TV',
-        text: 'Satu layar = satu TV: pilih kategori, tampilan (serba bisa, satu alat, atau bergantian), layout 1–3, tautan kamera YouTube Live. Salin tautan venue lalu buka di browser TV (klik dua kali untuk layar penuh).' },
+      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Siapkan TV venue',
+        text: 'Tidak perlu membuat layar: live.html menayangkan sendiri kategori yang sedang dinilai. Salin tautan TV venue (semua, atau per disiplin untuk pertandingan paralel), buka di browser TV, klik dua kali untuk layar penuh. Atur layout, kamera YouTube Live dan durasi slide di Tampilan layar.' },
       { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live → Teks berjalan', href: '#/layar', title: 'Isi teks berjalan',
         text: 'Pengumuman di bagian bawah layar, mis. sesi berikutnya atau ucapan terima kasih kepada mitra.' },
       { m: 0, who: 'Kode DUMMY', where: 'Start list simulasi, Penilaian, Verifikasi, Layar live', title: 'Latihan dengan simulasi DUMMY',
@@ -1191,7 +1177,7 @@
       { m: 0, who: 'Verifikator Nilai', where: 'Verifikasi nilai → Lembar kategori', href: '#/verifikasi', title: 'Koreksi setelah diverifikasi',
         text: 'Buka atlet di Lembar kategori → Simpan koreksi (wajib alasan) atau Batalkan verifikasi. Live view langsung diperbarui; semua tercatat di log.' },
       { m: 0, who: 'Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Pantau tayangan dan beban server',
-        text: 'Bila server berat, Jeda tayangan publik: TV venue tetap jalan, halaman publik menampilkan pesan jeda.' },
+        text: 'Pantau Penonton online (batas default 50 perangkat). Bila server berat, Jeda tayangan publik: TV venue tetap jalan, halaman publik menampilkan pesan jeda.' },
     ] },
     { phase: 'Setelah kategori selesai', steps: [
       { m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Unduh dan periksa PDF hasil',

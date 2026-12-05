@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const EN = {
-    n_sched: 'Agenda', n_fee: 'Fees', n_startlist: 'Schedule', n_athletes: 'Athletes', n_results: 'Results', n_merch: 'Merch', n_venue: 'Venue', n_venue_ft: '3D venue model',
+    n_sched: 'Agenda', n_fee: 'Fees', n_startlist: 'Schedule', n_athletes: 'Athletes', n_results: 'Results', n_live: 'Live score', n_merch: 'Merch', n_venue: 'Venue', n_venue_ft: '3D venue model',
     n_contact: 'Contact', n_faq: 'FAQ', n_partner: 'Partners',
     fq_eyebrow: 'Frequently asked', fq_title: 'Common questions, <em>answered here.</em>', fq_lead: 'Search by keyword or pick a category.', fq_all: 'Open the FAQ page', n_status: 'Check status', n_register: 'Register', n_verify: 'Verify a certificate', n_jury: 'Judge application',
     cl_eyebrow: 'Official notice · registration full',
@@ -24,7 +24,7 @@
     cl_a5: 'Your registration data is not deleted. Send the transfer proof and your registration code to <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a>; the committee will check and restore it if the payment is recorded.',
     cl_status: 'Check status & upload payment proof', cl_faq: 'Read in the FAQ',
     h_t1: 'One arena.', h_t2: 'Four disciplines.', h_t3: 'Hundreds of dreams.',
-    cta_reg: 'Register now', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
+    cta_reg: 'Register now', cta_live: 'Live score', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
     h_ath_alt: "Men's and women's artistic gymnasts",
     h_medals_alt: 'Jabar Open 2026 silver, gold and bronze medals with the official lanyard',
     c_eyebrow: 'Why we compete',
