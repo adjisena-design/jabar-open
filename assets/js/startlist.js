@@ -12,6 +12,7 @@
     sl_team_only: ['beregu', 'team'], sl_team_only_t: ['Khusus beregu: dinilai untuk tim, tidak diperingkat perorangan', 'Team only: scored for the team, not ranked individually'],
   });
   JO.addDict({
+    sc_tm_art: ['Technical Meeting Artistik Putra & Putri: Jumat, 11 Desember 2026, pukul 16.00 WIB, via Zoom Meetings.', "Technical Meeting, Men's & Women's Artistic: Friday 11 December 2026, 16.00 WIB (UTC+7), via Zoom Meetings."],
     sc_h_mag: ['Jadwal sesi Artistik Putra', "Men's Artistic session schedule"], sc_mag_note: ['Nomor sesi dipakai bersama Artistik Putri; sesi yang tidak tampil di sini khusus Artistik Putri.', "Session numbers are shared with Women's Artistic; sessions not shown here are Women's Artistic only."], sc_h_wag: ['Jadwal sesi Artistik Putri', "Women's Artistic session schedule"],
     sc_l: ['Jadwal resmi Artistik Putra dan Artistik Putri, 12–15 Desember 2026, Gymnasium Arcamanik, Bandung.', "Official Men's and Women's Artistic schedule, 12–15 December 2026, Gymnasium Arcamanik, Bandung."],
     sc_day: ['Hari', 'Day'], sc_ses: ['Sesi', 'Session'], sc_time: ['Jam', 'Time'], sc_cat: ['Level & kategori', 'Level & category'],
@@ -75,7 +76,7 @@
     '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
   };
   // Klub per sesi podium training (sesuai lembar panitia)
-  // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2: sebagian Fast Gym pindah PT1 -> PT3)
+  // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2_1: Fast Gym pindah PT1 -> PT3, kecuali Devihana)
   const ART_PT_CLUBS = {
     PT1: ["Arena Gymnastics Club", "Citra Indra", "Fahmi Gymnastics Kids", "Fast Gym Artistic Gymnastics Club", "Flexa Gym", "Gymnast Fight Academy", "I Can Gymnastics", "Kanika Gymnastics Club", "Playfield Kids Academy"],
     PT2: ["Cirebon Gymnastics Club", "Citra Indra", "Galuh Gymnastik Ciamis", "Malang Gymnastic Academy", "Neo Gymnastics", "Phoenix Gym Academy", "Purvatara Gymnastics", "Rockstar Academy (Gymnastics Div.)", "Urca Gymnastics"],
@@ -113,6 +114,7 @@
     const PH = [['sc_ph', 'wu'], ['sc_mi', 'mi'], ['sc_comp', 'co'], ['sc_aw', 'aw']];
     const phases = (ph) => (ph ? `<ol class="scx-ph">${PH.map(([k, c], i) => `<li class="${c}"><span class="${c}">${esc(t(k))}</span><b class="num">${esc(ph[i])}</b></li>`).join('')}</ol>` : '');
     return `<section class="card scx" style="margin-bottom:20px"><h2>${esc(t(d === 'MAG' ? 'sc_h_mag' : 'sc_h_wag'))}</h2>${d === 'MAG' ? `<p class="small muted" style="margin:4px 0 0">${esc(t('sc_mag_note'))}</p>` : ''}
+      <p class="sc-tm">${esc(t('sc_tm_art'))}</p>
       ${days.map((day) => {
         const pt = day.ses.every((se) => /^PT/.test(se.s));
         return `<div class="scx-day"><span class="scx-dn">${esc(JO.fmtDate(day.d, { weekday: 'long' }))}</span><span class="scx-dd">${esc(JO.fmtDate(day.d, { day: 'numeric', month: 'long', year: 'numeric' }))}</span><span class="scx-dt">${esc(pt ? t('sc_pt') : t('sc_compday'))}</span></div>
@@ -180,7 +182,7 @@
     rg_l: ['Jadwal resmi Ritmik, 16–18 Desember 2026, Gymnasium Sport Jabar Arcamanik, Bandung.', 'Official Rhythmic schedule, 16–18 December 2026, Gymnasium Sport Jabar Arcamanik, Bandung.'],
     rg_pt: ['Podium Training', 'Podium Training'], rg_jm: ['Judges Meeting', 'Judges Meeting'], rg_upp: ['UPP (upacara penyerahan penghargaan)', 'Award ceremony'],
     rg_home: ['Kepulangan peserta', 'Participants depart'],
-    rg_note: ['Technical Meeting dilaksanakan secara Zoom (jadwal menyusul). Jadwal detail diinformasikan pada saat TM.', 'The Technical Meeting will be held on Zoom (schedule to follow). Detailed timings will be shared at the TM.'],
+    rg_note: ['Technical Meeting Ritmik: Jumat, 11 Desember 2026, pukul 16.00 WIB, via Zoom Meetings. Jadwal detail diinformasikan pada saat TM.', 'Rhythmic Technical Meeting: Friday 11 December 2026, 16.00 WIB (UTC+7), via Zoom Meetings. Detailed schedule will be shared at the TM.'],
     rg_pth: ['Urutan podium training, Rabu 16 Desember 2026', 'Podium training order, Wednesday 16 December 2026'],
     rg_no: ['No', 'No'], rg_club: ['Klub', 'Club'], rg_wu: ['Warm up', 'Warm up'], rg_fop: ['FOP', 'FOP'], rg_gym: ['gymnast', 'gymnasts'], rg_gymh: ['Gymnast', 'Gymnasts'], rg_total: ['Jumlah', 'Total'],
   });
@@ -218,7 +220,7 @@
       </table></div></section>`;
   }
   // ---------- start list per sesi (artistik) ----------
-  const PDF_V = '0412r2a';
+  const PDF_V = '0512a';
   const APPS = { WAG: ['VT', 'UB', 'BB', 'FX'], MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] };
   const APPN = { VT: ['Meja Lompat', 'Vault'], UB: ['Palang Bertingkat', 'Uneven Bars'], BB: ['Balok Keseimbangan', 'Beam'], FX: ['Lantai', 'Floor'],
     PH: ['Kuda Pelana', 'Pommel Horse'], SR: ['Gelang-gelang', 'Rings'], PB: ['Palang Sejajar', 'Parallel Bars'], HB: ['Palang Tunggal', 'High Bar'] };
@@ -288,7 +290,7 @@
     if (tab === d) { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   async function loadPT() {
-    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0412r2', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
+    try { const r = await fetch('assets/files/podium-training-artistik.json?v=0512r3', { cache: 'no-cache' }); PT_ATH = await r.json(); } catch (e) { PT_ATH = {}; }
     if (tab === 'MAG' || tab === 'WAG') { const l = document.getElementById('list'); if (l) l.innerHTML = body(); }
   }
   // ---------- jadwal aerobik (lembar "Jadwal kegiatan" panitia, 4 Des 2026) ----------
@@ -303,7 +305,7 @@
   const AER_DAYS = [
     ['2026-12-18', [['ae_allday', 'Kedatangan', 'Arrival'], ['ae_allday', 'Persiapan dan set up area pertandingan', 'Competition area set-up'], ['ae_allday', 'Latihan mandiri', 'Free practice']]],
     ['2026-12-19', [['08.00 – 11.30', 'Latihan resmi sesuai jadwal', 'Official training (see slots below)'], ['10.00 – 12.00', 'Penyegaran juri', 'Judges refresher'],
-      ['13.00 – 14.00', 'Rapat orientasi (official delegasi, 1 orang)', 'Orientation meeting (1 delegation official)'], ['13.00 – 14.00', 'Latihan pembukaan disiplin gimnastik aerobik (atlet)', 'Opening ceremony rehearsal (athletes)'], ['13.00 – 14.00', 'Latihan mass dance (atlet)', 'Mass dance rehearsal (athletes)']]],
+      ['13.00 – 14.00', 'Technical meeting / rapat orientasi di lokasi (official delegasi, 1 orang)', 'Technical meeting / orientation, on site (1 delegation official)'], ['13.00 – 14.00', 'Latihan pembukaan disiplin gimnastik aerobik (atlet)', 'Opening ceremony rehearsal (athletes)'], ['13.00 – 14.00', 'Latihan mass dance (atlet)', 'Mass dance rehearsal (athletes)']]],
     ['2026-12-20', [['09.00 – 19.05', 'Pembukaan, pertandingan, upacara penghormatan pemenang, penutupan', 'Opening, competition, award ceremony, closing']]],
     ['2026-12-21', [['ae_allday', 'Kepulangan', 'Departure']]],
   ];

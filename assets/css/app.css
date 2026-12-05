@@ -405,3 +405,4 @@ html[lang=en] .scx-clubs summary::after{content:"Show"} html[lang=en] .scx-clubs
 .sl-dl .sl-pdf2{color:var(--blue-d);font-weight:600}
 .sl-sh .sl-sespdf{margin-left:auto;flex:0 0 auto;font-size:.84rem;padding:6px 12px}
 @media (max-width:620px){.sl-sh{flex-wrap:wrap}.sl-sh .sl-sespdf{margin-left:0}.sl-dl{justify-content:flex-start}}
+.sc-tm{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#fff8e1;border:1px solid #f0d98a;color:#5c4400;font-weight:600;font-size:.9rem}
