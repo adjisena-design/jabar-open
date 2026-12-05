@@ -153,7 +153,7 @@
     JC.categories.filter(filter || (() => true)).forEach((c) => { (groups[c.discipline] = groups[c.discipline] || []).push(c); });
     return Object.entries(groups).map(([d, list]) => `<optgroup label="${discs[d] || d}">${list.map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}${c.paid ? ` (${c.paid})` : ' (0)'}${c.pending ? ` · ${c.pending} menunggu` : ''}</option>`).join('')}</optgroup>`).join('');
   }
-  const modeBanner = (ctx) => (JC && JC.mode === 'dummy' ? '<p class="note warn small" style="margin:0 0 12px">Mode simulasi: nama atlet bertanda DUMMY TEST, nilai tidak masuk hasil resmi.</p>' : '');
+  const modeBanner = () => '';   // 05/12/2026: digantikan pita bergaris di atas setiap halaman (panitia.js .simbar)
 
   // =====================================================================
   //  LEMBAR NILAI (asisten juri, verifikator, TD/pemantau)

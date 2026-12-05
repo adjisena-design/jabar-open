@@ -737,3 +737,17 @@ body[data-console="juri"] .jp-list button[aria-current=true]{box-shadow:inset 3p
 /* 04/12/2026: muat lagi (Pendaftaran, Data atlet) */
 .more-wrap{display:flex;justify-content:center;margin:16px 0 8px}
 .more-wrap[hidden]{display:none}
+
+/* ---------- saklar mode simulasi (konsol juri) ---------- */
+.simtg{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:.84rem;font-weight:650;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);border-radius:999px;padding:6px 12px 6px 8px;cursor:pointer;white-space:nowrap}
+.simtg i{width:30px;height:18px;border-radius:999px;background:#cfd6e2;position:relative;transition:background .2s}
+.simtg i::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.simtg b{font-size:.72rem;letter-spacing:.06em;color:var(--muted)}
+.simtg.on{border-color:#d08a00;background:#fff6e0;color:#6b4700}
+.simtg.on i{background:#d08a00}.simtg.on i::after{transform:translateX(12px)}
+.simtg.on b{color:#a86400}
+.simtg:disabled{opacity:.75;cursor:not-allowed}
+.simbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 20px;color:#3d2a00;font-size:.88rem;
+  background:repeating-linear-gradient(135deg,#ffd24d 0 16px,#ffe08a 16px 32px);border-bottom:1px solid #d9a400}
+.simbar b{letter-spacing:.1em;font-size:.8rem;background:#3d2a00;color:#ffd24d;padding:3px 8px;border-radius:4px}
+@media (max-width:760px){.simtg span{display:none}.simbar{padding:8px 14px;font-size:.82rem}}

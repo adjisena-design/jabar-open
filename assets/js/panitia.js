@@ -479,7 +479,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '0412d';
+  const MOD_V = '0512s';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -565,11 +565,12 @@
         <header class="topline">
           <button type="button" class="btn btn-ghost btn-sm menu-tg" id="menu-tg" aria-label="Menu">${icon('menu')}</button>
           <img class="tl-logo" src="../assets/img/brand/jabar-open.webp" alt="Jabar Open 2026" width="360" height="246"><div class="ttl"><b>Gymnasium Arcamanik</b><small>12–20 Desember 2026</small></div>
+          ${JURI ? `<button type="button" class="simtg${isDummy() ? ' on' : ''}" id="simtg" role="switch" aria-checked="${!!isDummy()}" ${ME.sim_fixed ? 'disabled title="Kode simulasi: selalu dalam mode simulasi"' : 'title="Nyalakan atau matikan mode simulasi (data dummy)"'}><i aria-hidden="true"></i><span>Mode simulasi</span><b>${isDummy() ? 'ON' : 'OFF'}</b></button>` : ''}
           ${JURI && canSwitch() ? `<div class="dsw" role="group" aria-label="Ganti disiplin">${Object.entries(GROUPS).map(([k, g]) => `<button type="button" data-sw="${k}" aria-pressed="${ME.group === k}">${esc(g.name)}</button>`).join('')}</div>` : ''}
           <div class="me"><button type="button" class="avatar" id="mebtn" title="Nomor WhatsApp saya">${esc(initials)}</button><span class="who"><b>${esc(ME.name)}</b><small>${ROLE[ME.role]}${JURI && ME.group ? ' · ' + DGN[ME.group] : ME.discipline ? ' ' + DN[ME.discipline] : ''}${isDummy() ? ' · DUMMY' : ''}</small></span>
             <button class="btn btn-ghost btn-sm" id="logout" type="button" title="Keluar">${icon('out')}<span>Keluar</span></button></div>
         </header>
-        ${JURI && isDummy() ? '<div class="sim-band">MODE SIMULASI (DUMMY): semua nilai dan start list di sini tidak tercatat sebagai data resmi dan dihapus saat keluar atau setelah 2 jam tanpa aktivitas.</div>' : ''}
+        ${JURI && isDummy() ? `<div class="simbar" role="status"><b>MODE SIMULASI</b><span>Atlet, nilai dan start list di sini data dummy, tidak masuk hasil resmi. Terhapus otomatis setelah 2 jam tanpa aktivitas.${ME.sim_fixed ? '' : ' Matikan lewat tombol "Mode simulasi" di atas.'}</span></div>` : ''}
         <main class="main" id="view"></main></div></div>`;
     const side = root.querySelector('#side');
     // tinggi logo di sidebar mengikuti tinggi baris atas agar garis bawahnya sejajar
@@ -598,6 +599,19 @@
       }
       clearInterval(window.__joUnread); clearInterval(pageTimer); try { await rpc('console_logout'); } catch (e) {} ME = null; location.hash = ''; showLogin('Anda sudah keluar.'); };
     root.querySelector('#mebtn').onclick = () => (JURI ? null : editMyPhone());
+    const simtg = root.querySelector('#simtg');
+    if (simtg && !ME.sim_fixed) simtg.onclick = async () => {
+      const on = !isDummy();
+      const liveNote = ME.sim_live_locked ? '<p class="small muted">Layar live publik tidak ikut berubah (terkunci sejak 12 Desember).</p>'
+        : `<p class="small">Layar live publik juga ikut ${on ? 'menampilkan <b>data demo</b>' : 'kembali ke <b>data asli</b>'}.</p>`;
+      const ok = await dialog({ title: on ? 'Nyalakan mode simulasi?' : 'Matikan mode simulasi?', ok: on ? 'Nyalakan' : 'Matikan', okClass: on ? 'btn-primary' : 'btn-ok',
+        body: on ? `<p>Konsol Anda akan menampilkan atlet dan nilai <b>dummy</b> untuk latihan. Nilai yang diisi tidak masuk hasil resmi. Konsol orang lain tidak terpengaruh.</p>${liveNote}`
+          : `<p>Konsol Anda kembali ke data <b>resmi</b>: nilai yang diisi setelah ini masuk hasil.</p>${liveNote}` });
+      if (!ok) return;
+      simtg.disabled = true;
+      try { await rpc('console_juri_sim', { p_on: on }); JO.toast(on ? 'Mode simulasi menyala.' : 'Mode simulasi mati.'); setTimeout(() => location.reload(), 250); }
+      catch (e) { JO.toast(e.message, 'bad'); simtg.disabled = false; }
+    };
     root.querySelectorAll('[data-sw]').forEach((b) => b.onclick = async () => {
       if (b.dataset.sw === ME.group) return;
       root.querySelectorAll('[data-sw]').forEach((x) => { x.disabled = true; });

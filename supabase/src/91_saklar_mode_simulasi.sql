@@ -1,0 +1,4 @@
+-- 05/12/2026: saklar "Mode simulasi" di baris atas konsol juri (migrasi konsol_juri_saklar_mode_simulasi)
+-- jo.staff_sessions.sim: sesi juri yang menyalakan simulasi diperlakukan sebagai kode dummy oleh jo.current_staff()
+-- public.console_juri_sim(p_on): ubah mode sesi pemanggil; sebelum 12 Des 2026 00:00 WIB juga set live_dummy_on (layar live publik)
+-- console_juri_me: + sim_toggle, sim_fixed (kode dummy asli), sim_live_locked
