@@ -921,7 +921,7 @@
         shots: [['panel-1', 'Daftar panel'], ['panel-2', 'Ubah panel']] },
       { id: 'layar', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Siapkan TV venue',
         text: 'Tidak perlu membuat layar: live.html menayangkan sendiri kategori yang sedang dinilai. Salin tautan TV venue (semua, atau per disiplin untuk pertandingan paralel), buka di browser TV, klik dua kali untuk layar penuh. Atur layout, kamera YouTube Live dan durasi slide di Tampilan layar.',
-        shots: [['layar-1', 'Layar baru'], ['layar-2', 'Tautan venue']] },
+        shots: [['layar-0', 'Sedang tayang'], ['layar-1', 'TV venue'], ['layar-2', 'Tampilan layar']] },
       { id: 'teks', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live → Teks berjalan', href: '#/layar', title: 'Isi teks berjalan',
         text: 'Pengumuman di bagian bawah layar, mis. sesi berikutnya atau ucapan terima kasih kepada mitra.',
         shots: [['teks-1', 'Teks berjalan']] },
@@ -953,7 +953,7 @@
         shots: [['koreksi-1', 'Koreksi nilai']] },
       { id: 'jeda', m: 0, who: 'Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Pantau tayangan dan beban server',
         text: 'Pantau Penonton online (batas default 50 perangkat). Bila server berat, Jeda tayangan publik: TV venue tetap jalan, halaman publik menampilkan pesan jeda.',
-        shots: [['jeda-1', 'Jeda tayangan publik']] },
+        shots: [['jeda-1', 'Tayangan publik']] },
     ] },
     { phase: 'Setelah kategori selesai', steps: [
       { id: 'pdf', m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Unduh dan periksa PDF hasil',
@@ -975,7 +975,7 @@
   ];
   // Gambar panduan: assets/img/tutorial/flow/<id>.webp (data contoh, bukan atlet asli).
   // Anotasi (kotak + nomor + keterangan) di anotasi.json: [x, y, lebar, tinggi] dalam % gambar.
-  const FLOW_V = '0512t';
+  const FLOW_V = '0512u';
   const FLOW_IMG = (id) => `../assets/img/tutorial/flow/${id}.webp?v=${FLOW_V}`;
   let FLOW_ANN = null;
   const flowPref = (k, d) => { try { const x = localStorage.getItem('jo_flow_' + k); return x === null ? d : x; } catch (e) { return d; } };
