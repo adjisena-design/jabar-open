@@ -907,74 +907,170 @@
   // =====================================================================
   const FLOW = [
     { phase: 'Sebelum hari pertandingan', steps: [
-      { m: 1, who: 'Owner, Superadmin', where: 'Konsol panitia → Kode akses', title: 'Buat kode akses konsol juri',
-        text: 'Buat kode Asisten Juri dan Verifikator Nilai (pilih disiplin: Artistik, Ritmik, atau Aerobik) serta kode TD. Kode hanya tampil sekali; kirim ke pemegangnya lewat WhatsApp.' },
-      { m: 1, who: 'Owner, Superadmin', where: 'Start list', href: '#/startlist', title: 'Buat sesi dan start list',
-        text: 'Buat sesi (nama, hari, jam), masukkan kategori, atur grup dan urutan tampil, lalu Publikasikan. Hanya atlet lunas yang masuk lembar nilai.' },
-      { m: 1, who: 'TD, Owner, Superadmin', where: 'Petugas & panel juri', href: '#/petugas', title: 'Isi petugas dan panel juri per sesi',
-        text: 'Per sesi: TD; per alat: Ketua panel, D1/D2, E1–E3, Asisten juri, Verifikator. Nama juri tampil di atas kolom lembar nilai dan dicetak di PDF hasil. Gunakan Salin dari sesi lain untuk sesi berikutnya.' },
-      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Panel juri', href: '#/panel', title: 'Sesuaikan panel isian (bila perlu)',
-        text: 'Default Artistik: D1/D2, E1–E3, Pinalti; Meja Lompat 2 lompatan (nilai = rata-rata). Tambah/hapus E, ubah jumlah lompatan, atau buat panel khusus untuk kategori/alat tertentu.' },
-      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Siapkan TV venue',
-        text: 'Tidak perlu membuat layar: live.html menayangkan sendiri kategori yang sedang dinilai. Salin tautan TV venue (semua, atau per disiplin untuk pertandingan paralel), buka di browser TV, klik dua kali untuk layar penuh. Atur layout, kamera YouTube Live dan durasi slide di Tampilan layar.' },
-      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live → Teks berjalan', href: '#/layar', title: 'Isi teks berjalan',
-        text: 'Pengumuman di bagian bawah layar, mis. sesi berikutnya atau ucapan terima kasih kepada mitra.' },
-      { m: 0, who: 'Kode DUMMY', where: 'Start list simulasi, Penilaian, Verifikasi, Layar live', title: 'Latihan dengan simulasi DUMMY',
-        text: 'Masuk dengan kode DUMMY, buat start list simulasi, ketik dan verifikasi nilai, lalu Tayangkan simulasi ke publik untuk menguji TV. Nilai dummy tidak pernah masuk nilai resmi. Saat keluar, centang Hapus semua data simulasi (otomatis terhapus setelah 2 jam tanpa aktivitas).' },
+      { id: 'kode', m: 1, who: 'Owner, Superadmin', where: 'Konsol panitia → Kode akses', title: 'Buat kode akses konsol juri',
+        text: 'Buat kode Asisten Juri dan Verifikator Nilai (pilih disiplin: Artistik, Ritmik, atau Aerobik) serta kode TD. Kode hanya tampil sekali; kirim ke pemegangnya lewat WhatsApp.',
+        shots: [['kode-1', 'Isi formulir'], ['kode-2', 'Kode tampil sekali']] },
+      { id: 'startlist', m: 1, who: 'Owner, Superadmin', where: 'Start list', href: '#/startlist', title: 'Buat sesi dan start list',
+        text: 'Buat sesi (nama, hari, jam), masukkan kategori, atur grup dan urutan tampil, lalu Publikasikan. Hanya atlet lunas yang masuk lembar nilai.',
+        shots: [['startlist-1', 'Sesi dan urutan tampil']] },
+      { id: 'petugas', m: 1, who: 'TD, Owner, Superadmin', where: 'Petugas & panel juri', href: '#/petugas', title: 'Isi petugas dan panel juri per sesi',
+        text: 'Per sesi: TD; per alat: Ketua panel, D1/D2, E1–E3, Asisten juri, Verifikator. Nama juri tampil di atas kolom lembar nilai dan dicetak di PDF hasil. Gunakan Salin dari sesi lain untuk sesi berikutnya.',
+        shots: [['petugas-1', 'Petugas per sesi']] },
+      { id: 'panel', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Panel juri', href: '#/panel', title: 'Sesuaikan panel isian (bila perlu)',
+        text: 'Default Artistik: D1/D2, E1–E3, Pinalti; Meja Lompat 2 lompatan (nilai = rata-rata). Tambah/hapus E, ubah jumlah lompatan, atau buat panel khusus untuk kategori/alat tertentu.',
+        shots: [['panel-1', 'Daftar panel'], ['panel-2', 'Ubah panel']] },
+      { id: 'layar', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Siapkan TV venue',
+        text: 'Tidak perlu membuat layar: live.html menayangkan sendiri kategori yang sedang dinilai. Salin tautan TV venue (semua, atau per disiplin untuk pertandingan paralel), buka di browser TV, klik dua kali untuk layar penuh. Atur layout, kamera YouTube Live dan durasi slide di Tampilan layar.',
+        shots: [['layar-1', 'Layar baru'], ['layar-2', 'Tautan venue']] },
+      { id: 'teks', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Layar live → Teks berjalan', href: '#/layar', title: 'Isi teks berjalan',
+        text: 'Pengumuman di bagian bawah layar, mis. sesi berikutnya atau ucapan terima kasih kepada mitra.',
+        shots: [['teks-1', 'Teks berjalan']] },
+      { id: 'sim', m: 0, who: 'Kode DUMMY, atau saklar Mode simulasi', where: 'Start list simulasi, Penilaian, Verifikasi, Layar live', href: '#/sim-startlist', title: 'Latihan dengan simulasi DUMMY',
+        text: 'Masuk dengan kode DUMMY, atau nyalakan saklar Mode simulasi di baris atas. Buat start list simulasi, ketik dan verifikasi nilai, lalu Tayangkan simulasi ke publik untuk menguji TV. Nilai dummy tidak pernah masuk nilai resmi. Saat keluar, centang Hapus semua data simulasi (otomatis terhapus setelah 2 jam tanpa aktivitas).',
+        shots: [['sim-1', 'Mode simulasi'], ['sim-2', 'Keluar dan hapus data']] },
     ] },
     { phase: 'Saat pertandingan (setiap atlet)', steps: [
-      { m: 1, who: 'Juri', where: 'Lembar kertas', title: 'Juri menulis nilai di lembar kertas',
-        text: 'D1/D2, E1, E2, E3, dan pinalti. Lembar diserahkan ke asisten juri di meja alat.' },
-      { m: 1, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ketik nilai dan kirim ke verifikator (satu halaman per atlet)',
+      { id: 'kertas', m: 1, who: 'Juri', where: 'Lembar kertas', title: 'Juri menulis nilai di lembar kertas',
+        text: 'D1/D2, E1, E2, E3, dan pinalti. Lembar diserahkan ke asisten juri di meja alat.',
+        shots: [['kertas-1', 'Contoh lembar nilai']] },
+      { id: 'nilai', m: 1, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ketik nilai dan kirim ke verifikator (satu halaman per atlet)',
         text: 'Pilih sesi (bila sudah diatur), kategori, alat, dan grup. Satu halaman = satu atlet, lengkap dengan foto, nomor atlet, usia, tanggal lahir, klub, dan asal: cocokkan dengan atlet yang tampil sebelum mengetik. Ketik angka saja (titik otomatis: 2-4-0 = 2.40); Enter pindah kotak. Rerata dan Nilai Akhir terisi otomatis (abu-abu). Kirim ke verifikator (atau Enter di kotak terakhir) langsung membuka atlet berikutnya yang belum dinilai. Pindah atlet sebelum menyimpan akan diperingatkan.',
-        shots: [['juri-per-atlet-1.jpg', 'Memilih atlet'], ['juri-per-atlet-2.jpg', 'Mengisi dan mengirim nilai'], ['juri-per-atlet-3.jpg', 'Pengaman: nilai belum dikirim'], ['juri-per-atlet-5.jpg', 'Di ponsel atau tablet kecil']] },
-      { m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ubah Rerata / Nilai Akhir manual (jarang)',
-        text: 'Bila angka di lembar berbeda dari hitungan sistem, ketik langsung di kotak Rerata atau Nilai Akhir. Tanpa konfirmasi, tetapi ditandai Manual, diberitahukan saat kirim, dan tercatat di log. Tidak tampil di live view, situs, maupun PDF.' },
-      { m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Tarik kembali sebelum diverifikasi',
+        shots: [['nilai-1', 'Memilih atlet'], ['nilai-2', 'Mengisi dan mengirim'], ['nilai-3', 'Tanda status'], ['nilai-4', 'Pengaman'], ['nilai-5', 'Di ponsel']] },
+      { id: 'manual', m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Ubah Rerata / Nilai Akhir manual (jarang)',
+        text: 'Bila angka di lembar berbeda dari hitungan sistem, ketik langsung di kotak Rerata atau Nilai Akhir. Tanpa konfirmasi, tetapi ditandai Manual, diberitahukan saat kirim, dan tercatat di log. Tidak tampil di live view, situs, maupun PDF.',
+        shots: [['manual-1', 'Rerata manual']] },
+      { id: 'tarik', m: 0, who: 'Asisten Juri', where: 'Penilaian', href: '#/nilai', title: 'Tarik kembali sebelum diverifikasi',
         text: 'Salah kirim? Ketuk nama atlet di daftar → Tarik kembali, perbaiki, kirim lagi. Nilai yang dikembalikan verifikator bertanda merah di daftar, dengan catatan verifikator di halaman atlet.',
-        shots: [['juri-per-atlet-4.jpg', 'Nilai dikembalikan verifikator']] },
-      { m: 1, who: 'Verifikator Nilai', where: 'Verifikasi nilai', href: '#/verifikasi', title: 'Verifikasi atau kembalikan',
-        text: 'Antrean diperbarui setiap 3 detik. Cocokkan dengan lembar kertas; angka bisa diubah langsung di kartu. Verifikasi = nilai langsung tayang di Public Live View (belum resmi). Kembalikan = kembali ke asisten juri dengan catatan.' },
-      { m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Penilaian / Lembar nilai → Tampilan', href: '#/nilai', title: 'Pakai tampilan Per atlet (bila perlu)',
+        shots: [['tarik-1', 'Tarik kembali'], ['tarik-2', 'Dikembalikan verifikator']] },
+      { id: 'verif', m: 1, who: 'Verifikator Nilai', where: 'Verifikasi nilai', href: '#/verifikasi', title: 'Verifikasi atau kembalikan',
+        text: 'Antrean diperbarui setiap 3 detik. Cocokkan dengan lembar kertas; angka bisa diubah langsung di kartu. Verifikasi = nilai langsung tayang di Public Live View (belum resmi). Kembalikan = kembali ke asisten juri dengan catatan.',
+        shots: [['verif-1', 'Antrean']] },
+      { id: 'peratlet', m: 0, who: 'Verifikator, TD, Owner, Superadmin', where: 'Penilaian / Lembar nilai → Tampilan', href: '#/nilai', title: 'Pakai tampilan Per atlet (bila perlu)',
         text: 'Pilih Tabel untuk melihat semua atlet sekaligus, atau Per atlet untuk halaman dengan foto dan identitas seperti asisten juri. Di Per atlet, tombol verifikasi, kembalikan, dan koreksi ada di bawah kotak nilai. Asisten juri selalu memakai Per atlet.',
-        shots: [['juri-per-atlet-6.jpg', 'Pilih tampilan'], ['juri-per-atlet-7.jpg', 'Verifikasi di tampilan Per atlet']] },
-      { m: 0, who: 'Verifikator Nilai', where: 'Verifikasi nilai → Lembar kategori', href: '#/verifikasi', title: 'Koreksi setelah diverifikasi',
-        text: 'Buka atlet di Lembar kategori → Simpan koreksi (wajib alasan) atau Batalkan verifikasi. Live view langsung diperbarui; semua tercatat di log.' },
-      { m: 0, who: 'Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Pantau tayangan dan beban server',
-        text: 'Pantau Penonton online (batas default 50 perangkat). Bila server berat, Jeda tayangan publik: TV venue tetap jalan, halaman publik menampilkan pesan jeda.' },
+        shots: [['peratlet-1', 'Pilih tampilan'], ['peratlet-2', 'Verifikasi per atlet']] },
+      { id: 'koreksi', m: 0, who: 'Verifikator Nilai', where: 'Verifikasi nilai → Lembar kategori', href: '#/verifikasi', title: 'Koreksi setelah diverifikasi',
+        text: 'Buka atlet di Lembar kategori → Simpan koreksi (wajib alasan) atau Batalkan verifikasi. Live view langsung diperbarui; semua tercatat di log.',
+        shots: [['koreksi-1', 'Koreksi nilai']] },
+      { id: 'jeda', m: 0, who: 'Owner, Superadmin', where: 'Layar live', href: '#/layar', title: 'Pantau tayangan dan beban server',
+        text: 'Pantau Penonton online (batas default 50 perangkat). Bila server berat, Jeda tayangan publik: TV venue tetap jalan, halaman publik menampilkan pesan jeda.',
+        shots: [['jeda-1', 'Jeda tayangan publik']] },
     ] },
     { phase: 'Setelah kategori selesai', steps: [
-      { m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Unduh dan periksa PDF hasil',
-        text: 'Pastikan semua nilai terverifikasi. Periksa nilai seri (ditandai) dan nilai bertanda Manual, lalu Unduh PDF hasil: peringkat, nilai per alat, panel juri dan petugas.' },
-      { m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Konfirmasi hasil & publikasikan medali',
-        text: 'Setelah PDF benar, klik Konfirmasi. Hasil resmi, tabel medali, dan sertifikat langsung tampil di halaman Hasil situs; nilai kategori terkunci.' },
-      { m: 0, who: 'TD, Owner, Superadmin', where: 'Hasil & medali', href: '#/hasil', title: 'Unduh sertifikat dan tabel medali',
-        text: 'Sertifikat juara (PDF) untuk dicetak, tabel medali per kab/kota dan klub, hasil beregu.' },
-      { m: 0, who: 'Superadmin, Owner', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Tarik hasil resmi bila ada koreksi',
-        text: 'Hasil dan medali kategori hilang dari situs, nilai terbuka untuk koreksi verifikator, lalu TD membuat PDF dan mengonfirmasi ulang.' },
-      { m: 0, who: 'Owner, Superadmin', where: 'Log', href: '#/log', title: 'Telusuri riwayat',
-        text: 'Semua perubahan nilai (sebelum/sesudah, oleh siapa, alasan, tanda Manual) dan aktivitas konsol juri.' },
+      { id: 'pdf', m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Unduh dan periksa PDF hasil',
+        text: 'Pastikan semua nilai terverifikasi. Periksa nilai seri (ditandai) dan nilai bertanda Manual, lalu Unduh PDF hasil: peringkat, nilai per alat, panel juri dan petugas.',
+        shots: [['td-1', 'Periksa dan unduh PDF']] },
+      { id: 'konfirmasi', m: 1, who: 'TD', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Konfirmasi hasil & publikasikan medali',
+        text: 'Setelah PDF benar, klik Konfirmasi. Hasil resmi, tabel medali, dan sertifikat langsung tampil di halaman Hasil situs; nilai kategori terkunci.',
+        shots: [['td-2', 'Konfirmasi']] },
+      { id: 'sertifikat', m: 0, who: 'TD, Owner, Superadmin', where: 'Hasil & medali', href: '#/hasil', title: 'Unduh sertifikat dan tabel medali',
+        text: 'Sertifikat juara (PDF) untuk dicetak, tabel medali per kab/kota dan klub, hasil beregu.',
+        shots: [['hasil-1', 'Hasil & medali']] },
+      { id: 'tarikhasil', m: 0, who: 'Superadmin, Owner', where: 'Konfirmasi hasil (TD)', href: '#/hasil-resmi', title: 'Tarik hasil resmi bila ada koreksi',
+        text: 'Hasil dan medali kategori hilang dari situs, nilai terbuka untuk koreksi verifikator, lalu TD membuat PDF dan mengonfirmasi ulang.',
+        shots: [['tarikhasil-1', 'Tarik hasil resmi']] },
+      { id: 'log', m: 0, who: 'Owner, Superadmin', where: 'Log', href: '#/log', title: 'Telusuri riwayat',
+        text: 'Semua perubahan nilai (sebelum/sesudah, oleh siapa, alasan, tanda Manual) dan aktivitas konsol juri.',
+        shots: [['log-1', 'Log']] },
     ] },
   ];
+  // Gambar panduan: assets/img/tutorial/flow/<id>.webp (data contoh, bukan atlet asli).
+  // Anotasi (kotak + nomor + keterangan) di anotasi.json: [x, y, lebar, tinggi] dalam % gambar.
+  const FLOW_V = '0512t';
+  const FLOW_IMG = (id) => `../assets/img/tutorial/flow/${id}.webp?v=${FLOW_V}`;
+  let FLOW_ANN = null;
+  const flowPref = (k, d) => { try { const x = localStorage.getItem('jo_flow_' + k); return x === null ? d : x; } catch (e) { return d; } };
+  const flowSet = (k, val) => { try { localStorage.setItem('jo_flow_' + k, val); } catch (e) {} };
   async function tutorialPage(v, ctx) {
     const { esc } = ctx;
-    let all = (() => { try { return localStorage.getItem('jo_flow_all') === '1'; } catch (e) { return false; } })();
+    if (!FLOW_ANN) { try { FLOW_ANN = await (await fetch(`../assets/img/tutorial/flow/anotasi.json?v=${FLOW_V}`)).json(); } catch (e) { FLOW_ANN = {}; } }
+    const st = { all: flowPref('all', '0') === '1', open: flowPref('open', 'kode'), cur: '', shot: 0, list: flowPref('list', '1') === '1', pic: flowPref('pic', '1') === '1' };
+    const narrow = window.matchMedia('(max-width: 1000px)');
+    const steps = () => FLOW.flatMap((p) => p.steps.filter((x) => st.all || x.m));
+    const findStep = (id) => FLOW.flatMap((p) => p.steps).find((x) => x.id === id);
+    // Figur bernomor: gambar + kotak anotasi + keterangan. Dipakai di panel kanan, di dalam langkah (layar sempit), dan di pembesaran.
+    const figure = (x, big) => {
+      const [sid] = x.shots[Math.min(st.shot, x.shots.length - 1)];
+      const A = FLOW_ANN[sid] || { w: 16, h: 10, a: [] };
+      const r = (A.w / A.h).toFixed(4);
+      return `<div class="fx-fig${big ? ' big' : ''}"><div class="fx-img" style="aspect-ratio:${A.w}/${A.h};max-width:calc(${big ? 82 : 52}vh * ${r})">
+          <img src="${FLOW_IMG(sid)}" alt="${esc(x.shots[Math.min(st.shot, x.shots.length - 1)][1])}" width="${A.w}" height="${A.h}" ${big ? '' : 'loading="lazy"'}>
+          ${A.a.map(([ax, ay, aw, ah], i) => `<span class="fx-box" data-n="${i + 1}" style="left:${ax}%;top:${ay}%;width:${aw}%;height:${ah}%"><b>${i + 1}</b></span>`).join('')}
+</div>
+        ${big ? '' : '<div class="fx-under"><span>Arahkan kursor atau ketuk nomor untuk menyorot.</span><button type="button" class="fx-zoom" data-zoom>Perbesar gambar</button></div>'}
+        <ol class="fx-legend">${A.a.map((a, i) => `<li data-n="${i + 1}"><b>${i + 1}</b><span>${esc(a[4])}</span></li>`).join('')}</ol></div>`;
+    };
+    const tabs = (x) => x.shots.length > 1 ? `<div class="fx-tabs" role="tablist">${x.shots.map(([, c], i) => `<button type="button" role="tab" data-shot="${i}" aria-selected="${i === st.shot}">${esc(c)}</button>`).join('')}</div>` : '';
+    const viewer = (x) => `<div class="fx-view-h"><div><small>Langkah ${x.m ? x.n : '·'} · gambar ${Math.min(st.shot, x.shots.length - 1) + 1}/${x.shots.length}</small><b>${esc(x.title)}</b></div>
+        ${narrow.matches ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-pic="0" title="Sembunyikan gambar">Sembunyikan gambar</button>'}</div>
+      ${tabs(x)}${figure(x)}`;
     const draw = () => {
-      let n = 0;
+      let n = 0; FLOW.forEach((p) => p.steps.forEach((x) => { if (x.m) x.n = ++n; }));
+      const vis = steps();
+      if (st.open && !vis.some((x) => x.id === st.open)) st.open = vis[0].id;
+      if (st.open) st.cur = st.open;
+      if (!vis.some((x) => x.id === st.cur)) st.cur = vis[0].id;
+      const cur = findStep(st.cur);
       const nm = FLOW.reduce((a, p) => a + p.steps.filter((x) => x.m).length, 0);
       const no = FLOW.reduce((a, p) => a + p.steps.filter((x) => !x.m).length, 0);
+      const wide = !narrow.matches;
+      const list = wide ? st.list : true; const pic = wide ? st.pic : true;
       v.innerHTML = `<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
           <div><h1>Judging Flow System - Tutorial</h1><p class="muted" style="margin:0">Alur kerja konsol juri dari persiapan sampai hasil resmi.</p></div>
-          <button type="button" class="btn ${all ? 'btn-ghost' : 'btn-primary'}" id="ftg" aria-pressed="${all}">${all ? `Hanya langkah wajib (${nm})` : `Tampilkan semua langkah (+${no} opsional)`}</button></div>
-        <p class="small" style="margin:14px 0 4px"><span class="pill fl-m">Wajib</span> harus dilakukan agar nilai sampai ke hasil resmi${all ? ' · <span class="pill fl-o">Opsional</span> bila diperlukan' : ''}</p>
-        ${FLOW.map((p) => { const st = p.steps.filter((x) => all || x.m); if (!st.length) return '';
-          return `<section class="fl-phase"><h2>${esc(p.phase)}</h2><ol class="fl">${st.map((x) => { if (x.m) n++;
-            return `<li class="${x.m ? 'm' : 'o'}"><span class="fl-n">${x.m ? n : '·'}</span><div class="fl-b">
-              <div class="fl-h"><b>${esc(x.title)}</b><span class="pill ${x.m ? 'fl-m' : 'fl-o'}">${x.m ? 'Wajib' : 'Opsional'}</span></div>
-              <div class="fl-meta"><span>${esc(x.who)}</span><span>${x.href ? `<a href="${x.href}">${esc(x.where)}</a>` : esc(x.where)}</span></div>
-              <p>${esc(x.text)}</p>${x.shots ? `<details class="fl-shots"><summary>Panduan bergambar (${x.shots.length})</summary><div class="fl-imgs">${x.shots.map(([f, c]) => `<figure><a href="../assets/img/tutorial/${f}?v=0412" target="_blank" rel="noopener"><img src="../assets/img/tutorial/${f}?v=0412" alt="${esc(c)}" loading="lazy"></a><figcaption>${esc(c)} · ketuk untuk memperbesar</figcaption></figure>`).join('')}</div></details>` : ''}</div></li>`; }).join('')}</ol></section>`; }).join('')}`;
-      v.querySelector('#ftg').onclick = () => { all = !all; try { localStorage.setItem('jo_flow_all', all ? '1' : '0'); } catch (e) {} draw(); };
+          <button type="button" class="btn ${st.all ? 'btn-ghost' : 'btn-primary'}" id="ftg" aria-pressed="${st.all}">${st.all ? `Hanya langkah wajib (${nm})` : `Tampilkan semua langkah (+${no} opsional)`}</button></div>
+        <p class="small" style="margin:14px 0 12px"><span class="pill fl-m">Wajib</span> harus dilakukan agar nilai sampai ke hasil resmi${st.all ? ' · <span class="pill fl-o">Opsional</span> bila diperlukan' : ''}</p>
+        <div class="fx${list ? '' : ' no-list'}${pic ? '' : ' no-pic'}">
+          ${list ? `<div class="fx-steps"><div class="fx-steps-h"><b>Langkah</b>${wide ? '<button type="button" class="btn btn-ghost btn-sm" data-list="0" title="Ciutkan daftar langkah">Ciutkan</button>' : ''}</div>
+            ${FLOW.map((p) => { const ss = p.steps.filter((x) => st.all || x.m); if (!ss.length) return '';
+              return `<section class="fx-phase"><h2>${esc(p.phase)}</h2>${ss.map((x) => { const op = x.id === st.open;
+                return `<div class="fx-step ${x.m ? 'm' : 'o'}${op ? ' open' : ''}" data-step="${x.id}">
+                  <button type="button" class="fx-step-h" data-go="${x.id}" aria-expanded="${op}"><span class="fl-n">${x.m ? x.n : '·'}</span><span class="fx-t">${esc(x.title)}</span>
+                    ${x.m ? '' : '<span class="pill fl-o">Opsional</span>'}<svg class="fx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                  ${op ? `<div class="fx-step-b"><div class="fl-meta"><span>${esc(x.who)}</span><span>${x.href ? `<a href="${x.href}">${esc(x.where)}</a>` : esc(x.where)}</span></div>
+                    <p>${esc(x.text)}</p>${wide ? '' : `<div class="fx-inline">${tabs(x)}${figure(x)}</div>`}</div>` : ''}</div>`; }).join('')}</section>`; }).join('')}</div>`
+          : `<div class="fx-rail"><button type="button" class="btn btn-ghost btn-sm" data-list="1" title="Tampilkan daftar langkah">Langkah</button>
+              ${vis.map((x) => `<button type="button" class="fx-dot${x.id === st.cur ? ' on' : ''}${x.m ? '' : ' o'}" data-go="${x.id}" title="${esc(x.title)}">${x.m ? x.n : '·'}</button>`).join('')}</div>`}
+          ${wide ? (pic ? `<div class="fx-view">${viewer(cur)}</div>` : `<div class="fx-pic-off"><button type="button" class="btn btn-ghost btn-sm" data-pic="1">Tampilkan gambar</button></div>`) : ''}
+        </div>`;
+      bind();
     };
+    const zoom = (x) => {
+      const d = document.createElement('dialog'); d.className = 'fx-lb';
+      const paint = () => { d.innerHTML = `<div class="fx-lb-h"><b>${esc(x.title)}</b><button type="button" class="btn btn-ghost btn-sm" data-close>Tutup</button></div>${tabs(x)}${figure(x, true)}`;
+        d.querySelector('[data-close]').onclick = () => d.close();
+        d.querySelectorAll('[data-shot]').forEach((b) => b.onclick = () => { st.shot = Number(b.dataset.shot); paint(); });
+        hover(d); };
+      paint(); document.body.appendChild(d); d.addEventListener('close', () => { d.remove(); draw(); });
+      d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+      d.showModal();
+    };
+    // sorot kotak dan keterangan bernomor yang sama (arahkan kursor atau ketuk)
+    const hover = (root) => root.querySelectorAll('.fx-fig').forEach((f) => {
+      const set = (n) => f.querySelectorAll('[data-n]').forEach((el) => el.classList.toggle('hi', el.dataset.n === n));
+      f.querySelectorAll('[data-n]').forEach((el) => {
+        el.addEventListener('mouseenter', () => set(el.dataset.n)); el.addEventListener('mouseleave', () => set(''));
+        el.addEventListener('click', (ev) => { if (el.classList.contains('fx-box')) ev.stopPropagation(); set(el.classList.contains('hi') ? '' : el.dataset.n); });
+      });
+    });
+    const bind = () => {
+      v.querySelector('#ftg').onclick = () => { st.all = !st.all; flowSet('all', st.all ? '1' : '0'); draw(); };
+      v.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+        const id = b.dataset.go;
+        if (id === st.open && b.classList.contains('fx-step-h')) { st.open = ''; } else { if (id !== st.cur) st.shot = 0; st.open = id; }
+        flowSet('open', st.open || ''); draw();
+        if (st.open && narrow.matches) {
+          const el = v.querySelector(`[data-step="${st.open}"]`); const tl = document.querySelector('.topline');
+          if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (tl ? tl.offsetHeight : 60) - 10, behavior: 'smooth' });
+        }
+      });
+      v.querySelectorAll('[data-shot]').forEach((b) => b.onclick = () => { st.shot = Number(b.dataset.shot); draw(); });
+      v.querySelectorAll('[data-list]').forEach((b) => b.onclick = () => { st.list = b.dataset.list === '1'; if (!st.list) st.pic = true; flowSet('list', st.list ? '1' : '0'); flowSet('pic', st.pic ? '1' : '0'); draw(); });
+      v.querySelectorAll('[data-pic]').forEach((b) => b.onclick = () => { st.pic = b.dataset.pic === '1'; if (!st.pic) st.list = true; flowSet('pic', st.pic ? '1' : '0'); flowSet('list', st.list ? '1' : '0'); draw(); });
+      v.querySelectorAll('[data-zoom], .fx-img img').forEach((b) => b.onclick = () => { const x = findStep(st.cur); if (x) zoom(x); });
+      hover(v);
+    };
+    const onMq = () => { if (v.isConnected) draw(); else narrow.removeEventListener('change', onMq); };
+    narrow.addEventListener('change', onMq);
+    if (st.open && !findStep(st.open)) st.open = 'kode';
     draw();
   }
 
