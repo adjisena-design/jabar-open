@@ -1,0 +1,6 @@
+-- 08/12/2026 (migrasi ritmik_nilai_db_da_dan_live_tanpa_ritmik)
+-- judge_panels.sheet + 'ritmik': D = jumlah isian D (DB + DA), Total = DB + DA + A + E - Penalty (jo.calc_slots)
+-- Panel RG: DB, DA (D), A, E, PEN (label Penalty)
+-- console_td_results detail + db, da (dari jscores.slots)
+-- Live view: setting live_hidden_disc ["RG"]; jo.live_disc_ok menyembunyikan disiplin itu; public_live_feed abaikan p_cat tersembunyi
+-- Start list Ritmik dari "STARTING LIST JABAR OPEN 2026.pdf": start_order per kategori, startlist_published = true

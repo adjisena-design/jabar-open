@@ -34,7 +34,7 @@
     for (let r = 1; r <= runs; r++) {
       const g = { D: [], E: [], A: [], PEN: [] }; let have = 0;
       (panel.slots || []).forEach((sl) => { const v = num(slots[sl.key + sfx(r)]); if (v == null || Number.isNaN(v)) return; have++; g[sl.comp].push(v); });
-      const d = tmean(g.D), a = tmean(g.A); let eAuto = tmean(g.E);
+      const d = panel.sheet === 'ritmik' ? (g.D.length ? r3(g.D.reduce((x, y) => x + y, 0)) : null) : tmean(g.D), a = tmean(g.A); let eAuto = tmean(g.E);
       if (eAuto != null && panel.e_mode === 'deduction') eAuto = r3(Number(panel.e_base || 10) - eAuto);
       const pen = r3(g.PEN.reduce((x, y) => x + y, 0));
       let e = eAuto;
@@ -50,6 +50,9 @@
     return out;
   }
   const FLD = { RERATA: 'Rerata', AKHIR: 'Nilai Akhir' };
+  // Ritmik (lembar 'ritmik'): DB + DA + A + E - Penalty
+  const isRG = (panel) => !!panel && panel.sheet === 'ritmik';
+  const sv = (slots, k) => { const v = slots ? num(slots[k]) : null; return v == null || Number.isNaN(v) ? null : v; };
   const flagText = (f, runs) => `${runs > 1 ? 'Lompatan ' + f.run + ' · ' : ''}${FLD[f.field]}: otomatis ${f3(f.auto)} → manual ${f3(f.manual)}`;
 
   // ---------- isian bermasker: angka saja, titik desimal otomatis & tidak bisa dihapus ----------
@@ -86,7 +89,8 @@
       const fl = root.querySelector('[data-flags]');
       if (fl) fl.innerHTML = r.flags.length ? `<span class="pill warn">Diubah manual</span> ${r.flags.map((f) => opts.esc(flagText(f, runs))).join(' · ')}` : '';
       const c = root.querySelector('[data-calc]');
-      if (c) c.innerHTML = `<span>D <b>${f3(r.d)}</b></span><span>${art ? 'Rerata' : 'E'} <b>${f3(r.e)}</b></span>${hasA(panel) ? `<span>A <b>${f3(r.a)}</b></span>` : ''}<span>Pen <b>${r.pen ? '-' + f3(r.pen) : '0'}</b></span>${runs > 1 && r.total == null && r.partial != null ? '<span class="muted small">* lompatan belum lengkap</span>' : ''}<span class="tot">Total <b>${f3(r.total)}</b></span>`;
+      if (c && isRG(panel)) { const v = read(); c.innerHTML = `<span>DB <b>${f3(sv(v, 'DB'))}</b></span><span>DA <b>${f3(sv(v, 'DA'))}</b></span><span>A <b>${f3(r.a)}</b></span><span>E <b>${f3(r.e)}</b></span><span>Penalty <b>${r.pen ? '-' + f3(r.pen) : '0'}</b></span><span class="tot">Total score <b>${f3(r.total)}</b></span>`; }
+      else if (c) c.innerHTML = `<span>D <b>${f3(r.d)}</b></span><span>${art ? 'Rerata' : 'E'} <b>${f3(r.e)}</b></span>${hasA(panel) ? `<span>A <b>${f3(r.a)}</b></span>` : ''}<span>Pen <b>${r.pen ? '-' + f3(r.pen) : '0'}</b></span>${runs > 1 && r.total == null && r.partial != null ? '<span class="muted small">* lompatan belum lengkap</span>' : ''}<span class="tot">Total <b>${f3(r.total)}</b></span>`;
       if (opts.onChange) opts.onChange(r);
       return r;
     };
@@ -223,20 +227,22 @@
       const withA = hasA(panel);
       const rows = rowsInView();
       if (!rows.length) { sheetBox.innerHTML = `<p class="empty">Belum ada atlet lunas di kategori ini.${JC.mode === 'dummy' ? '' : ''}</p>`; return; }
-      const runs = Math.max(1, panel.runs || 1); const art = panel.sheet === 'artistik';
+      const runs = Math.max(1, panel.runs || 1); const art = panel.sheet === 'artistik'; const rg = isRG(panel);
       sheetBox.innerHTML = `<div class="tbl-wrap"><table class="tbl jsheet"><thead><tr><th class="c">#</th><th>Atlet</th>
           ${runs > 1 ? Array.from({ length: runs }, (_, k) => `<th class="r">Lompatan ${k + 1}</th>`).join('') : ''}
-          <th class="r">D</th><th class="r">${art ? 'Rerata' : 'E'}</th>${withA ? '<th class="r">A</th>' : ''}<th class="r">Pen</th><th class="r">${runs > 1 ? 'Average' : art ? 'Nilai Akhir' : 'Total'}</th><th>Status</th></tr></thead><tbody>
+          ${rg ? '<th class="r">DB</th><th class="r">DA</th><th class="r">A</th><th class="r">E</th><th class="r">Penalty</th><th class="r">Total score</th>'
+            : `<th class="r">D</th><th class="r">${art ? 'Rerata' : 'E'}</th>${withA ? '<th class="r">A</th>' : ''}<th class="r">Pen</th><th class="r">${runs > 1 ? 'Average' : art ? 'Nilai Akhir' : 'Total'}</th>`}<th>Status</th></tr></thead><tbody>
         ${rows.map((e, i) => { const sc = e.scores[S.app]; const cr = sc ? calc(panel, sc.slots || {}) : null; const fl = sc && sc.flags && sc.flags.length;
           return `<tr class="${e.status === 'aktif' ? 'click' : 'muted'}" data-e="${e.entry_id}">
             <td class="c">${e.start_order || i + 1}</td>
             <td><strong>${esc(e.name)}</strong>${e.status === 'dns' ? ' <span class="pill bad">DNS</span>' : ''}<br><span class="tiny muted">${esc(e.club || '')}</span></td>
             ${runs > 1 ? Array.from({ length: runs }, (_, k) => `<td class="r num">${cr && cr.runs[k] && cr.runs[k].akhir != null ? f3(cr.runs[k].akhir) : ''}</td>`).join('') : ''}
-            <td class="r num">${sc ? f3(sc.d) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>${withA ? `<td class="r num">${sc ? f3(sc.a) : ''}</td>` : ''}
+            ${rg ? `<td class="r num">${sc ? f3(sv(sc.slots, 'DB')) : ''}</td><td class="r num">${sc ? f3(sv(sc.slots, 'DA')) : ''}</td><td class="r num">${sc ? f3(sc.a) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>`
+              : `<td class="r num">${sc ? f3(sc.d) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>${withA ? `<td class="r num">${sc ? f3(sc.a) : ''}</td>` : ''}`}
             <td class="r num">${sc && Number(sc.pen) ? '-' + f3(sc.pen) : ''}</td><td class="r num"><strong>${sc ? f3(sc.total) : ''}</strong></td>
             <td>${pill(sc && sc.status)}${fl ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}${sc && sc.status === 'returned' && sc.note ? `<br><span class="tiny" style="color:var(--bad)">${esc(sc.note)}</span>` : ''}</td></tr>`; }).join('')}
         </tbody></table></div>
-        <p class="tiny muted" style="margin-top:8px">Panel ${esc(S.app)}: ${panel.slots.map((x) => esc(x.label)).join(', ')}${runs > 1 ? ` · ${runs} lompatan, nilai alat = rata-rata Nilai Akhir` : ''}. ${art ? 'Rerata' : 'D, E, A'} = rata-rata isian (4 isian atau lebih: tertinggi dan terendah dibuang)${panel.e_mode === 'deduction' ? `; E = ${panel.e_base} − rata-rata pengurangan` : ''}; Pen = jumlah.</p>`;
+        <p class="tiny muted" style="margin-top:8px">Panel ${esc(S.app)}: ${panel.slots.map((x) => esc(x.label)).join(', ')}${runs > 1 ? ` · ${runs} lompatan, nilai alat = rata-rata Nilai Akhir` : ''}. ${rg ? 'D = DB + DA; Total score = DB + DA + A + E − Penalty' : `${art ? 'Rerata' : 'D, E, A'} = rata-rata isian (4 isian atau lebih: tertinggi dan terendah dibuang)${panel.e_mode === 'deduction' ? `; E = ${panel.e_base} − rata-rata pengurangan` : ''}; Pen = jumlah.`}</p>`;
       sheetBox.querySelectorAll('tr[data-e]').forEach((tr) => tr.onclick = () => {
         const e = D.entries.find((x) => x.entry_id === tr.dataset.e);
         if (e.status !== 'aktif') return;
@@ -518,7 +524,7 @@
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Berlaku untuk</th><th>Isian</th><th>E</th><th></th></tr></thead><tbody>
       ${P.map((p, i) => `<tr><td><strong>${esc(discName(p.discipline))}</strong><br><span class="small muted">${p.category ? esc(p.category) : 'Semua kategori'} · ${p.apparatus ? esc(p.apparatus) : 'semua alat'}</span></td>
         <td class="small">${p.slots.map((s) => `<span class="pill">${esc(s.label)} <span class="muted">${s.comp}</span></span>`).join(' ')}</td>
-        <td class="small">${p.e_mode === 'deduction' ? `${p.e_base} − pengurangan` : 'nilai E langsung'}${p.sheet === 'artistik' ? '<br>Lembar artistik' : ''}${(p.runs || 1) > 1 ? `<br>${p.runs} lompatan` : ''}</td>
+        <td class="small">${p.e_mode === 'deduction' ? `${p.e_base} − pengurangan` : 'nilai E langsung'}${p.sheet === 'artistik' ? '<br>Lembar artistik' : p.sheet === 'ritmik' ? '<br>Lembar ritmik (D = DB + DA)' : ''}${(p.runs || 1) > 1 ? `<br>${p.runs} lompatan` : ''}</td>
         <td class="r"><button class="btn btn-ghost btn-sm" data-pe="${i}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`;
     const edit = async (p) => {
       const cats = JC.categories;
@@ -533,7 +539,7 @@
           <div class="grid-2"><div class="field"><label class="f">Alat (kosong = semua)</label><input id="pa" value="${esc(p && p.apparatus ? p.apparatus : '')}" placeholder="mis. VT" ${p ? 'disabled' : ''}></div>
           <div class="field"><label class="f">Cara isi E</label><select id="pm"><option value="score" ${!p || p.e_mode !== 'deduction' ? 'selected' : ''}>Nilai E langsung (rata-rata)</option><option value="deduction" ${p && p.e_mode === 'deduction' ? 'selected' : ''}>Pengurangan (E = dasar − rata-rata)</option></select></div></div>
           <div class="grid-3"><div class="field"><label class="f">Nilai dasar E (mode pengurangan)</label><input id="pb" value="${p ? p.e_base : 10}" style="width:100px"></div>
-          <div class="field"><label class="f">Format lembar</label><select id="psh"><option value="standar" ${!p || p.sheet !== 'artistik' ? 'selected' : ''}>Standar</option><option value="artistik" ${p && p.sheet === 'artistik' ? 'selected' : ''}>Artistik (Rerata & Nilai Akhir otomatis, bisa diubah manual)</option></select></div>
+          <div class="field"><label class="f">Format lembar</label><select id="psh"><option value="standar" ${!p || !['artistik', 'ritmik'].includes(p.sheet) ? 'selected' : ''}>Standar</option><option value="ritmik" ${p && p.sheet === 'ritmik' ? 'selected' : ''}>Ritmik (D = DB + DA, Total = D + A + E − Penalty)</option><option value="artistik" ${p && p.sheet === 'artistik' ? 'selected' : ''}>Artistik (Rerata & Nilai Akhir otomatis, bisa diubah manual)</option></select></div>
           <div class="field"><label class="f">Lompatan / percobaan</label><select id="pr">${[1, 2, 3].map((n) => `<option value="${n}" ${(p ? p.runs || 1 : 1) === n ? 'selected' : ''}>${n}${n > 1 ? ' (nilai = rata-rata)' : ''}</option>`).join('')}</select></div></div>
           <span class="f">Isian</span><div id="pslots">${rowsHtml()}</div>
           <div class="acts-l" style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-add="E">+ E</button><button type="button" class="btn btn-ghost btn-sm" data-add="D">+ D</button><button type="button" class="btn btn-ghost btn-sm" data-add="A">+ A</button><button type="button" class="btn btn-ghost btn-sm" data-add="PEN">+ Pen</button></div>
@@ -632,7 +638,8 @@
       apps.forEach((a) => {
         const det = R.detail[r.entry_id + ':' + a.code];
         doc.text(f3(r.scores[a.code]), x, y);
-        if (det) { doc.setFontSize(5.8); doc.text(`D${f3(det.d)} E${f3(det.e)}${det.a != null ? ' A' + f3(det.a) : ''}${det.pen ? ' P-' + f3(det.pen) : ''}`, x, y + 3); doc.setFontSize(8); }
+        if (det && (det.db != null || det.da != null)) { doc.setFontSize(5.4); doc.text(`DB${f3(det.db)} DA${f3(det.da)} A${f3(det.a)} E${f3(det.e)}${det.pen ? ' P-' + f3(det.pen) : ''}`, x, y + 3); doc.setFontSize(8); }
+        else if (det) { doc.setFontSize(5.8); doc.text(`D${f3(det.d)} E${f3(det.e)}${det.a != null ? ' A' + f3(det.a) : ''}${det.pen ? ' P-' + f3(det.pen) : ''}`, x, y + 3); doc.setFontSize(8); }
         x += appW || 30;
       });
       doc.setFont('helvetica', 'bold'); doc.text(f3(r.total), x, y); doc.setFont('helvetica', 'normal'); x += 18;
@@ -683,9 +690,9 @@
           ${c.td_confirmed_at ? `<span class="pill ok">Resmi · dikonfirmasi ${esc(c.td_confirmed_by_name || 'TD')} ${ctx.dt(c.td_confirmed_at)}</span>` : c.results_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum resmi</span>'}</div>
         ${R.pending ? `<p class="note warn small">${R.pending} nilai belum terverifikasi. Konfirmasi baru bisa setelah semua nilai diverifikasi.</p>` : ''}
         ${ties.length ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. Periksa aturan pemisah nilai sebelum konfirmasi.</p>` : ''}
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}<br><span class="tiny muted">D / E / Pen</span></th>`).join('')}<th class="r">Total</th><th>Medali</th></tr></thead><tbody>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}<br><span class="tiny muted">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th><th>Medali</th></tr></thead><tbody>
         ${R.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span></td><td>${r.athletes.map((a) => esc(a.name)).join('<br>')}</td><td class="small">${esc(r.club)}<br><span class="muted">${esc(r.region || '')}</span></td>
-          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; return `<td class="r num">${f3(r.scores[a.code])}${d ? `<br><span class="tiny muted">${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}</span>${d.status !== 'verified' ? ` <span class="pill warn">${ST_LBL[d.status]}</span>` : ''}${d.flags && d.flags.length ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}` : ''}</td>`; }).join('')}
+          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; return `<td class="r num">${f3(r.scores[a.code])}${d ? `<br><span class="tiny muted">${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? ` <span class="pill warn">${ST_LBL[d.status]}</span>` : ''}${d.flags && d.flags.length ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}` : ''}</td>`; }).join('')}
           <td class="r num"><strong>${f3(r.total)}</strong></td><td>${r.medal ? `<span class="medal ${r.medal}"></span>` : r.mini ? `<span class="pill">Mini ${r.award_rank}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
         <ol class="td-steps">
           <li class="${c.td_pdf_at ? 'done' : ''}"><b>PDF hasil lengkap</b> <span class="small muted">${c.td_pdf_at ? 'dibuat ' + ctx.dt(c.td_pdf_at) : 'belum dibuat'}</span><br><button class="btn btn-dark btn-sm" id="pdf">Unduh PDF hasil</button></li>
