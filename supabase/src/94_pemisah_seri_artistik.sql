@@ -1,0 +1,6 @@
+-- 08/12/2026 (migrasi artistik_pemisah_nilai_seri_fig), keputusan Bu Woro & Kang Fegie
+-- jo.category_results, khusus MAG/WAG:
+--   per alat (selain VT): skor, lalu E tertinggi, lalu D tertinggi; VT tetap seri (aturan menunggu keputusan)
+--   serba bisa: total, lalu jumlah 3,2,1 alat terbaik (WAG) / 5,4,3,2,1 (MAG), lalu total E, lalu total D; selebihnya seri
+--   berlaku juga untuk batas 2 per klub, peringkat penghargaan, dan peringkat Priangan
+-- MAG-JR: medal_rule.club_cap = 2 (disamakan dengan WAG L4-6/PJ/JR)

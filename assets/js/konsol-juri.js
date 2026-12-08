@@ -663,7 +663,7 @@
     }
     const tdName = (() => { for (const ss of ses) { const m = ro[ss.id]; if (m && m['*'] && m['*'].TD) return m['*'].TD.name; } return ''; })();
     y += 4; if (y > 185) { doc.addPage(); y = 20; }
-    doc.setFontSize(7); doc.text('Per. = peringkat serba bisa; "=" menandai nilai seri (perlu keputusan TD). Rincian per alat: D, E (rata-rata), A, P = penalti.', M, y);
+    doc.setFontSize(7); doc.text('Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E (rata-rata), A, P = penalti.', M, y);
     doc.text('Technical Delegate', W - M - 60, y + 6); doc.line(W - M - 60, y + 22, W - M, y + 22);
     doc.text(tdName || c.td_confirmed_by_name || '', W - M - 60, y + 26);
     return doc;
@@ -689,7 +689,8 @@
       box.innerHTML = `<section class="card"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(c.name_id)}</h2>
           ${c.td_confirmed_at ? `<span class="pill ok">Resmi · dikonfirmasi ${esc(c.td_confirmed_by_name || 'TD')} ${ctx.dt(c.td_confirmed_at)}</span>` : c.results_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum resmi</span>'}</div>
         ${R.pending ? `<p class="note warn small">${R.pending} nilai belum terverifikasi. Konfirmasi baru bisa setelah semua nilai diverifikasi.</p>` : ''}
-        ${ties.length ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. Periksa aturan pemisah nilai sebelum konfirmasi.</p>` : ''}
+        ${ties.length ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. Semua kriteria pemisah sudah sama, jadi peringkat dibagi; TD memutuskan bila perlu.</p>` : ''}
+        ${['MAG', 'WAG'].includes(c.discipline) ? `<p class="tiny muted">Pemisah nilai seri otomatis (FIG): serba bisa = jumlah ${c.discipline === 'MAG' ? '5, 4, 3, 2, 1' : '3, 2, 1'} nilai alat terbaik, lalu total E, lalu total D. Per alat = E lebih tinggi, lalu D. Lompat (VT): nilai seri belum dipisah otomatis.</p>` : ''}
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}<br><span class="tiny muted">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th><th>Medali</th></tr></thead><tbody>
         ${R.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span></td><td>${r.athletes.map((a) => esc(a.name)).join('<br>')}</td><td class="small">${esc(r.club)}<br><span class="muted">${esc(r.region || '')}</span></td>
           ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; return `<td class="r num">${f3(r.scores[a.code])}${d ? `<br><span class="tiny muted">${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? ` <span class="pill warn">${ST_LBL[d.status]}</span>` : ''}${d.flags && d.flags.length ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}` : ''}</td>`; }).join('')}
