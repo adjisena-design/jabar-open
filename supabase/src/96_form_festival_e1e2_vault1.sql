@@ -1,0 +1,5 @@
+-- 9 Des 2026 (jawaban Bu Woro di grup Diskusi Jabar Open 26), diterapkan lewat migrasi artistik_form_festival_e1e2_vault1_aa:
+-- * Festival (WAG L1-3, MAG L1-2): lembar 'festival', isian E (pengurangan) dan Penalti; D = 10 otomatis;
+--   Nilai Akhir = 10 - E - Penalti (jscores.e disimpan negatif = -pengurangan, sehingga d + e - pen tetap berlaku).
+-- * WAG L4-6, Pre Junior, Junior, MAG L3, L4, Junior: D, E1, E2, Pen (E3 dihapus); Rerata E dan Nilai Akhir otomatis.
+-- * Kategori FIG: Lompat per alat = rata-rata 2 lompatan, seri dipisah E lalu D; serba bisa memakai Lompatan 1 ('vt1').
