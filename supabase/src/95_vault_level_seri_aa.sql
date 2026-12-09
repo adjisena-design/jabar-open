@@ -1,0 +1,4 @@
+-- 09/12/2026 (migrasi artistik_vault_level_1_lompatan_dan_seri_level_pakai_aa), hasil diskusi Bu Woro & Kang Fegie
+-- Lompat: panel VT disiplin runs=1 (kategori Level); panel VT khusus WAG-PJ, WAG-JR, MAG-JR runs=2 (rata-rata)
+-- jo.category_results: kategori Level (selain WAG-PJ/WAG-JR/MAG-JR) nilai seri per alat dipisah dengan total serba bisa;
+--   kategori FIG tetap E lalu D (selain VT)
