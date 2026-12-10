@@ -1,0 +1,5 @@
+-- 10 Des 2026 (Bu Woro): Penghargaan MAG Level 1-4 dan WAG Level 1-3, starting value 10 per alat.
+-- Migrasi artistik_medali_achievement_level: medal_rule.achievement = true untuk kategori tsb;
+-- category_results menambah 'ach_score' = round(total / jumlah alat, 3) dan 'ach_medal':
+--   >= 9,000 (90%) emas, >= 8,500 (85%) perak, selebihnya perunggu (hanya bila total > 0).
+-- Medali serba bisa (peringkat) tetap seperti sebelumnya; perolehan medali belum menghitung Achievement.
