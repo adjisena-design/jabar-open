@@ -14,9 +14,10 @@
     h_pri_note: ['Atlet Jawa Barat yang mengikuti kategori Priangan diperingkat ulang dari hasil yang sama.', 'West Java athletes in the Priangan category are re-ranked from the same results.'],
     h_exhibition: ['Eksibisi: medali tidak dihitung dalam perolehan.', 'Exhibition: medals do not count toward the table.'],
     h_rank: ['Per.', 'Rank'], h_avg: ['Rata-rata', 'Average'], h_ach: ['Achievement', 'Achievement'],
-    h_ach_note: ['Medali Achievement: rata-rata nilai (total serba bisa ÷ jumlah alat) ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu. Medali serba bisa untuk peringkat 1–6.', 'Achievement medals: average score (all-around total ÷ number of apparatus) ≥ 9.000 Gold, 8.500–8.999 Silver, below 8.500 Bronze. All-around awards for places 1–6.'], h_pri_rank: ['Priangan', 'Priangan'],
+    h_ach_note: ['Medali Achievement: Score = total serba bisa ÷ jumlah alat (Putri 4, Putra 6), dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, 6,500–8,499 Perunggu. Serba bisa peringkat 1–6: Emas, Perak, Perunggu, lalu medali mini Emas, Perak, Perunggu.', 'Achievement medals: Score = all-around total ÷ number of apparatus (women 4, men 6), truncated to 3 decimals; ≥ 9.000 Gold, 8.500–8.999 Silver, 6.500–8.499 Bronze. All-around places 1–6: Gold, Silver, Bronze, then mini Gold, Silver, Bronze.'], h_pri_rank: ['Priangan', 'Priangan'],
     h_published: ['Dipublikasikan {d}', 'Published {d}'],
-    h_mini: ['mini {r}', 'mini {r}'], h_capped: ['batas klub', 'club cap'],
+    h_mini: ['mini {r}', 'mini {r}'], h_mini4: ['mini emas', 'mini gold'], h_mini5: ['mini perak', 'mini silver'], h_mini6: ['mini perunggu', 'mini bronze'],
+    h_aa_title: ['Serba Bisa (All Around)', 'All-Around'], h_ach_title: ['Achievement (urut tampil)', 'Achievement (start order)'], h_no: ['No.', 'No.'], h_aa: ['AA', 'AA'], h_score: ['Score', 'Score'], h_medal: ['Medali', 'Medal'], h_capped: ['batas klub', 'club cap'],
     h_capped_t: ['Maks. 2 pesenam per klub untuk setiap penghargaan; penghargaan turun ke pesenam berikutnya.', 'Max. 2 gymnasts per club per award; the award passes to the next gymnast.'],
     h_rules_app: ['Medali per alat untuk peringkat 1–3 ditandai di kolom alat.', 'Apparatus medals (places 1–3) are marked in the apparatus columns.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
@@ -60,6 +61,17 @@
       </tbody></table></div></section>`;
   }
   function appName(x) { const d = (((window.JO_DISC || {})[tab] || {}).apparatus || []).find((y) => y.code === x); return d ? (JO.lang === 'en' ? d.en : d.id) : x; }
+  function achTable(c, apps) {
+    const L = c.results.filter((r) => !r.team_only).slice().sort((a, b) => (a.start_order || 9999) - (b.start_order || 9999));
+    const f = (v) => (v != null ? Number(v).toFixed(3) : '–');
+    return `<h3 style="margin:18px 0 6px">${esc(t('h_ach_title'))}</h3>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">${esc(t('h_no'))}</th><th>${esc(t('h_name'))}</th><th>${esc(t('h_club'))}</th>
+        ${apps.map((a) => `<th class="r" title="${esc(appName(a))}">${esc(a)}</th>`).join('')}<th class="r">${esc(t('h_aa'))}</th><th class="r">${esc(t('h_score'))}</th><th class="c">${esc(t('h_medal'))}</th></tr></thead><tbody>
+        ${L.map((r) => `<tr><td class="c">${r.start_order || ''}</td><td>${r.athletes.map((a) => esc(a.name)).join('<br>')}</td><td class="small">${esc(r.club)}</td>
+          ${apps.map((a) => `<td class="r num">${f(r.scores && r.scores[a])}</td>`).join('')}<td class="r num">${f(r.total)}</td><td class="r num"><strong>${f(r.ach_score)}</strong></td>
+          <td class="c">${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> <span class="small">${esc(t('medal_' + r.ach_medal))}</span>` : '–'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
   function renderDisc(box, code) {
     const cats = R.filter((c) => c.discipline === code);
     const teams = TR.filter((x) => x.discipline === code);
@@ -72,17 +84,17 @@
 
       return `<section class="card" style="margin-bottom:16px"><h2>${esc(JO.lang === 'en' ? c.name_en : c.name_id)}</h2>
         <p class="tiny muted">${esc(t('h_published', { d: JO.fmtDateTime(c.published_at) }))}${c.exhibition ? '. ' + esc(t('h_exhibition')) : ''}${c.results.some((r) => r.app_medals && Object.keys(r.app_medals).length) ? '. ' + esc(t('h_rules_app')) : ''}${ach ? '. ' + esc(t('h_ach_note')) : ''}</p>
+        ${ach ? `<h3 style="margin:14px 0 6px">${esc(t('h_aa_title'))}</h3>` : ''}
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">${esc(t('h_rank'))}</th><th>${esc(t('h_name'))}</th><th>${esc(t('h_club'))}</th>
           ${apps.length > 1 ? apps.map((a) => `<th class="r" title="${esc(appName(a))}">${esc(a)}</th>`).join('') : ''}
-          <th class="r">${esc(t('h_total'))}</th>${ach ? `<th class="r">${esc(t('h_avg'))}</th><th class="c">${esc(t('h_ach'))}</th>` : ''}${anyPri ? `<th class="c">${esc(t('h_pri_rank'))}</th>` : ''}</tr></thead><tbody>
-          ${c.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span>${r.medal ? ` <span class="medal ${r.medal}" title="${esc(t('medal_' + r.medal))}"></span>` : ''}${r.mini ? `<br><span class="tiny muted">${esc(t('h_mini', { r: r.award_rank }))}</span>` : ''}${r.capped ? `<br><span class="tiny muted" title="${esc(t('h_capped_t'))}">${esc(t('h_capped'))}</span>` : ''}</td>
+          <th class="r">${esc(t('h_total'))}</th>${anyPri ? `<th class="c">${esc(t('h_pri_rank'))}</th>` : ''}</tr></thead><tbody>
+          ${c.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span>${r.medal ? ` <span class="medal ${r.medal}" title="${esc(t('medal_' + r.medal))}"></span>` : ''}${r.mini ? `<br><span class="tiny muted">${esc([4, 5, 6].includes(r.award_rank) ? t('h_mini' + r.award_rank) : t('h_mini', { r: r.award_rank }))}</span>` : ''}${r.capped ? `<br><span class="tiny muted" title="${esc(t('h_capped_t'))}">${esc(t('h_capped'))}</span>` : ''}</td>
             <td>${r.athletes.map((a) => `${esc(a.name)} <span class="tiny muted">${esc(a.athlete_no || '')}</span>`).join('<br>')}</td>
             <td>${esc(r.club)}<br><span class="tiny muted">${esc(r.region || '')}</span></td>
             ${apps.length > 1 ? apps.map((a) => `<td class="r num">${r.scores && r.scores[a] != null ? Number(r.scores[a]).toFixed(3) : '–'}${a === 'VT' && r.vt1 != null ? `<br><span class="tiny muted">${JO.lang === 'en' ? 'AA: V1' : 'SB: L1'} ${Number(r.vt1).toFixed(3)}</span>` : ''}${r.app_medals && r.app_medals[a] ? ` <span class="medal ${r.app_medals[a]}" title="${esc(t('medal_' + r.app_medals[a]))} ${esc(appName(a))}"></span>` : ''}</td>`).join('') : ''}
             <td class="r num"><strong>${r.total != null ? Number(r.total).toFixed(3) : '–'}</strong></td>
-            ${ach ? `<td class="r num">${r.ach_score != null ? Number(r.ach_score).toFixed(3) : '–'}</td><td class="c">${r.ach_medal ? `<span class="medal ${r.ach_medal}" title="${esc(t('medal_' + r.ach_medal))}"></span> <span class="small">${esc(t('medal_' + r.ach_medal))}</span>` : '–'}</td>` : ''}
             ${anyPri ? `<td class="c">${r.priangan_rank ? `<span class="num">${r.priangan_rank}</span>${r.priangan_medal ? ` <span class="medal ${r.priangan_medal}"></span>` : ''}` : ''}</td>` : ''}</tr>`).join('')}
-        </tbody></table></div></section>`;
+        </tbody></table></div>${ach ? achTable(c, apps) : ''}</section>`;
     }).join('') + teams.map(teamSection).join('');
   }
   function render() {

@@ -1,0 +1,6 @@
+-- 10 Des 2026 (Bu Woro, jawaban 1-8), migrasi artistik_achievement_trunc_bronze_live:
+-- * Achievement MAG L1-4 & WAG L1-3: Score = total AA / jumlah alat penuh (4/6), dipotong 3 desimal (trunc, tanpa pembulatan);
+--   >= 9,000 emas, 8,500-8,999 perak, 6,500-8,499 perunggu, < 6,500 tanpa medali.
+-- * calc_slots: rata-rata beberapa lompatan dipotong 3 desimal.
+-- * live_board: category.code/achievement/n_apps dan rows.start_order untuk papan Achievement (urut tampil, tanpa peringkat).
+-- * Serba bisa 1-6: 1-3 medali, 4-6 medali mini emas/perak/perunggu (tampilan). Juara umum: belum ada formula, Achievement tidak dihitung.

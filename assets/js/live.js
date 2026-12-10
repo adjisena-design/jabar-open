@@ -92,6 +92,10 @@
 
   // ---------------- papan ----------------
   function ranked(rows, sl) {
+    if (sl.kind === 'ach') {
+      return rows.map((r) => ({ id: r.id, name: r.name, club: r.club, photo: r.photo, apps: r.apps || {}, n: r.n, total: r.total != null ? Number(r.total) : null, rank: r.start_order || '', so: r.start_order || 9999 }))
+        .sort((a, b) => a.so - b.so || String(a.name).localeCompare(String(b.name)));
+    }
     const pick = (r) => {
       if (sl.kind === 'aa') {
         const L = Object.values(r.apps || {});
@@ -113,6 +117,7 @@
     const use = withRows.length ? withRows : boards.slice(0, 1);
     use.forEach((b, bi) => {
       const bIdx = boards.indexOf(b); const apps = b.apparatus || [];
+      if (b.category && b.category.achievement) { out.push({ b: bIdx, kind: 'ach' }); return; }
       if (apps.length <= 1) { out.push(apps[0] ? { b: bIdx, kind: 'app', code: apps[0].code, name: apps[0].name, single: true } : { b: bIdx, kind: 'aa' }); return; }
       out.push({ b: bIdx, kind: 'aa' });
       if (D.view !== 'aa') apps.filter((a) => (b.rows || []).some((r) => r.apps && r.apps[a.code])).forEach((a) => out.push({ b: bIdx, kind: 'app', code: a.code, name: a.name }));
@@ -174,11 +179,53 @@
     if (tk.dataset.t !== txt) { tk.dataset.t = txt; tk.textContent = txt + '     ·     ' + txt; tk.parentNode.style.setProperty('--tk', Math.max(20, Math.round(txt.length / 4)) + 's'); }
   }
 
+  // Festival / Achievement (MAG L1-4, WAG L1-3): urut nomor tampil, tanpa peringkat; Score = AA / jumlah alat (dipotong 3 desimal)
+  const ACH_MED = (s) => (s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s >= 6.5 ? ['perunggu', 'Bronze'] : null);
+  const trunc3 = (x) => Math.trunc(Math.round(x * 1e7) / 1e4) / 1000;
+  function renderAch(b, L, from, to, P, animate) {
+    const D = ST.feed.display || {}; const g = geom(D.layout); const c = b.category || {};
+    const apps = b.apparatus || []; const nA = c.n_apps || apps.length || 1;
+    const per = D.layout === 3 ? 3 : (ST.pi === 0 ? (D.first_n || 6) : (D.next_n || 10));
+    const rowH = Math.min(150, Math.floor((g.h - 40) / per)); const gap = Math.max(6, Math.round(rowH * 0.1));
+    const fs = Math.round(rowH * 0.34); const narrow = g.w < 1300;
+    const sw = narrow ? 82 : Math.max(96, Math.min(130, Math.floor((g.w - 640) / (apps.length + 3))));
+    const tpl = `${Math.round(rowH * 0.8)}px 1fr ${apps.map(() => sw + 'px').join(' ')} ${sw + 20}px ${sw + 20}px ${narrow ? 120 : 170}px`;
+    document.getElementById('t1').textContent = `Jabar Open 2026 · ${DN[c.discipline] || ''}${(ST.feed.sessions_now || []).length ? ' · ' + ST.feed.sessions_now.filter((s) => s.discipline === c.discipline).map((s) => s.name).join(' & ') : ''}`;
+    document.getElementById('ttl').innerHTML = `${esc(c.name || '')} · <em>Achievement</em>`;
+    document.getElementById('pg').textContent = L.length ? `(${to}/${c.competitors || L.length})` : '';
+    const cols = document.getElementById('cols');
+    cols.style.gridTemplateColumns = tpl; cols.style.fontSize = (narrow ? 15 : 18) + 'px';
+    cols.innerHTML = `<div>No</div><div>Atlet</div>${apps.map((a) => `<div style="text-align:right">${esc(a.name || a.code)}</div>`).join('')}<div style="text-align:right">AA</div><div style="text-align:right">Score</div><div style="text-align:center">Medali</div>`;
+    const rowsEl = document.getElementById('rows');
+    const sz = Math.round(fs * 0.85);
+    rowsEl.innerHTML = L.slice(from, to).map((x, i) => {
+      const done = x.n >= nA && x.total != null; const sc = x.total != null ? trunc3(x.total / nA) : null; const m = done ? ACH_MED(sc) : null;
+      return `<div class="row${ST.flash === x.id ? ' flash' : ''}" data-id="${x.id}" style="height:${rowH - gap}px;transform:translateY(${i * rowH}px);grid-template-columns:${tpl}">
+        <div class="rk" style="font-size:${Math.round(fs * 0.95)}px">${esc(x.rank)}</div>
+        <div class="nm"><div class="n" style="font-size:${fs}px">${esc(x.name)}</div><div class="c" style="font-size:${Math.round(fs * 0.55)}px">${esc(x.club || '')} · ${esc(c.name || '')}</div></div>
+        ${apps.map((a) => `<div class="sc" style="font-size:${sz}px">${x.apps[a.code] ? f3(x.apps[a.code].total) : '–'}</div>`).join('')}
+        <div class="sc" style="font-size:${sz}px">${f3(x.total)}</div>
+        <div class="sc tot" style="font-size:${fs}px">${done ? f3(sc) : '–'}</div>
+        <div class="sc" style="font-size:${sz}px;text-align:center">${m ? `<span class="achm ${m[0]}">${m[1]}</span>` : '–'}</div></div>`;
+    }).join('') || '<div class="empty-b">Menunggu nilai pertama</div>';
+    if (animate) rowsEl.querySelectorAll('.row').forEach((r) => { r.style.opacity = 0; requestAnimationFrame(() => { r.style.opacity = 1; }); });
+    const nB = new Set(ST.slides.map((s) => s.b)).size;
+    document.getElementById('foot').textContent = `${(b.rows || []).length} dari ${c.competitors || '–'} atlet sudah dinilai · Score = AA ÷ ${nA} alat · Gold ≥ 9,000 · Silver ≥ 8,500 · Bronze ≥ 6,500${P.length > 1 ? ` · slide ${ST.pi + 1}/${P.length}` : ''}${nB > 1 ? ` · ${nB} kategori bergantian` : ''}`;
+    const pr = document.getElementById('prog'); pr.style.transition = 'none'; pr.style.width = '0';
+    if (P.length > 1 || ST.slides.length > 1) requestAnimationFrame(() => { pr.style.transition = `width ${D.page_secs || 8}s linear`; pr.style.width = '100%'; });
+    return P.length;
+  }
   function renderBoard(animate) {
     const F = ST.feed; const D = F.display || {}; const st = document.getElementById('stage');
     if (ST.si >= ST.slides.length) ST.si = 0;
     const sl = ST.slides[ST.si]; const b = F.boards[sl.b];
     renderStatic(b);
+    if (sl.kind === 'ach') {
+      st.classList.remove('app');
+      const LA = ranked(b.rows || [], sl); const PA = pagesOf(LA.length); if (ST.pi >= PA.length) ST.pi = 0;
+      const [fa, ta] = PA[ST.pi] || [0, 0];
+      return renderAch(b, LA, fa, ta, PA, animate);
+    }
     st.classList.toggle('app', sl.kind === 'app' && !sl.single);
     const L = ranked(b.rows || [], sl);
     const P = pagesOf(L.length);
