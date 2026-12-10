@@ -4,3 +4,4 @@
 -- * calc_slots: rata-rata beberapa lompatan dipotong 3 desimal.
 -- * live_board: category.code/achievement/n_apps dan rows.start_order untuk papan Achievement (urut tampil, tanpa peringkat).
 -- * Serba bisa 1-6: 1-3 medali, 4-6 medali mini emas/perak/perunggu (tampilan). Juara umum: belum ada formula, Achievement tidak dihitung.
+-- 10 Des 08.36: Perunggu untuk semua Score di bawah 8,500 (total > 0), termasuk yang tidak tampil di semua alat (migrasi artistik_achievement_bronze_semua).

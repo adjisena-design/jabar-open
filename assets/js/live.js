@@ -180,7 +180,7 @@
   }
 
   // Festival / Achievement (MAG L1-4, WAG L1-3): urut nomor tampil, tanpa peringkat; Score = AA / jumlah alat (dipotong 3 desimal)
-  const ACH_MED = (s) => (s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s >= 6.5 ? ['perunggu', 'Bronze'] : null);
+  const ACH_MED = (s) => (s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s > 0 ? ['perunggu', 'Bronze'] : null);
   const trunc3 = (x) => Math.trunc(Math.round(x * 1e7) / 1e4) / 1000;
   function renderAch(b, L, from, to, P, animate) {
     const D = ST.feed.display || {}; const g = geom(D.layout); const c = b.category || {};
@@ -210,7 +210,7 @@
     }).join('') || '<div class="empty-b">Menunggu nilai pertama</div>';
     if (animate) rowsEl.querySelectorAll('.row').forEach((r) => { r.style.opacity = 0; requestAnimationFrame(() => { r.style.opacity = 1; }); });
     const nB = new Set(ST.slides.map((s) => s.b)).size;
-    document.getElementById('foot').textContent = `${(b.rows || []).length} dari ${c.competitors || '–'} atlet sudah dinilai · Score = AA ÷ ${nA} alat · Gold ≥ 9,000 · Silver ≥ 8,500 · Bronze ≥ 6,500${P.length > 1 ? ` · slide ${ST.pi + 1}/${P.length}` : ''}${nB > 1 ? ` · ${nB} kategori bergantian` : ''}`;
+    document.getElementById('foot').textContent = `${(b.rows || []).length} dari ${c.competitors || '–'} atlet sudah dinilai · Score = AA ÷ ${nA} alat · Gold ≥ 9,000 · Silver ≥ 8,500 · Bronze < 8,500${P.length > 1 ? ` · slide ${ST.pi + 1}/${P.length}` : ''}${nB > 1 ? ` · ${nB} kategori bergantian` : ''}`;
     const pr = document.getElementById('prog'); pr.style.transition = 'none'; pr.style.width = '0';
     if (P.length > 1 || ST.slides.length > 1) requestAnimationFrame(() => { pr.style.transition = `width ${D.page_secs || 8}s linear`; pr.style.width = '100%'; });
     return P.length;
