@@ -250,7 +250,18 @@
       '<div class="prog" id="prog"></div><div class="unoff-l">' + UNOFF + '</div><div class="foot" id="foot"></div>' +
       '<div class="ticker"><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>' +
       '<div class="lt" id="lt"></div><div class="rv" id="rv"></div></div></div>';
-    var fit = function () { var w = document.getElementById('wrap'); var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = 'scale(' + s + ')'; };
+    // Papan 1920x1080 diskalakan. Sisa layar (bila rasio bukan 16:9) diisi latar papan yang diperpanjang, bukan bilah kosong.
+    // Bila tidak ada ruang di atas papan untuk tombol mengambang, angka/pil kanan atas digeser ke kiri (kelas tight).
+    var fit = function () {
+      var w = document.getElementById('wrap'), st = document.getElementById('stage');
+      var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080);
+      st.style.transform = 'scale(' + s + ')';
+      var gy = (w.clientHeight - 1080 * s) / 2 / s, gx = (w.clientWidth - 1920 * s) / 2 / s;
+      st.style.clipPath = 'inset(' + (-Math.ceil(gy) - 2) + 'px ' + (-Math.ceil(gx) - 2) + 'px)';
+      st.style.setProperty('--gy', Math.ceil(gy) + 'px'); st.style.setProperty('--gx', Math.ceil(gx) + 'px');
+      var tight = (w.clientHeight - 1080 * s) / 2 < 70;
+      st.classList.toggle('tight', tight); st.style.setProperty('--ctl', Math.ceil(130 / s) + 'px');
+    };
     window.addEventListener('resize', fit); fit();
     document.getElementById('fs').onclick = toggleFs;
     document.addEventListener('fullscreenchange', function () { var b = document.getElementById('fs'); b.innerHTML = document.fullscreenElement ? FS_OFF : FS_ICON; b.title = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh'; });
@@ -303,7 +314,7 @@
       (FOTO_OK ? '<section><h4>Foto atlet</h4><div class="mn-row"><button type="button" data-f="1">Mode foto</button></div></section>' : '') +
       (DEMO ? '<section><h4>Demo</h4>' +
         '<div class="mn-row">' + sw('auto', Demo.auto, 'Nilai otomatis', 'Tiap 14 detik') + sw('reveal', Demo.reveal, 'Animasi', 'Nilai baru') +
-        '<button type="button" data-d="normal">+ Nilai baru</button><button type="button" data-d="leader" title="Layar penuh Pemimpin Baru!">+ Juara baru</button></div>' +
+        '<button type="button" data-d="normal">+ Nilai baru</button><button type="button" data-d="leader" title="Layar penuh Naik ke Puncak!">+ Naik ke puncak</button></div>' +
         '</section>' : '');
     el.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { pickStream(b.getAttribute('data-k')); drawMenu(); }; });
     var fb = el.querySelector('[data-f]'); if (fb) fb.onclick = function () { fotoMode(true); };
@@ -312,7 +323,7 @@
     el.querySelectorAll('[data-s]').forEach(function (x) {
       x.onclick = function () { if (x.dataset.s === 'auto') Demo.setAuto(!Demo.auto); else Demo.setReveal(!Demo.reveal); drawMenu(); };
     });
-    el.querySelectorAll('[data-d]').forEach(function (x) { x.onclick = function () { Demo.push(x.dataset.d); toast(x.dataset.d === 'leader' ? 'Juara baru masuk' : 'Nilai baru masuk'); }; });
+    el.querySelectorAll('[data-d]').forEach(function (x) { x.onclick = function () { Demo.push(x.dataset.d); toast(x.dataset.d === 'leader' ? 'Naik ke puncak' : 'Nilai baru masuk'); }; });
   }
   // navigasi di TV: tahan slide (mis. saat pengumuman/upacara) atau maju/mundur satu slide
   function navSlide(d) {
@@ -335,8 +346,10 @@
     if (e.key === '0' || e.key === '1' || e.key === '2' || e.key === '3') setLay(Number(e.key));
   });
   function toast(t) {
-    var s = document.getElementById('stage') || document.body; var el = document.createElement('div'); el.className = 'lv-toast'; el.textContent = t;
-    s.appendChild(el); setTimeout(function () { el.remove(); }, 2600);
+    // di bawah tombol menu (pojok kanan atas, di luar papan) agar tidak menutupi nilai
+    var old = document.querySelector('.lv-toast'); if (old) old.remove();
+    var el = document.createElement('div'); el.className = 'lv-toast'; el.textContent = t;
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2600);
   }
 
   function setTicker(t) {
@@ -591,6 +604,9 @@
     old.appendChild(inner);
     var wave = document.createElement('div'); wave.className = 'pt-wave' + (right ? ' rt' : ''); wave.innerHTML = waveSvg();
     st.appendChild(old); st.appendChild(wave);
+    // sisa layar di atas/bawah papan (lihat fit): gelombang ikut memanjang agar menutup seluruh layar
+    var gy = parseFloat(st.style.getPropertyValue('--gy')) || 0, sy = ' scaleY(' + ((PT.H + 2 * gy) / PT.H).toFixed(4) + ')';
+    wave.style.top = (-gy) + 'px';
     inner.style.transformOrigin = (right ? '100%' : '0%') + ' 50%';
     try { change(); } catch (e) { /* halaman baru tetap diganti */ }
     var startX = -10, endX = W + PT.wake + 20, t0 = performance.now(), dur = PT.run;
@@ -598,8 +614,8 @@
       var k = Math.min(1, (now - t0) / dur), X = startX + (endX - startX) * easeIO(k);
       var cut = Math.max(0, X - PT.edge);                      // berapa banyak halaman lama sudah tergulung
       var lean = 1 - 0.035 * Math.min(1, k * 2.2);             // halaman lama sedikit "condong" menjauh
-      if (right) { old.style.transform = 'translateX(' + (-cut) + 'px)'; inner.style.transform = 'translateX(' + cut + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (W - X + PT.wake) + 'px) scaleX(-1)'; }
-      else { old.style.transform = 'translateX(' + cut + 'px)'; inner.style.transform = 'translateX(' + (-cut) + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (X - PT.wake) + 'px)'; }
+      if (right) { old.style.transform = 'translateX(' + (-cut) + 'px)'; inner.style.transform = 'translateX(' + cut + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (W - X + PT.wake) + 'px) scaleX(-1)' + sy; }
+      else { old.style.transform = 'translateX(' + cut + 'px)'; inner.style.transform = 'translateX(' + (-cut) + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (X - PT.wake) + 'px)' + sy; }
       if (k < 1) requestAnimationFrame(frame);
       else { old.remove(); wave.remove(); turning = false; if (done) done(); }
     };
@@ -641,8 +657,8 @@
     }
     return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + img('deco/star-gold.webp') + '" alt=""><img class="deco rkw" src="' + img('deco/string-red.webp') + '" alt=""></div>' +
       '<div class="rv-block"></div><img class="deco rs2" src="' + img('deco/star-gold.webp') + '" alt="">' +
-      '<div class="rv-intro"><b>Pemimpin Baru!</b><span>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</span><em>' + (ev.big === 'aa' ? 'Serba Bisa' : esc(appName(b, ev.code))) + '</em></div>' +
-      '<div class="rv-tag"><span class="dot"></span>PEMIMPIN BARU' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
+      '<div class="rv-intro"><b>Naik ke Puncak!</b><span>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</span><em>' + (ev.big === 'aa' ? 'Serba Bisa' : esc(appName(b, ev.code))) + '</em></div>' +
+      '<div class="rv-tag"><span class="dot"></span>NAIK KE PUNCAK' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
       '<div class="rv-photo">' + phHtml(r, 'ph', '') + '</div>' +
       '<div class="rv-body"><div class="rv-cat">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</div>' +
       '<div class="rv-name">' + esc(r.name) + '</div><div class="rv-club">' + esc(r.club || '') + '</div>' +
@@ -666,7 +682,7 @@
     return tStart + tDur;
   }
   // Aturan (disetujui PM 11 Des 2026): setiap nilai mendapat perlakuan yang SAMA, banner bawah "Nilai Baru!".
-  // Layar penuh hanya untuk momen: PEMIMPIN BARU di satu alat (minimal 4 atlet sudah dinilai di alat itu) atau di
+  // Layar penuh hanya untuk momen: NAIK KE PUNCAK (peringkat 1 baru) di satu alat (minimal 4 atlet sudah dinilai di alat itu) atau di
   // serba bisa (minimal 4 atlet punya total). Kategori Festival (tanpa peringkat) selalu banner.
   function bigMoment(ev) {
     var b = ST.view.boards[ev.bi]; var c = b.category || {}; if (c.achievement) return false;
@@ -988,7 +1004,7 @@
       for (var i = 0; i < 26; i++) { var x = queue.shift(); score(x[0], x[1]); }
     };
     init();
-    // 'normal' = nilai berikutnya; 'leader' = nilai yang menjadi pemimpin baru di satu alat (layar penuh)
+    // 'normal' = nilai berikutnya; 'leader' = nilai yang naik ke puncak (peringkat 1) di satu alat (layar penuh)
     var push = function (kind) {
       if (!queue.length) init();
       var i = 0;

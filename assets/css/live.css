@@ -24,12 +24,21 @@ svg{display:block}
 /* tema: putih (bawaan) dan navy (slide alat) lewat variabel */
 .stage{--fg:var(--ink);--fg2:var(--muted);--card:#fff;--cardbd:var(--line);--shadow:0 14px 34px -22px rgba(19,40,74,.42);--tot:var(--navy2);
   --rkbg:var(--mist2);--phbg:linear-gradient(145deg,var(--blue-lt),#d5e0ef);--phfg:var(--blue);--dots:rgba(44,76,123,.2);--top1:linear-gradient(90deg,var(--gold-lt),#fff 70%);--top1bd:#e8cf86;
-  position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;overflow:hidden;color:var(--fg);
+  position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;overflow:visible;color:var(--fg);
   background:linear-gradient(165deg,#ffffff 0%,#f6f8fc 55%,#eaeff6 100%)}
 .stage.app{--fg:#fff;--fg2:rgba(255,255,255,.72);--card:rgba(255,255,255,.075);--cardbd:rgba(255,255,255,.14);--shadow:0 0 0 0 transparent;--tot:var(--gold);
   --rkbg:rgba(255,255,255,.12);--phbg:linear-gradient(145deg,#2c4c7b,#13284a);--phfg:var(--gold);--dots:rgba(255,255,255,.17);--top1:linear-gradient(90deg,rgba(228,200,125,.34),rgba(228,200,125,.06) 60%,rgba(255,255,255,.05));--top1bd:rgba(228,200,125,.6);
   background:linear-gradient(160deg,#1f3a62 0%,#13284a 50%,#0b1a36 100%)}
-.stage .bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* latar diperpanjang ke sisa layar (atas/bawah/samping); stage dipotong lewat clip-path dari fit() */
+.stage::before{content:'';position:absolute;top:calc(-1 * var(--gy,0px));bottom:calc(-1 * var(--gy,0px));left:calc(-1 * var(--gx,0px));right:calc(-1 * var(--gx,0px));background:inherit;z-index:-1}
+.stage .bg{position:absolute;top:calc(-1 * var(--gy,0px));bottom:0;left:calc(-1 * var(--gx,0px));right:calc(-1 * var(--gx,0px));pointer-events:none;overflow:visible}
+.stage .bg .dots{top:0;-webkit-mask-image:radial-gradient(730px 650px at 92% calc(var(--gy,0px) + 86px),#000 0%,transparent 78%);mask-image:radial-gradient(730px 650px at 92% calc(var(--gy,0px) + 86px),#000 0%,transparent 78%)}
+.stage .bg .st1{top:calc(var(--gy,0px) - 70px);right:calc(var(--gx,0px) - 60px)}
+.stage .bg .g1{top:calc(var(--gy,0px) - 560px)}
+.ticker::after{content:'';position:absolute;left:calc(-1 * var(--gx,0px));right:calc(-1 * var(--gx,0px));top:100%;height:var(--gy,0px);background:var(--gold)}
+.ticker::before{content:'';position:absolute;top:0;bottom:calc(-1 * var(--gy,0px));left:calc(-1 * var(--gx,0px));width:var(--gx,0px);background:var(--navy)}
+.stage.app .ticker::before{background:var(--ro)}
+.stage.tight .hd .right{margin-right:var(--ctl,0px);transition:margin .3s}
 .glow{position:absolute;border-radius:50%}
 .glow.g1{width:1100px;height:1100px;right:-300px;top:-560px;background:radial-gradient(circle,rgba(74,106,151,.22) 0%,rgba(74,106,151,0) 62%)}
 .glow.g2{width:900px;height:900px;left:-420px;bottom:-560px;background:radial-gradient(circle,rgba(228,200,125,.35) 0%,rgba(228,200,125,0) 62%)}
@@ -148,8 +157,9 @@ svg{display:block}
 .sc .odo,.mc-tot .odo,.m-toast .odo{height:1.2em;line-height:1.2em;vertical-align:bottom}
 
 /* Page turn: salinan halaman lama di depan, gelombang warna melintas, halaman baru menunggu di belakang */
-.pt-old{position:absolute;inset:0;overflow:hidden;z-index:40;pointer-events:none;will-change:transform}
-.pt-in{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.pt-old{position:absolute;inset:0;overflow:visible;clip-path:inset(calc(-1 * var(--gy,0px)) 0);z-index:40;pointer-events:none;will-change:transform}
+.pt-in{position:absolute;inset:0;overflow:visible;will-change:transform}
+.pt-in::before{content:'';position:absolute;top:calc(-1 * var(--gy,0px));bottom:calc(-1 * var(--gy,0px));left:0;right:0;background:inherit;z-index:-1}
 .pt-wave{position:absolute;left:0;top:0;z-index:41;pointer-events:none;will-change:transform;transform-origin:0 0}
 .pt-wave.rt{transform-origin:0 0}
 .pt-wave svg{display:block;filter:drop-shadow(18px 0 40px rgba(226,69,42,.3))}
@@ -157,13 +167,13 @@ svg{display:block}
 /* sorotan nilai baru (11 Des, revisi): latar PUTIH seperti papan, blok MERAH-ORANYE besar untuk pengumuman,
    biru & emas hanya aksen/informasi. Urutan: page turn masuk -> kartu "Nilai Baru!" (blok oranye penuh layar)
    -> blok menyusut ke kiri (.go) -> nama, nilai D/E/Pen, total bergulir -> mendarat (.landed) -> cap peringkat. */
-.rv{position:absolute;inset:0;z-index:25;display:none;color:var(--ink);overflow:hidden}
+.rv{position:absolute;inset:0;z-index:25;display:none;color:var(--ink);overflow:visible}
 .rv.show{display:block}
-.rv-bg{position:absolute;inset:0;background:linear-gradient(165deg,#ffffff 0%,#f6f8fc 60%,#eaeff6 100%);overflow:hidden}
+.rv-bg{position:absolute;top:calc(-1 * var(--gy,0px));bottom:calc(-1 * var(--gy,0px));left:calc(-1 * var(--gx,0px));right:calc(-1 * var(--gx,0px));background:linear-gradient(165deg,#ffffff 0%,#f6f8fc 60%,#eaeff6 100%);overflow:hidden}
 .rv-bg .dots{--dots:rgba(44,76,123,.18);-webkit-mask-image:radial-gradient(40% 60% at 92% 14%,#000 0%,transparent 78%);mask-image:radial-gradient(40% 60% at 92% 14%,#000 0%,transparent 78%)}
 .rs1{width:120px;right:70px;top:56px;opacity:.7;animation:spin 50s linear infinite}
 .rkw{width:170px;right:120px;bottom:120px;opacity:.55;transform:rotate(-8deg)}
-.rv-block{position:absolute;top:-12%;bottom:-12%;left:-20%;width:140%;z-index:1;background:linear-gradient(135deg,#ff6a45 0%,#ff5a3c 40%,#e2452a 100%);
+.rv-block{position:absolute;top:calc(-12% - var(--gy,0px));bottom:calc(-12% - var(--gy,0px));left:calc(-20% - var(--gx,0px));width:calc(140% + 2 * var(--gx,0px));z-index:1;background:linear-gradient(135deg,#ff6a45 0%,#ff5a3c 40%,#e2452a 100%);
   transform:skewX(-12deg);will-change:transform;transition:transform .8s cubic-bezier(.7,0,.2,1)}
 .rv.go .rv-block{transform:translateX(-1660px) skewX(-12deg)}
 .rv-block::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 2.3px);background-size:22px 22px;
@@ -216,7 +226,8 @@ svg{display:block}
 .rv-rank .aa{font-size:18px;font-weight:800;opacity:.85}
 .rv-rank .achm{font-size:28px;margin-top:6px}
 @keyframes stamp{from{opacity:0;transform:scale(2.2) rotate(-20deg)}to{opacity:1;transform:rotate(-6deg)}}
-.rv-unoff{position:absolute;right:90px;bottom:56px;z-index:3;font-size:20px;color:var(--muted)}
+.rv-unoff{position:absolute;right:90px;bottom:56px;z-index:3;font-size:20px;color:#fff;font-weight:600;transition:color .4s .5s}
+.rv.go .rv-unoff{color:var(--muted);font-weight:400}
 .burst{position:absolute;left:1590px;top:505px;width:0;height:0;z-index:4}
 .burst span{position:absolute;width:44px;height:44px;margin:-22px;opacity:0}
 .rv.landed .burst span{animation:burst 1.5s cubic-bezier(.1,.8,.3,1) .35s both}
@@ -240,7 +251,7 @@ svg{display:block}
 .lv-card-c .acts a{font-size:28px;font-weight:800;text-decoration:none;background:var(--mist2);color:var(--ink);border-radius:999px;padding:14px 30px}
 .lv-card-c .acts a.pri{background:var(--ro);color:#fff}
 .lv-card-c.wait{box-shadow:inset 0 0 0 2px var(--gold),0 40px 80px -50px rgba(19,40,74,.5)}
-.lv-toast{position:absolute;left:50%;top:160px;transform:translateX(-50%);background:var(--navy);color:#fff;font-weight:800;font-size:30px;padding:14px 30px;border-radius:999px;z-index:40;animation:up .3s both}
+.lv-toast{position:fixed;right:14px;top:70px;background:var(--navy);color:#fff;font-weight:800;font-size:15px;padding:9px 16px;border-radius:12px;z-index:45;box-shadow:0 10px 26px -12px rgba(19,40,74,.55);animation:up .3s both;pointer-events:none}
 
 /* ================= Ponsel / potret ================= */
 html:has(body.is-m){background:#fff}
