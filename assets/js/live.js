@@ -20,6 +20,18 @@
   var app = document.getElementById('app');
   var KEY = q.get('k') || null;
   var TV = q.get('tv') === '1';
+  var FS_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  var FS_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  var FOTO = { on: false }, OPENMENU = null, SHOWCTL = null;
+  // Mode foto hanya untuk laptop/komputer dan TV (sama dengan aturan di foto.html): HP & tablet tidak melihat tombolnya
+  var FOTO_OK = (function () {
+    var ua = navigator.userAgent || '';
+    if (/SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|HbbTV|CrKey|Roku|VIDAA/i.test(ua)) return true;
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return false;
+    if (/iPhone|iPod|iPad|Android|Mobi|Silk|Kindle|PlayBook|BlackBerry|Opera Mini|IEMobile/i.test(ua)) return false;
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;
+    return !window.JO_LIVE_DEMO;
+  })();
   var VENUE = !!KEY;
   var DISC = (q.get('d') || '').toUpperCase() || null;
   var SLOT = Number(q.get('slot')) || 0;
@@ -221,11 +233,12 @@
   var tickerTxt = function (t) { return t || 'Jabar Open 2026 · Gymnasium Arcamanik, Bandung · 12–20 Desember 2026 · Jatuh, bangun, tampil!'; };
   function shellTV() {
     document.body.className = 'is-tv' + (TV ? ' tvmode' : '');
-    app.innerHTML = '<div class="lv-bar' + (TV ? ' tvbar' : '') + '" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>' +
-      '<div class="sw" id="sw"></div><span class="sp"></span><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
-      '<div class="mn"><button type="button" id="mnb" class="mnb" aria-expanded="false" aria-controls="mnp"><i></i>Menu</button><div class="mnp" id="mnp" hidden></div></div>' +
-      '<a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>' +
-      '<div class="lv-wrap ' + (TV ? '' : 'withbar') + '" id="wrap"><div class="stage" id="stage">' +
+    // Kontrol mengambang di pojok kanan atas (keputusan PM 11 Des): menu (panel membuka ke kiri, mendatar) + ikon layar penuh.
+    // Hilang sendiri setelah 3 detik tanpa gerakan tetikus/tombol; muncul lagi saat tetikus bergerak atau tombol ditekan.
+    app.innerHTML = '<div class="fl show" id="bar"><div class="mnp" id="mnp" hidden></div>' +
+      '<button type="button" id="mnb" class="mnb" aria-expanded="false" aria-controls="mnp" title="Menu" aria-label="Menu"><i></i></button>' +
+      '<button type="button" id="fs" class="fsb" title="Layar penuh" aria-label="Layar penuh">' + FS_ICON + '</button></div>' +
+      '<div class="lv-wrap" id="wrap"><div class="stage" id="stage">' +
       '<div class="bg"><span class="glow g1"></span><span class="glow g2"></span><span class="dots"></span>' +
       '<img class="deco st1" src="' + img('deco/star-red.webp') + '" alt=""></div>' +
       '<div class="hd"><div class="logos"><img class="lc" src="' + img('brand/jabar-open.webp') + '" alt="Jabar Open 2026"><img class="lw" src="' + img('brand/jabar-open-white.webp') + '" alt=""><i></i>' +
@@ -240,15 +253,26 @@
     var fit = function () { var w = document.getElementById('wrap'); var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = 'scale(' + s + ')'; };
     window.addEventListener('resize', fit); fit();
     document.getElementById('fs').onclick = toggleFs;
-    document.addEventListener('dblclick', function () { if (!document.fullscreenElement) toggleFs(); });
+    document.addEventListener('fullscreenchange', function () { var b = document.getElementById('fs'); b.innerHTML = document.fullscreenElement ? FS_OFF : FS_ICON; b.title = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh'; });
+    document.addEventListener('dblclick', function () { if (!document.fullscreenElement && !FOTO.on) toggleFs(); });
     var bar = document.getElementById('bar'), h = null;
-    var show = function () { bar.classList.add('show'); clearTimeout(h); h = setTimeout(function () { if (!bar.contains(document.activeElement) || !bar.matches(':focus-within')) bar.classList.remove('show'); }, 5000); };
-    if (TV) { window.addEventListener('mousemove', show); window.addEventListener('keydown', show); bar.addEventListener('focusin', show); }
+    var show = function () {
+      bar.classList.add('show'); document.body.classList.remove('nocur'); clearTimeout(h);
+      h = setTimeout(function () { if (bar.classList.contains('pin') || bar.matches(':focus-within')) return; bar.classList.remove('show'); document.body.classList.add('nocur'); }, 3000);
+    };
+    SHOWCTL = show;
+    window.addEventListener('mousemove', show); window.addEventListener('keydown', show); window.addEventListener('touchstart', show, { passive: true }); bar.addEventListener('focusin', show); show();
     var mb = document.getElementById('mnb'), mp = document.getElementById('mnp');
-    var openMenu = function (on) { mp.hidden = !on; mb.setAttribute('aria-expanded', on ? 'true' : 'false'); bar.classList.toggle('pin', on); if (on) { drawMenu(); var f = mp.querySelector('button'); if (f) f.focus(); } };
+    var openMenu = function (on) { mp.hidden = !on; mb.setAttribute('aria-expanded', on ? 'true' : 'false'); bar.classList.toggle('pin', on); if (on) { drawMenu(); var f = mp.querySelector('button,a'); if (f) f.focus(); } else show(); };
+    OPENMENU = openMenu;
     mb.onclick = function (e) { e.stopPropagation(); openMenu(mp.hidden); };
     mp.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('click', function () { if (!mp.hidden) openMenu(false); });
+    // pesan dari mode foto (iframe): gerakan/klik di dalamnya ikut memunculkan kontrol / menutup menu
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.jo !== 'foto') return;
+      if (e.data.t === 'poke') show(); else if (e.data.t === 'click' && !mp.hidden) openMenu(false);
+    });
     window.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Backspace' && e.target === document.body) && !mp.hidden) openMenu(false); });
   }
   // Menu (satu tombol): Tampilan layar, Pindah slide, dan (khusus demo) Demo. Bahasa sederhana + keterangan singkat.
@@ -257,19 +281,32 @@
     var cur = localLay();
     var opt = function (v, t, d) { return '<button type="button" class="mn-opt' + (cur === v ? ' on' : '') + '" data-l="' + v + '"><b>' + t + '</b><small>' + d + '</small></button>'; };
     var sw = function (k, on, t, d) { return '<button type="button" class="mn-sw' + (on ? ' on' : '') + '" data-s="' + k + '"><span><b>' + t + '</b><small>' + d + '</small></span><i aria-hidden="true"></i></button>'; };
+    if (FOTO.on) {
+      el.innerHTML = '<section><h4>Mode foto</h4><div class="mn-row"><button type="button" data-f="0" class="on">‹ Kembali ke live score</button></div></section>';
+      el.querySelector('[data-f]').onclick = function () { fotoMode(false); };
+      return;
+    }
+    var S = ST.streams || [];
+    var kb = function (key, label, dm) { return '<button type="button" data-k="' + esc(key) + '" class="' + (SEL === key ? 'on' : '') + (dm ? ' dm' : '') + '">' + label + '</button>'; };
     el.innerHTML =
+      (S.length > 1 || SEL !== 'all' ? '<section><h4>Kategori</h4><div class="mn-row">' + kb('all', 'Bergantian semua') +
+        S.map(function (x) { return kb(x.key, esc(DS[x.discipline] || '') + ' · ' + esc(x.name) + (x.mode === 'dummy' ? ' <i>SIMULASI</i>' : ''), x.mode === 'dummy'); }).join('') +
+        (SEL !== 'all' && !S.some(function (x) { return x.key === SEL; }) ? kb(SEL, 'Kategori pilihan') : '') + '</div></section>' : '') +
       '<section><h4>Tampilan layar</h4><div class="mn-opts">' +
         (DEMO ? '' : opt(0, 'Ikut panitia', 'Diatur dari konsol')) +
-        opt(1, 'Papan nilai', 'Tanpa kamera') + opt(2, 'Papan + kamera', 'Satu siaran di samping') + opt(3, 'Dua kamera', 'Tiga teratas di bawah') +
+        opt(1, 'Papan nilai', 'Tanpa kamera') + opt(2, 'Papan + kamera', 'Satu siaran') + opt(3, 'Dua kamera', 'Tiga teratas') +
       '</div></section>' +
       '<section><h4>Pindah slide</h4><div class="mn-row">' +
-        '<button type="button" data-n="-1">‹ Sebelumnya</button><button type="button" data-n="0" class="' + (ST.hold ? 'on' : '') + '">' + (ST.hold ? 'Lanjutkan' : 'Jeda') + '</button><button type="button" data-n="1">Berikutnya ›</button>' +
-      '</div><p>Jeda: slide berhenti berganti sampai ditekan lagi.</p></section>' +
+        '<button type="button" data-n="-1" title="Slide sebelumnya">‹</button><button type="button" data-n="0" class="' + (ST.hold ? 'on' : '') + '" title="Jeda: slide berhenti berganti sampai ditekan lagi">' + (ST.hold ? 'Lanjutkan' : 'Jeda') + '</button><button type="button" data-n="1" title="Slide berikutnya">›</button>' +
+      '</div></section>' +
+      (ST.watchUrl ? '<section><h4>Siaran</h4><div class="mn-row"><a class="mn-a" href="' + esc(ST.watchUrl) + '" target="_blank" rel="noopener">' + esc(watchLabel(ST.watchUrl)) + '</a></div></section>' : '') +
+      (FOTO_OK ? '<section><h4>Foto atlet</h4><div class="mn-row"><button type="button" data-f="1">Mode foto</button></div></section>' : '') +
       (DEMO ? '<section><h4>Demo</h4>' +
-        sw('auto', Demo.auto, 'Nilai baru masuk sendiri', 'Tiap 14 detik') +
-        sw('reveal', Demo.reveal, 'Animasi nilai baru', 'Matikan untuk melihat papan saja') +
-        '<div class="mn-row"><button type="button" data-d="normal">+ Nilai baru</button><button type="button" data-d="leader">+ Juara baru</button></div>' +
-        '<p>Juara baru = layar penuh "Pemimpin Baru!".</p></section>' : '');
+        '<div class="mn-row">' + sw('auto', Demo.auto, 'Nilai otomatis', 'Tiap 14 detik') + sw('reveal', Demo.reveal, 'Animasi', 'Nilai baru') +
+        '<button type="button" data-d="normal">+ Nilai baru</button><button type="button" data-d="leader" title="Layar penuh Pemimpin Baru!">+ Juara baru</button></div>' +
+        '</section>' : '');
+    el.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { pickStream(b.getAttribute('data-k')); drawMenu(); }; });
+    var fb = el.querySelector('[data-f]'); if (fb) fb.onclick = function () { fotoMode(true); };
     el.querySelectorAll('[data-l]').forEach(function (x) { x.onclick = function () { setLay(Number(x.dataset.l)); }; });
     el.querySelectorAll('[data-n]').forEach(function (x) { x.onclick = function () { navSlide(Number(x.dataset.n)); drawMenu(); }; });
     el.querySelectorAll('[data-s]').forEach(function (x) {
@@ -319,8 +356,28 @@
     document.getElementById('pg').textContent = pg || '';
   }
   function setWatch(F) {
-    var a = document.getElementById('watch'); if (!a) return; var u = watchLink(F);
-    if (u) { a.href = u; a.textContent = watchLabel(u); a.hidden = false; } else a.hidden = true;
+    var u = watchLink(F) || '';
+    var a = document.getElementById('watch');
+    if (a) { if (u) { a.href = u; a.textContent = watchLabel(u); a.hidden = false; } else a.hidden = true; }
+    if (!MOBILE && u !== (ST.watchUrl || '')) { ST.watchUrl = u; menuRefresh(); }
+  }
+  var menuRefresh = function () { var m = document.getElementById('mnp'); if (m && !m.hidden) drawMenu(); };
+  function pickStream(k) {
+    SEL = k; var u = new URL(location.href);
+    if (SEL === 'all') { u.searchParams.delete('kat'); u.searchParams.delete('m'); } else { var p = SEL.split(':'); u.searchParams.set('kat', p[1]); u.searchParams.set('m', p[0]); }
+    history.replaceState(null, '', u); ST.si = 0; ST.pi = 0; ST.view = null; ST.sig = ''; pull();
+  }
+  // Mode foto di layar yang sama (keputusan PM 11 Des): foto.html dimuat di atas live score; menu → Kembali ke live score.
+  function fotoMode(on) {
+    var fr = document.getElementById('foto');
+    if (on && !fr) {
+      fr = document.createElement('iframe'); fr.id = 'foto'; fr.className = 'foto-fr'; fr.title = 'Mode foto'; fr.src = 'foto.html?embed=1';
+      document.body.appendChild(fr);
+    }
+    if (fr) fr.hidden = !on;
+    FOTO.on = !!on; document.body.classList.toggle('fotoon', FOTO.on);
+    if (OPENMENU) OPENMENU(false);
+    if (on && fr) setTimeout(function () { try { fr.focus(); fr.contentWindow.postMessage({ jo: 'live', t: 'focus' }, location.origin); } catch (e) { /* abaikan */ } }, 300);
   }
 
   var camKey = '';
@@ -798,6 +855,7 @@
 
   // ---------------- pilihan arus (bilah TV) ----------------
   function drawSwitch(F) {
+    if (!MOBILE) { var sig = JSON.stringify((F.streams || []).map(function (x) { return x.key + x.name; })); if (sig !== ST.ssig) { ST.ssig = sig; ST.streams = F.streams || []; menuRefresh(); } }
     var sw = document.getElementById('sw'); if (!sw || MOBILE) return;
     var S = F.streams || [];
     if (S.length < 2 && SEL === 'all') { sw.innerHTML = S.length === 1 ? '<span class="one">' + esc(DS[S[0].discipline] || '') + ' · ' + esc(S[0].name) + (S[0].mode === 'dummy' ? ' <i>SIMULASI</i>' : '') + '</span>' : ''; return; }

@@ -117,6 +117,15 @@
     '<p class="state" id="state">Memuat data…</p></div>');
   var ui = document.getElementById('ui'), qi = document.getElementById('q'), list = document.getElementById('list'), pick = document.getElementById('pick'), state = document.getElementById('state');
   document.getElementById('fs').onclick = function () { fullscreen(); qi.focus(); };
+  // Dimuat di dalam live score (live.html → Menu → Mode foto): layar penuh diatur halaman live; gerakan/klik dikabarkan ke sana
+  if (q.get('embed') === '1' && window.parent !== window) {
+    document.getElementById('fs').style.display = 'none';
+    var tell = function (t) { try { window.parent.postMessage({ jo: 'foto', t: t }, location.origin); } catch (e) { /* abaikan */ } };
+    document.addEventListener('mousemove', function () { tell('poke'); });
+    document.addEventListener('keydown', function () { tell('poke'); });
+    document.addEventListener('click', function () { tell('click'); });
+    window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.jo === 'live' && e.data.t === 'focus') qi.focus(); });
+  }
   var hideT = null;
   UI.poke = function () {
     ui.classList.remove('hide'); document.body.classList.remove('nocur');
