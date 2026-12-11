@@ -56,6 +56,9 @@
   const FLD = { RERATA: 'Rerata', AKHIR: 'Nilai Akhir' };
   // Ritmik (lembar 'ritmik'): DB + DA + A + E - Penalty
   const isRG = (panel) => !!panel && panel.sheet === 'ritmik';
+  // verifikator mengubah nilai kiriman asjur (beda dengan kertas juri): wajib alasan, tercatat di log
+  const slotsChanged = (old, nw) => { const o = old || {}, n = nw || {}; const ks = new Set([...Object.keys(o), ...Object.keys(n)]);
+    for (const k of ks) { const a = o[k] == null || o[k] === '' ? null : Number(o[k]), b = n[k] == null || n[k] === '' ? null : Number(String(n[k]).replace(',', '.')); if (a !== b) return true; } return false; };
   // Festival (lembar 'festival', WAG L1-3 & MAG L1-2): D = 10 otomatis, E = pengurangan, Nilai Akhir = 10 - E - Penalti
   function isFest(panel) { return !!panel && panel.sheet === 'festival'; }
   const fE = (e) => (e == null || e === '' ? '' : f3(Math.abs(Number(e))));
@@ -278,7 +281,7 @@
       const dlg = document.getElementById('dlg');
       const btns = [];
       if (kind !== 'pantau') {
-        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim ke verifikator', 'btn-primary']); }
+        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim (tampil di live)', 'btn-primary']); }
         if ((kind === 'asjur' || sup) && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st !== 'verified') { if (st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']); btns.push(['verify', st ? 'Simpan & verifikasi' : 'Isi & verifikasi', 'btn-ok']); }
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
@@ -310,12 +313,13 @@
         const act = b.dataset.act; let note = null; let closed = false;
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
-        const needNote = ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified');
+        const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
+        const needNote = fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified');
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length) {
             dlg.close(); await new Promise((r) => setTimeout(r, 40));
-            const ok = await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim ke verifikator' : 'Tetap verifikasi',
+            const ok = await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim' : 'Tetap verifikasi',
               body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD di konsol juri (tidak tampil di live view, situs, atau PDF resmi).</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` });
             if (!ok) return openEditor(e, slots);
             closed = true;
@@ -323,8 +327,8 @@
         }
         if (needNote) {
           dlg.close(); closed = true; await new Promise((r) => setTimeout(r, 40));
-          note = await ctx.askReason(act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
-            act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
+          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
+            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
           if (note == null) return openEditor(e, slots || undefined);
         } else if (!closed) {
           dlg.querySelectorAll('[data-act]').forEach((x) => { x.disabled = true; });
@@ -332,7 +336,7 @@
         try {
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
-          ctx.toast({ draft: 'Draf disimpan.', submit: 'Dikirim ke verifikator.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, tampil di live.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           if (dlg.open) dlg.close();
           drawApps(); drawSheet();
           // lanjut otomatis ke atlet berikutnya yang belum dinilai di alat ini
@@ -378,7 +382,7 @@
       const editable = kind !== 'pantau' && (canEnter || canVer);
       const btns = [];
       if (kind !== 'pantau' && !dns) {
-        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim ke verifikator', 'btn-primary']); }
+        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim (tampil di live)', 'btn-primary']); }
         if ((kind === 'asjur' || sup) && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st !== 'verified') { if (st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']); btns.push(['verify', st ? 'Simpan & verifikasi' : 'Isi & verifikasi', 'btn-ok']); }
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
@@ -430,19 +434,20 @@
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
-          if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim ke verifikator' : 'Tetap verifikasi',
+          if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim' : 'Tetap verifikasi',
             body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD.</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` }))) return;
         }
-        if (['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
-          note = await ctx.askReason(act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
-            act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
+        const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
+        if (fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
+          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
+            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
           if (note == null) return;
         }
         setBusy(true); main.querySelector('[data-err]').innerHTML = '';
         try {
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
-          ctx.toast({ draft: 'Draf disimpan.', submit: 'Dikirim ke verifikator.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, tampil di live.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           PG = null;
           if (act === 'submit' || (act === 'verify' && !st)) {
             const nx = rows.slice(i + 1).find((x) => x.status === 'aktif' && !done(x)) || rows[i + 1];
@@ -718,7 +723,7 @@
         <ol class="td-steps">
           <li class="${c.td_pdf_at ? 'done' : ''}"><b>PDF hasil lengkap</b> <span class="small muted">${c.td_pdf_at ? 'dibuat ' + ctx.dt(c.td_pdf_at) : 'belum dibuat'}</span><br><button class="btn btn-dark btn-sm" id="pdf">Unduh PDF hasil</button></li>
           <li class="${c.td_confirmed_at ? 'done' : ''}"><b>Konfirmasi TD & publikasi medali</b><br>
-            ${c.td_confirmed_at ? (sup ? '<button class="btn btn-bad btn-sm" id="revoke">Tarik hasil resmi</button>' : '<span class="small">Sudah resmi.</span>')
+            ${c.td_confirmed_at ? (sup || ME.role === 'verifikator' ? '<button class="btn btn-bad btn-sm" id="revoke">Tarik hasil resmi</button>' : '<span class="small">Sudah resmi.</span>')
               : `<button class="btn btn-primary btn-sm" id="conf" ${!c.td_pdf_at || R.pending ? 'disabled' : ''}>Konfirmasi hasil & publikasikan medali</button>`}</li></ol></section>`;
       box.querySelector('#pdf').onclick = async () => {
         try { resultsPdf(null, R).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
@@ -841,7 +846,7 @@
   // =====================================================================
   //  LOG (owner, superadmin): riwayat nilai & aktivitas konsol juri
   // =====================================================================
-  const ACT = { simpan: 'Simpan draf', kirim: 'Kirim ke verifikator', tarik: 'Tarik kembali', verifikasi: 'Verifikasi', koreksi: 'Koreksi',
+  const ACT = { simpan: 'Simpan draf', kirim: 'Kirim (tampil di live)', tarik: 'Tarik kembali', verifikasi: 'Verifikasi', koreksi: 'Koreksi',
     kembalikan: 'Kembalikan', batal_verifikasi: 'Batal verifikasi', hapus: 'Hapus nilai',
     masuk_konsol_juri: 'Masuk konsol juri', ganti_disiplin_konsol_juri: 'Ganti disiplin', panel_juri_diubah: 'Panel juri diubah', panel_juri_dihapus: 'Panel khusus dihapus',
     layar_diubah: 'Layar diubah', simulasi_dihapus: 'Data simulasi dihapus', simulasi_tayang: 'Simulasi ditayangkan', simulasi_disembunyikan: 'Simulasi disembunyikan',

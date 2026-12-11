@@ -1,0 +1,7 @@
+-- 11 Des 2026, alur penilaian baru (keputusan Daffa):
+-- 1) Juri menulis nilai di kertas; asjur mengetik di konsol lalu menekan Kirim -> langsung tampil di live (submitted).
+--    live_board & live_stream_cats: j.status in ('submitted','verified'); waktu = coalesce(verified_at, submitted_at, updated_at).
+-- 2) Verifikator mencocokkan kertas vs konsol; bila beda, verifikator memperbaiki langsung (verify dengan nilai diubah wajib alasan, tercatat).
+-- 3) Verifikator boleh konfirmasi final (console_td_confirm: publish) dan menarik hasil resmi (revoke), selain owner/superadmin/td.
+-- 4) Hasil resmi di situs tetap hanya kategori yang sudah final (results_published); final mensyaratkan semua nilai terverifikasi.
+-- Migrasi: alur_penilaian_live_asjur_final_verifikator, live_waktu_kirim_asjur.

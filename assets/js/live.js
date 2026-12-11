@@ -32,7 +32,7 @@
   var DS = { MAG: 'MAG', WAG: 'WAG', RG: 'Ritmik', AER: 'Aerobik' };
   var DORD = ['WAG', 'MAG', 'RG', 'AER'];
   var DUMMY_TXT = 'SIMULASI PANITIA — BUKAN NILAI RESMI';
-  var UNOFF = 'Nilai sementara sampai diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html';
+  var UNOFF = 'Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html';
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var IMG = 'assets/img/';
@@ -231,7 +231,7 @@
       '<div class="hd"><div class="logos"><img class="lc" src="' + img('brand/jabar-open.webp') + '" alt="Jabar Open 2026"><img class="lw" src="' + img('brand/jabar-open-white.webp') + '" alt=""><i></i>' +
       '<img class="gi lc" src="' + img('brand/gi-jabar.webp') + '" alt="GI Jawa Barat"><img class="gi lw" src="' + img('brand/gi-jabar-white.webp') + '" alt=""></div>' +
       '<div class="tt"><div class="t1" id="t1">Jabar Open 2026 · Live Score</div><div class="t2" id="ttl">Public Live View</div></div>' +
-      '<div class="right"><div class="pg" id="pg"></div><div class="unoff" title="Nilai sementara sampai diverifikasi panitia">Belum resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>' +
+      '<div class="right"><div class="pg" id="pg"></div><div class="unoff" title="Nilai sementara, belum diverifikasi panitia">Nilai sementara</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>' +
       '<div class="dmy" id="dmy" hidden>' + DUMMY_TXT + '</div>' +
       '<div id="main"></div>' +
       '<div class="prog" id="prog"></div><div class="unoff-l">' + UNOFF + '</div><div class="foot" id="foot"></div>' +
@@ -592,7 +592,7 @@
       '<div class="rv-app">' + esc(appName(b, ev.code)) + '</div>' +
       '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="--i:' + i + '"><small>' + x[0] + '</small><b data-v="' + (x[1] == null ? '' : x[1]) + '">' + (x[1] == null ? '–' : '0.000') + '</b></div>'; }).join('') + '</div>' +
       '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b><span class="ring"></span></div>' + badge + '</div>' +
-      '<div class="rv-unoff">Nilai sementara sampai diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html</div>' +
+      '<div class="rv-unoff">Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html</div>' +
       (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<span style="--a:' + (i * 30) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
   }
   // urutan dramatis: D, E, (A), Pen bergulir satu per satu, lalu Total bergulir dari 0 dan "mendarat" (emas + hentakan),
@@ -737,7 +737,7 @@
   function shellM() {
     document.body.className = 'is-m';
     app.innerHTML = '<header class="m-top"><a href="index.html" class="m-logo"><img src="' + img('brand/jabar-open.webp') + '" alt="Jabar Open 2026"><i></i><img src="' + img('brand/gi-jabar.webp') + '" alt="GI Jawa Barat"></a>' +
-      '<span class="m-unoff">Belum resmi</span><span class="m-live"><span class="dot" id="dot"></span>LIVE</span></header>' +
+      '<span class="m-unoff">Nilai sementara</span><span class="m-live"><span class="dot" id="dot"></span>LIVE</span></header>' +
       '<div class="m-dmy" id="dmy" hidden>' + DUMMY_TXT + '</div><div id="mcam"></div><nav class="m-sw" id="sw"></nav><div id="mhead"></div><main id="mbody" class="m-body"></main>' +
       '<footer class="m-foot"><p>' + UNOFF + '</p><p class="acts"><a href="hasil.html">Hasil resmi</a><a href="startlist.html">Start list</a><a id="watch" target="_blank" rel="noopener" hidden></a></p></footer>' +
       '<div class="m-ticker"><div class="tk" id="tk"></div></div><div class="m-toast" id="mtoast"></div>';
