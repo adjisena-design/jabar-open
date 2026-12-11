@@ -806,7 +806,7 @@
       r.n = Object.keys(r.apps).length; r.total = +Object.keys(r.apps).reduce(function (s, k) { return s + r.apps[k].total; }, 0).toFixed(3);
     };
     for (var i = 0; i < 26; i++) { var x = queue.shift(); score(x[0], x[1]); }
-    var lay = Number(q.get('lay')) || 2;
+    var lay = Number(q.get('lay')) || window.JO_LIVE_DEMO_LAY || 2;
     setInterval(function () { if (queue.length) { var x = queue.shift(); score(x[0], x[1]); onTick({}); } }, Number(q.get('every')) * 1000 || 14000);
     return {
       feed: function () {
