@@ -786,17 +786,29 @@
             <p class="small muted" style="margin:6px 0 0">Penonton di atas batas melihat halaman tunggu (dicoba ulang otomatis) dengan tautan ke Hasil dan Start list. TV venue tidak dihitung. Tab yang disembunyikan 2 menit melepas kursinya.</p>` : ''}</section>
         ${L.venue_key ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">TV venue</h2>
           <p class="small muted" style="margin:0 0 6px">Tautan berkunci: tidak dihitung batas penonton dan tetap jalan saat publik dijeda. Jangan dibagikan ke publik. Klik dua kali layar untuk layar penuh; gerakkan mouse untuk memunculkan tombol pilihan kategori.</p>
-          ${link(venue(), '<b>Semua (bergantian)</b>')}
-          <details style="margin-top:6px"><summary class="small">Tautan per disiplin (pertandingan paralel, mis. TV 1 = Putri, TV 2 = Putra)</summary>
+          ${link(venue('&slot=1'), '<b>TV 1</b>')}
+          ${link(venue('&slot=2'), '<b>TV 2</b>')}
+          <p class="small muted" style="margin:4px 0 8px">TV 1 dan TV 2 mengatur diri sendiri: bila Putri dan Putra bertanding bersamaan, TV 1 = Artistik Putri, TV 2 = Artistik Putra; bila hanya satu disiplin, keduanya menayangkan semuanya (TV 2 mulai dari slide berbeda). Layout tiap TV bisa diganti dari remote: tekan panah/OK atau gerakkan pointer untuk memunculkan tombol <b>Layout</b> (Ikuti konsol · 1 · 2 · 3).</p>
+          ${link(venue(), 'Semua (bergantian)')}
+          <details style="margin-top:6px"><summary class="small">Tautan per disiplin (dikunci satu disiplin)</summary>
             ${['WAG', 'MAG', 'ART', 'RG', 'AER'].map((d) => link(venue('&d=' + d), esc(DNM[d]))).join('')}</details>
           ${sup ? '<div class="acts-l" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="rk">Ganti kunci venue</button></div>' : ''}</section>` : ''}
+        <section class="card" style="margin-top:14px"><h2 style="margin-top:0">Demo tampilan (data contoh)</h2>
+          <p class="small muted" style="margin:0 0 6px">Nama dan nilai fiktif, tidak memakai server dan tidak dihitung penonton. Untuk presentasi kamera & siaran: tambahkan <code>&amp;cam=</code> + tautan YouTube.</p>
+          ${link(site + 'live.html?demo=1&tv=1&lay=1&every=12', 'Demo papan penuh')}
+          ${link(site + 'live.html?demo=1&tv=1&lay=2&every=12', 'Demo papan + 1 kamera')}
+          ${link(site + 'live.html?demo=1&tv=1&lay=3&every=12', 'Demo 2 kamera + 3 teratas')}</section>
         ${L.can_display ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">Tampilan layar</h2>
           <div class="grid-2"><div class="field"><label class="f">Tampilan</label><select id="dv">
             <option value="rotate" ${D.view !== 'aa' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option>
             <option value="aa" ${D.view === 'aa' ? 'selected' : ''}>Serba bisa saja (total semua alat)</option></select></div>
           <div class="field"><span class="f">Layout</span><div class="seg">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${n === 1 ? '1 · papan penuh' : n === 2 ? '2 · papan + 1 kamera' : '3 · 2 kamera + 3 teratas'}</label>`).join('')}</div></div></div>
-          <div class="grid-2"><div class="field"><label class="f">Kamera 1 (YouTube Live / embed)</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="https://youtube.com/live/..."></div>
-          <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="https://youtube.com/live/..."></div></div>
+          <div class="grid-2"><div class="field"><label class="f">Kamera 1</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div>
+          <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div></div>
+          <p class="small muted" style="margin:-4px 0 10px">Paling aman: <b>ID kanal YouTube</b> (diawali UC…, dari YouTube Studio → Setelan → Kanal → Setelan lanjutan) — otomatis mengikuti siaran yang sedang live walau siaran terputus dan dimulai ulang. Tautan satu siaran (youtube.com/live/…) juga bisa, tetapi harus diganti bila siaran dimulai ulang. Instagram tidak bisa disematkan: isi <b>@akun</b> untuk menampilkan ajakan menonton. Kosongkan kamera = TV otomatis kembali ke papan penuh.</p>
+          ${'reveal' in D ? `<div class="grid-3"><div class="field"><label class="f">Sorotan nilai baru</label><select id="rv"><option value="1" ${D.reveal !== false ? 'selected' : ''}>Nyala (layar penuh di TV)</option><option value="0" ${D.reveal === false ? 'selected' : ''}>Mati</option></select></div>
+          <div class="field"><label class="f">Detik sorotan</label><input id="rvs" type="number" min="3" max="15" value="${D.reveal_secs || 6}"></div>
+          <div class="field"><label class="f">Tautan tonton (YouTube / Instagram)</label><input id="wt" value="${esc(D.watch || '')}" placeholder="Kosong = ikut kamera 1"></div></div>` : ''}
           <div class="grid-3"><div class="field"><label class="f">Atlet di slide 1</label><input id="f1" type="number" min="3" max="14" value="${D.first_n || 6}"></div>
           <div class="field"><label class="f">Atlet slide berikutnya</label><input id="n1" type="number" min="3" max="14" value="${D.next_n || 10}"></div>
           <div class="field"><label class="f">Detik per slide</label><input id="ps" type="number" min="4" max="60" value="${D.page_secs || 8}"></div></div>
@@ -813,7 +825,8 @@
       on('#tks', () => set({ ticker: v.querySelector('#tk').value }, 'Teks berjalan disimpan.'));
       on('#dsv', () => set({ display: { view: v.querySelector('#dv').value, layout: Number(v.querySelector('input[name=dl]:checked').value),
         cam1: v.querySelector('#c1').value, cam2: v.querySelector('#c2').value, first_n: v.querySelector('#f1').value,
-        next_n: v.querySelector('#n1').value, page_secs: v.querySelector('#ps').value } }, 'Tampilan disimpan.'));
+        next_n: v.querySelector('#n1').value, page_secs: v.querySelector('#ps').value,
+        ...(v.querySelector('#rv') ? { reveal: v.querySelector('#rv').value === '1', reveal_secs: v.querySelector('#rvs').value, watch: v.querySelector('#wt').value } : {}) } }, 'Tampilan disimpan.'));
       v.querySelectorAll('[data-cp]').forEach((b) => b.onclick = () => navigator.clipboard.writeText(b.dataset.cp).then(() => ctx.toast('Tautan disalin.')));
     };
     draw();

@@ -1,395 +1,725 @@
 /* =====================================================================
-   Jabar Open 2026 — Public Live View (otomatis, 5 Des 2026)
-   live.html                 : semua yang sedang dinilai (resmi + simulasi bila ditayangkan), bergantian
-   ?kat=ID&m=real|dummy      : kunci satu kategori
-   ?d=ART|MAG|WAG|RG|AER     : hanya satu disiplin (mis. dua TV untuk pertandingan paralel)
-   ?k=KUNCI                  : TV venue (tidak dihitung kuota penonton, tetap jalan saat publik dijeda)
-   &tv=1                     : layar penuh tanpa bilah (bilah muncul saat mouse digerakkan)
-   Penonton publik dibatasi (default 50 perangkat); sisanya menunggu dan dicoba ulang otomatis.
+   Jabar Open 2026 — Public Live View v3 (11 Des 2026)
+   TV / layar lebar : papan 1920×1080 diskalakan (desain sistem Jabar Open), transisi, sorotan nilai baru
+   Ponsel / potret  : kartu vertikal, pilih kategori & alat sendiri
+   Parameter URL:
+     ?k=KUNCI&tv=1        TV venue (tanpa kuota penonton, tetap jalan saat publik dijeda)
+     &slot=1|2            dua TV: bila 2 disiplin bertanding paralel, TV 1 = disiplin pertama (WAG), TV 2 = kedua (MAG);
+                          bila hanya satu disiplin, keduanya menayangkan semua (TV 2 mulai dari slide berbeda)
+     ?kat=ID&m=real|dummy kunci satu kategori        ?d=ART|MAG|WAG|RG|AER  hanya satu disiplin
+     &lay=1|2|3           paksa layout di perangkat ini (juga lewat tombol di bilah / tombol 1-2-3 / 0 = ikuti konsol)
+     ?demo=1              data contoh (tanpa server), untuk presentasi; &cam=URL kamera contoh
    Sinyal: Supabase Realtime kanal privat "jo-live:real"/"jo-live:dummy" (hanya terima) + polling cadangan.
    ===================================================================== */
 (function () {
   'use strict';
-  const C = window.JO_CONFIG;
-  const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const app = document.getElementById('app');
-  const q = new URLSearchParams(location.search);
-  const KEY = q.get('k') || null;
-  const TV = q.get('tv') === '1';
-  const VENUE = !!KEY;
-  const DISC = (q.get('d') || '').toUpperCase() || null;
-  let SEL = q.get('kat') ? `${q.get('m') === 'dummy' ? 'dummy' : 'real'}:${Number(q.get('kat'))}` : 'all';
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const f3 = (v) => (v == null ? '–' : Number(v).toFixed(3));
-  const DN = { MAG: 'Artistik Putra', WAG: 'Artistik Putri', RG: 'Ritmik', AER: 'Aerobik' };
-  const DS = { MAG: 'MAG', WAG: 'WAG', RG: 'Ritmik', AER: 'Aerobik' };
-  const DUMMY_TXT = 'SIMULASI PANITIA SEDANG DILAKSANAKAN — BUKAN NILAI RESMI';
-  const UNOFF = 'Nilai live tidak resmi dan dapat berubah · Hasil resmi: gimnastikjabaropen2026.com/hasil.html';
-  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var C = window.JO_CONFIG;
+  var q = new URLSearchParams(location.search);
+  var DEMO = q.get('demo') === '1';
+  var sb = DEMO ? null : window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  var app = document.getElementById('app');
+  var KEY = q.get('k') || null;
+  var TV = q.get('tv') === '1';
+  var VENUE = !!KEY;
+  var DISC = (q.get('d') || '').toUpperCase() || null;
+  var SLOT = Number(q.get('slot')) || 0;
+  var SEL = q.get('kat') ? (q.get('m') === 'dummy' ? 'dummy' : 'real') + ':' + Number(q.get('kat')) : 'all';
+  var LKEY = 'jo_live_layout' + (SLOT ? '_' + SLOT : '');
+  var URL_LAY = Number(q.get('lay')) || 0;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var f3 = function (v) { return v == null ? '–' : Number(v).toFixed(3); };
+  var DN = { MAG: 'Artistik Putra', WAG: 'Artistik Putri', RG: 'Ritmik', AER: 'Aerobik' };
+  var DS = { MAG: 'MAG', WAG: 'WAG', RG: 'Ritmik', AER: 'Aerobik' };
+  var DORD = ['WAG', 'MAG', 'RG', 'AER'];
+  var DUMMY_TXT = 'SIMULASI PANITIA — BUKAN NILAI RESMI';
+  var UNOFF = 'Nilai live tidak resmi dan dapat berubah · Hasil resmi: gimnastikjabaropen2026.com/hasil.html';
+  var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var IMG = 'assets/img/';
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg>';
+  var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var lsSet = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
+
+  // tampilan ponsel: layar sempit, atau potret (iPad potret ikut kartu); TV & desktop memakai papan
+  var mq = window.matchMedia('(max-width: 820px), (orientation: portrait) and (max-width: 1100px)');
+  var MOBILE = !TV && mq.matches;
 
   // id perangkat (kursi penonton)
-  const CID = (() => {
-    const mk = () => 'v' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-    try { let v = localStorage.getItem('jo_live_cid'); if (!v) { v = mk(); localStorage.setItem('jo_live_cid', v); } return v; } catch (e) { return mk(); }
+  var CID = (function () {
+    var mk = function () { return 'v' + Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); };
+    var v = lsGet('jo_live_cid'); if (!v) { v = mk(); lsSet('jo_live_cid', v); } return v;
   })();
 
-  async function rpc(fn, args) {
-    const r = await sb.rpc(fn, args || {});
-    if (r.error) throw new Error(r.error.message);
-    return r.data;
+  function rpc(fn, args) {
+    if (DEMO) return Promise.resolve(Demo.feed());
+    return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
   }
   function leave() {
-    if (VENUE) return;
+    if (VENUE || DEMO) return;
     try {
-      fetch(`${C.supabaseUrl}/rest/v1/rpc/public_live_leave`, { method: 'POST', keepalive: true,
-        headers: { apikey: C.supabaseKey, Authorization: `Bearer ${C.supabaseKey}`, 'Content-Type': 'application/json' },
+      fetch(C.supabaseUrl + '/rest/v1/rpc/public_live_leave', { method: 'POST', keepalive: true,
+        headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_client: CID }) });
     } catch (e) { /* abaikan */ }
   }
 
-  // ---------------- sinyal realtime (kanal privat, hanya terima) ----------------
-  let chans = [];
-  let onTick = () => {};
+  // ---------------- sinyal realtime ----------------
+  var chans = [];
+  var onTick = function () {};
   function subscribe() {
-    if (chans.length) return;
-    chans = ['jo-live:real', 'jo-live:dummy'].map((t) => sb.channel(t, { config: { private: true } })
-      .on('broadcast', { event: 'tick' }, (m) => onTick(m && m.payload ? m.payload : {})).subscribe());
-  }
-  function unsubscribe() { chans.forEach((c) => sb.removeChannel(c)); chans = []; }
-
-  // ---------------- kerangka halaman ----------------
-  const ST = { feed: null, slides: [], si: 0, pi: 0, flash: null, lastSeen: {}, okAt: 0, timer: null, photos: {}, mode: 'board' };
-
-  function shell() {
-    app.innerHTML = `<div class="lv-bar${TV ? ' tvbar' : ''}" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>
-        <div class="sw" id="sw"></div><span class="sp"></span><a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>
-      <div class="lv-wrap ${TV ? '' : 'withbar'}" id="wrap"><div class="stage" id="stage"></div></div>`;
-    const fit = () => { const w = document.getElementById('wrap'); const s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = `scale(${s})`; };
-    addEventListener('resize', fit); fit();
-    document.getElementById('fs').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
-    document.addEventListener('dblclick', () => { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen(); });
-    if (TV) { let h = null; const bar = document.getElementById('bar'); addEventListener('mousemove', () => { bar.classList.add('show'); clearTimeout(h); h = setTimeout(() => bar.classList.remove('show'), 4000); }); }
-  }
-
-  function drawSwitch(F) {
-    const sw = document.getElementById('sw'); if (!sw) return;
-    const S = F.streams || [];
-    if (S.length < 2 && SEL === 'all') { sw.innerHTML = S.length === 1 ? `<span class="one">${esc(DS[S[0].discipline] || '')} · ${esc(S[0].name)}${S[0].mode === 'dummy' ? ' <i>SIMULASI</i>' : ''}</span>` : ''; return; }
-    const btn = (key, label, dm) => `<button type="button" data-k="${esc(key)}" class="${SEL === key ? 'on' : ''}${dm ? ' dm' : ''}">${label}</button>`;
-    let html = btn('all', 'Bergantian semua');
-    S.forEach((s) => { html += btn(s.key, `${esc(DS[s.discipline] || '')} · ${esc(s.name)}${s.mode === 'dummy' ? ' <i>SIMULASI</i>' : ''}`, s.mode === 'dummy'); });
-    if (SEL !== 'all' && !S.some((s) => s.key === SEL)) html += btn(SEL, 'Kategori pilihan', false);
-    sw.innerHTML = html;
-    sw.querySelectorAll('button').forEach((b) => b.onclick = () => {
-      SEL = b.dataset.k;
-      const u = new URL(location.href);
-      if (SEL === 'all') { u.searchParams.delete('kat'); u.searchParams.delete('m'); } else { const [m, id] = SEL.split(':'); u.searchParams.set('kat', id); u.searchParams.set('m', m); }
-      history.replaceState(null, '', u);
-      ST.si = 0; ST.pi = 0; ST.feed = null; pull();
+    if (chans.length || DEMO) return;
+    chans = ['jo-live:real', 'jo-live:dummy'].map(function (t) {
+      return sb.channel(t, { config: { private: true } }).on('broadcast', { event: 'tick' }, function (m) { onTick(m && m.payload ? m.payload : {}); }).subscribe();
     });
   }
+  function unsubscribe() { chans.forEach(function (c) { sb.removeChannel(c); }); chans = []; }
 
-  // ---------------- papan ----------------
+  // ---------------- kamera / siaran ----------------
+  // YouTube: tautan video/live (watch?v=, youtu.be, /live/ID, /embed/ID), ID kanal (UC…) atau channel/UC… → live_stream?channel=
+  // Instagram: tidak bisa disematkan; slot kamera menampilkan ajakan menonton di @akun
+  function camInfo(url) {
+    url = String(url || '').trim(); if (!url) return null;
+    var m = url.match(/(?:^|\/channel\/|[?&]channel=)(UC[A-Za-z0-9_-]{20,})/);
+    if (m) return { kind: 'yt', src: 'https://www.youtube.com/embed/live_stream?channel=' + m[1], watch: 'https://www.youtube.com/channel/' + m[1] + '/live' };
+    m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:live\/|watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{6,})/);
+    if (m) return { kind: 'yt', src: 'https://www.youtube.com/embed/' + m[1], watch: 'https://www.youtube.com/watch?v=' + m[1] };
+    m = url.match(/instagram\.com\/([A-Za-z0-9_.]+)/) || url.match(/^@([A-Za-z0-9_.]+)$/);
+    if (m) return { kind: 'ig', handle: m[1], watch: 'https://www.instagram.com/' + m[1] + '/live/' };
+    if (/^https:\/\//.test(url)) return { kind: 'web', src: url, watch: url };
+    return null;
+  }
+  var ytQ = 'autoplay=1&mute=1&playsinline=1&controls=0&rel=0&modestbranding=1&enablejsapi=1';
+  function camHtml(info, i) {
+    if (!info) return '<div class="cam-ph"><span class="ast">' + STAR + '</span>Kamera ' + (i + 1) + '</div>';
+    if (info.kind === 'ig') return '<div class="cam-ig"><div class="igl">LIVE di Instagram</div><b>@' + esc(info.handle) + '</b><span>Buka Instagram, cari @' + esc(info.handle) + ', ketuk foto profil yang berlingkar LIVE</span></div>';
+    var src = info.kind === 'yt' ? info.src + (info.src.indexOf('?') > 0 ? '&' : '?') + ytQ + '&origin=' + encodeURIComponent(location.origin) : info.src;
+    return '<iframe data-cam="' + i + '" src="' + esc(src) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  }
+  // YouTube memberi tahu galat lewat postMessage (mis. 101/150 = penyematan tidak diizinkan, 100 = video tidak ada)
+  var camDead = {};
+  window.addEventListener('message', function (ev) {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(ev.origin || '')) return;
+    var d = ev.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (e) { return; }
+    if (!d || d.event !== 'onError') return;
+    document.querySelectorAll('iframe[data-cam]').forEach(function (f) {
+      if (f.contentWindow === ev.source) { camDead[f.dataset.cam] = true; f.outerHTML = '<div class="cam-ph off"><span class="ast">' + STAR + '</span>Siaran belum tersedia</div>'; }
+    });
+  });
+  function hookCams(root) {
+    (root || document).querySelectorAll('iframe[data-cam]').forEach(function (f) {
+      f.addEventListener('load', function () { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'cam' + f.dataset.cam }), '*'); } catch (e) { /* abaikan */ } });
+    });
+  }
+  function watchLink(F) {
+    var D = (F && F.display) || {};
+    var w = D.watch || (F && F.watch) || '';
+    if (w) { var i = camInfo(w); return i ? i.watch : (/^https:\/\//.test(w) ? w : ''); }
+    var c = camInfo(D.cam1) || camInfo(D.cam2); return c ? c.watch : '';
+  }
+  var watchLabel = function (u) { return /instagram\.com/.test(u) ? 'Tonton live di Instagram' : 'Tonton siaran langsung'; };
+
+  // ---------------- data papan ----------------
+  var ST = { feed: null, view: null, slides: [], si: 0, pi: 0, lastSeen: {}, okAt: 0, timer: null, photos: {}, mode: 'board',
+    prevRank: {}, moves: {}, reveal: [], revealing: false, lastScore: null, sig: '' };
+
   function ranked(rows, sl) {
     if (sl.kind === 'ach') {
-      return rows.map((r) => ({ id: r.id, name: r.name, club: r.club, photo: r.photo, apps: r.apps || {}, n: r.n, total: r.total != null ? Number(r.total) : null, rank: r.start_order || '', so: r.start_order || 9999 }))
-        .sort((a, b) => a.so - b.so || String(a.name).localeCompare(String(b.name)));
+      return rows.map(function (r) { return { id: r.id, name: r.name, club: r.club, photo: r.photo, apps: r.apps || {}, n: r.n, total: r.total != null ? Number(r.total) : null, rank: r.start_order || '', so: r.start_order || 9999 }; })
+        .sort(function (a, b) { return a.so - b.so || String(a.name).localeCompare(String(b.name)); });
     }
-    const pick = (r) => {
+    var pick = function (r) {
       if (sl.kind === 'aa') {
-        const L = Object.values(r.apps || {});
-        const sum = (k) => (L.some((a) => a[k] != null) ? L.reduce((s, a) => s + Number(a[k] || 0), 0) : null);
-        return { d: sum('d'), e: sum('e'), a: sum('a'), pen: sum('pen'), total: r.total };
+        var L = Object.keys(r.apps || {}).map(function (k) { return r.apps[k]; });
+        var sum = function (k) { return L.some(function (a) { return a[k] != null; }) ? L.reduce(function (s, a) { return s + Number(a[k] || 0); }, 0) : null; };
+        return { d: sum('d'), e: sum('e'), a: sum('a'), pen: sum('pen'), total: r.total, n: r.n };
       }
       return r.apps && r.apps[sl.code];
     };
-    const L = rows.map((r) => ({ r, s: pick(r) })).filter((x) => x.s && x.s.total != null)
-      .map((x) => ({ id: x.r.id, name: x.r.name, club: x.r.club, photo: x.r.photo, d: x.s.d, e: x.s.e, a: x.s.a, pen: x.s.pen, total: Number(x.s.total) }));
-    L.sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
-    L.forEach((x, i) => { x.rank = i && x.total === L[i - 1].total ? L[i - 1].rank : i + 1; });
+    var L = rows.map(function (r) { return { r: r, s: pick(r) }; }).filter(function (x) { return x.s && x.s.total != null; })
+      .map(function (x) { return { id: x.r.id, name: x.r.name, club: x.r.club, photo: x.r.photo, d: x.s.d, e: x.s.e, a: x.s.a, pen: x.s.pen, total: Number(x.s.total), n: x.r.n }; });
+    L.sort(function (a, b) { return b.total - a.total || String(a.name).localeCompare(String(b.name)); });
+    L.forEach(function (x, i) { x.rank = i && x.total === L[i - 1].total ? L[i - 1].rank : i + 1; });
     return L;
   }
   function buildSlides(F) {
-    const D = F.display || {}; const out = [];
-    const boards = (F.boards || []).filter(Boolean);
-    const withRows = boards.filter((b) => b.rows && b.rows.length);
-    const use = withRows.length ? withRows : boards.slice(0, 1);
-    use.forEach((b, bi) => {
-      const bIdx = boards.indexOf(b); const apps = b.apparatus || [];
+    var D = F.display || {}; var out = [];
+    var boards = (F.boards || []);
+    var withRows = boards.filter(function (b) { return b && b.rows && b.rows.length; });
+    var use = withRows.length ? withRows : boards.filter(Boolean).slice(0, 1);
+    use.forEach(function (b) {
+      var bIdx = boards.indexOf(b); var apps = b.apparatus || [];
       if (b.category && b.category.achievement) { out.push({ b: bIdx, kind: 'ach' }); return; }
       if (apps.length <= 1) { out.push(apps[0] ? { b: bIdx, kind: 'app', code: apps[0].code, name: apps[0].name, single: true } : { b: bIdx, kind: 'aa' }); return; }
       out.push({ b: bIdx, kind: 'aa' });
-      if (D.view !== 'aa') apps.filter((a) => (b.rows || []).some((r) => r.apps && r.apps[a.code])).forEach((a) => out.push({ b: bIdx, kind: 'app', code: a.code, name: a.name }));
-      void bi;
+      if (D.view !== 'aa') apps.filter(function (a) { return (b.rows || []).some(function (r) { return r.apps && r.apps[a.code]; }); })
+        .forEach(function (a) { out.push({ b: bIdx, kind: 'app', code: a.code, name: a.name }); });
     });
     return out;
   }
-  function pagesOf(n) {
-    const D = ST.feed.display || {}; const fN = D.first_n || 6; const nN = D.next_n || 10;
-    if (D.layout === 3) return [[0, Math.min(3, n)]];
-    const out = [[0, Math.min(n, fN)]]; let a = fN;
+  var slideKey = function (sl, b) { return (b && b.key) + '|' + sl.kind + '|' + (sl.code || ''); };
+
+  // dua TV: pilih disiplin untuk slot ini
+  function applySlot(F) {
+    if (!SLOT || !F || !F.boards) return F;
+    var ds = DORD.filter(function (d) { return F.boards.some(function (b) { return b && b.category && b.category.discipline === d && b.mode === 'real'; }); });
+    if (ds.length < 2) return F;
+    var mine = ds[(SLOT - 1) % ds.length];
+    var keep = function (b) { return b && b.category && b.category.discipline === mine; };
+    var G = Object.assign({}, F);
+    G.boards = F.boards.filter(keep);
+    G.streams = (F.streams || []).filter(function (s) { return s.discipline === mine; });
+    G.sessions_now = (F.sessions_now || []).filter(function (s) { return s.discipline === mine; });
+    G.slotDisc = mine;
+    return G;
+  }
+
+  // layout efektif: tombol di TV (lokal) > ?lay= > konsol; tanpa kamera kembali ke papan penuh
+  function localLay() { return Number(lsGet(LKEY)) || URL_LAY || 0; }
+  function effLayout(D) {
+    var want = localLay() || D.layout || 1;
+    var c1 = camInfo(D.cam1) && !camDead[0], c2 = camInfo(D.cam2) && !camDead[1];
+    if (DEMO) return want;
+    if (want === 3 && !(c1 && c2)) want = (c1 || c2) ? 2 : 1;
+    if (want === 2 && !(c1 || c2)) want = 1;
+    return want;
+  }
+  function geom(layout) {
+    if (layout === 2) return { x: 60, y: 176, w: 1090, h: 770, cam: [[1180, 176, 680, 383]], side: [1180, 583, 680, 363] };
+    if (layout === 3) return { x: 60, y: 640, w: 1800, h: 306, cam: [[60, 176, 890, 440], [970, 176, 890, 440]] };
+    return { x: 60, y: 176, w: 1800, h: 770, cam: [] };
+  }
+  function pagesOf(n, layout) {
+    var D = ST.view.display || {}; var fN = D.first_n || 6; var nN = D.next_n || 10;
+    if (layout === 3) return [[0, Math.min(3, n)]];
+    var out = [[0, Math.min(n, fN)]]; var a = fN;
     while (a < n) { out.push([a, Math.min(n, a + nN)]); a += nN; }
     return out;
   }
-  function geom(layout) {
-    if (layout === 2) return { x: 60, y: 186, w: 1020, h: 760, cam: [[1110, 186, 750, 760]] };
-    if (layout === 3) return { x: 60, y: 640, w: 1800, h: 310, cam: [[60, 176, 890, 450], [970, 176, 890, 450]] };
-    return { x: 60, y: 186, w: 1800, h: 760, cam: [] };
+  function photoUrls(paths) {
+    var now = Date.now();
+    var need = Array.from(new Set(paths.filter(Boolean))).filter(function (p) { return !ST.photos[p] || ST.photos[p].exp < now; });
+    if (!need.length || DEMO) return Promise.resolve();
+    return sb.storage.from('dokumen').createSignedUrls(need, 3 * 3600).then(function (r) {
+      (r.data || []).forEach(function (x) { ST.photos[x.path] = x.signedUrl ? { url: x.signedUrl, exp: now + 150 * 60000 } : { url: null, exp: now + 5 * 60000 }; });
+    }).catch(function () { need.forEach(function (p) { ST.photos[p] = { url: null, exp: now + 5 * 60000 }; }); });
   }
-  function embed(url) {
-    if (!url) return '';
-    let id = null;
-    const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:live\/|watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{6,})/);
-    if (m) id = m[1];
-    const src = id ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&modestbranding=1` : url;
-    if (!/^https:\/\//.test(src)) return '';
-    return `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  var photoOf = function (p) { if (DEMO) return Demo.photo(p); return p && ST.photos[p] && ST.photos[p].url; };
+  var initials = function (n) { return String(n).replace(/ – DUMMY TEST/g, '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); };
+  function phHtml(x, cls, style) {
+    var p = photoOf(x.photo);
+    return '<div class="' + cls + '" style="' + (style || '') + (p ? ';background-image:url(\'' + esc(p) + '\')' : '') + '">' + (p ? '' : '<span>' + esc(initials(x.name)) + '</span>') + '</div>';
   }
-  async function photoUrls(paths) {
-    const now = Date.now();
-    const need = [...new Set(paths.filter(Boolean))].filter((p) => !ST.photos[p] || ST.photos[p].exp < now);
-    if (!need.length) return;
-    try {
-      const { data } = await sb.storage.from('dokumen').createSignedUrls(need, 3 * 3600);
-      (data || []).forEach((x) => { ST.photos[x.path] = x.signedUrl ? { url: x.signedUrl, exp: now + 150 * 60000 } : { url: null, exp: now + 5 * 60000 }; });
-    } catch (e) { need.forEach((p) => { ST.photos[p] = { url: null, exp: now + 5 * 60000 }; }); }
+  var ACH_MED = function (s) { return s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s > 0 ? ['perunggu', 'Bronze'] : null; };
+  var trunc3 = function (x) { return Math.trunc(Math.round(x * 1e7) / 1e4) / 1000; };
+  function sessLabel(F, disc) { return (F.sessions_now || []).filter(function (s) { return s.discipline === disc; }).map(function (s) { return s.name; }).join(' & '); }
+
+  // =====================================================================
+  //  TV / LAYAR LEBAR
+  // =====================================================================
+  var tickerTxt = function (t) { return t || 'Jabar Open 2026 · Gymnasium Arcamanik, Bandung · 12–20 Desember 2026 · Jatuh, bangun, tampil!'; };
+  function shellTV() {
+    document.body.className = 'is-tv' + (TV ? ' tvmode' : '');
+    app.innerHTML = '<div class="lv-bar' + (TV ? ' tvbar' : '') + '" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>' +
+      '<div class="sw" id="sw"></div><span class="sp"></span><div class="lay" id="lay"></div><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
+      '<a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>' +
+      '<div class="lv-wrap ' + (TV ? '' : 'withbar') + '" id="wrap"><div class="stage" id="stage">' +
+      '<div class="bg"><span class="glow g1"></span><span class="glow g2"></span><span class="dots"></span>' +
+      '<img class="deco st1" src="' + IMG + 'deco/star-red.webp" alt=""></div>' +
+      '<div class="hd"><div class="logos"><img src="' + IMG + 'brand/jabar-open-white.webp" alt="Jabar Open 2026"><i></i><img class="gi" src="' + IMG + 'brand/gi-jabar-white.webp" alt="GI Jawa Barat"></div>' +
+      '<div class="tt"><div class="t1" id="t1">Jabar Open 2026 · Live Score</div><div class="t2" id="ttl">Public Live View</div></div>' +
+      '<div class="right"><div class="pg" id="pg"></div><div class="unoff">Tidak resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>' +
+      '<div class="dmy" id="dmy" hidden>' + DUMMY_TXT + '</div>' +
+      '<div id="main"></div>' +
+      '<div class="prog" id="prog"></div><div class="unoff-l">' + UNOFF + '</div><div class="foot" id="foot"></div>' +
+      '<div class="ticker"><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>' +
+      '<div class="wipe" id="wipe"><i class="w1"></i><i class="w2"></i><i class="w3"><span class="wst"><img src="' + IMG + 'deco/star-red.webp" alt=""></span><b id="wt"></b></i></div>' +
+      '<div class="rv" id="rv"></div></div></div>';
+    var fit = function () { var w = document.getElementById('wrap'); var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = 'scale(' + s + ')'; };
+    window.addEventListener('resize', fit); fit();
+    document.getElementById('fs').onclick = toggleFs;
+    document.addEventListener('dblclick', function () { if (!document.fullscreenElement) toggleFs(); });
+    var bar = document.getElementById('bar'), h = null;
+    var show = function () { bar.classList.add('show'); clearTimeout(h); h = setTimeout(function () { if (!bar.contains(document.activeElement) || !bar.matches(':focus-within')) bar.classList.remove('show'); }, 5000); };
+    if (TV) { window.addEventListener('mousemove', show); window.addEventListener('keydown', show); bar.addEventListener('focusin', show); }
+    drawLay();
+  }
+  function toggleFs() { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); }
+  // tombol layout di TV: Konsol / 1 / 2 / 3 (bisa dipilih dengan panah + OK remote, atau tombol angka)
+  function drawLay() {
+    var el = document.getElementById('lay'); if (!el) return;
+    var cur = localLay();
+    var b = function (v, t) { return '<button type="button" data-l="' + v + '" class="' + (cur === v ? 'on' : '') + '">' + t + '</button>'; };
+    el.innerHTML = '<span>Layout</span>' + b(0, 'Ikuti konsol') + b(1, '1 Papan') + b(2, '2 +Kamera') + b(3, '3 Dua kamera');
+    el.querySelectorAll('button').forEach(function (x) { x.onclick = function () { setLay(Number(x.dataset.l)); }; });
+  }
+  function setLay(v) {
+    lsSet(LKEY, v ? String(v) : null); URL_LAY = 0; drawLay();
+    if (ST.mode === 'board' && ST.view) { ST.pi = 0; renderTV(true); schedulePage(); }
+    toast(v ? 'Layout ' + v + ' di TV ini' : 'Layout mengikuti konsol');
+  }
+  window.addEventListener('keydown', function (e) {
+    if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '') || MOBILE) return;
+    if (e.key === '0' || e.key === '1' || e.key === '2' || e.key === '3') setLay(Number(e.key));
+  });
+  function toast(t) {
+    var s = document.getElementById('stage') || document.body; var el = document.createElement('div'); el.className = 'lv-toast'; el.textContent = t;
+    s.appendChild(el); setTimeout(function () { el.remove(); }, 2600);
   }
 
-  let camKey = '';
-  function renderStatic(board) {
-    const F = ST.feed; const D = F.display || {}; const st = document.getElementById('stage');
-    const g = geom(D.layout); const dm = board && board.mode === 'dummy';
-    const key = ['board', D.layout, D.cam1 || '', D.cam2 || '', dm].join('|');
-    if (key !== camKey) {
-      camKey = key; st.className = 'stage';
-      st.innerHTML = `<div class="hd"><img src="assets/img/brand/jabar-open-white.webp" alt="" width="600" height="409"><div class="tt"><div class="t1" id="t1"></div><div class="t2" id="ttl"></div></div>
-          <div class="right"><div class="pg" id="pg"></div><div class="unoff">Tidak resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>
-        ${dm ? `<div class="dmy">${DUMMY_TXT}</div>` : ''}
-        <div class="board" id="board" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"><div class="cols" id="cols"></div><div class="rows" id="rows"></div></div>
-        ${g.cam.map((c, i) => `<div class="cam" style="left:${c[0]}px;top:${c[1]}px;width:${c[2]}px;height:${c[3]}px">${embed(i ? D.cam2 : D.cam1) || 'Kamera ' + (i + 1)}</div>`).join('')}
-        <div class="prog" id="prog"></div><div class="unoff-l">${UNOFF}</div><div class="foot" id="foot"></div>
-        <div class="ticker"><div class="tk" id="tk"></div></div>`;
-    }
-    setTicker(dm ? F.ticker_dummy : F.ticker);
-  }
   function setTicker(t) {
-    const tk = document.getElementById('tk'); if (!tk) return;
-    const txt = t || 'Jabar Open 2026 · Gymnasium Arcamanik, Bandung · 12–20 Desember 2026 · Nilai live belum resmi; hasil resmi di gimnastikjabaropen2026.com/hasil.html';
-    if (tk.dataset.t !== txt) { tk.dataset.t = txt; tk.textContent = txt + '     ·     ' + txt; tk.parentNode.style.setProperty('--tk', Math.max(20, Math.round(txt.length / 4)) + 's'); }
+    var tk = document.getElementById('tk'); if (!tk) return;
+    var txt = tickerTxt(t);
+    if (tk.dataset.t !== txt) { tk.dataset.t = txt; tk.textContent = txt + '     ★     ' + txt + '     ★     '; tk.style.setProperty('--tk', Math.max(24, Math.round(txt.length / 3.5)) + 's'); }
+  }
+  function setHead(t1, t2, pg) {
+    document.getElementById('t1').textContent = t1; document.getElementById('ttl').innerHTML = t2;
+    document.getElementById('pg').textContent = pg || '';
+  }
+  function setWatch(F) {
+    var a = document.getElementById('watch'); if (!a) return; var u = watchLink(F);
+    if (u) { a.href = u; a.textContent = watchLabel(u); a.hidden = false; } else a.hidden = true;
   }
 
-  // Festival / Achievement (MAG L1-4, WAG L1-3): urut nomor tampil, tanpa peringkat; Score = AA / jumlah alat (dipotong 3 desimal)
-  const ACH_MED = (s) => (s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s > 0 ? ['perunggu', 'Bronze'] : null);
-  const trunc3 = (x) => Math.trunc(Math.round(x * 1e7) / 1e4) / 1000;
-  function renderAch(b, L, from, to, P, animate) {
-    const D = ST.feed.display || {}; const g = geom(D.layout); const c = b.category || {};
-    const apps = b.apparatus || []; const nA = c.n_apps || apps.length || 1;
-    const per = D.layout === 3 ? 3 : (ST.pi === 0 ? (D.first_n || 6) : (D.next_n || 10));
-    const rowH = Math.min(150, Math.floor((g.h - 40) / per)); const gap = Math.max(6, Math.round(rowH * 0.1));
-    const fs = Math.round(rowH * 0.34); const narrow = g.w < 1300;
-    const sw = narrow ? 82 : Math.max(96, Math.min(130, Math.floor((g.w - 640) / (apps.length + 3))));
-    const tpl = `${Math.round(rowH * 0.8)}px 1fr ${apps.map(() => sw + 'px').join(' ')} ${sw + 20}px ${sw + 20}px ${narrow ? 120 : 170}px`;
-    document.getElementById('t1').textContent = `Jabar Open 2026 · ${DN[c.discipline] || ''}${(ST.feed.sessions_now || []).length ? ' · ' + ST.feed.sessions_now.filter((s) => s.discipline === c.discipline).map((s) => s.name).join(' & ') : ''}`;
-    document.getElementById('ttl').innerHTML = `${esc(c.name || '')} · <em>Achievement</em>`;
-    document.getElementById('pg').textContent = L.length ? `(${to}/${c.competitors || L.length})` : '';
-    const cols = document.getElementById('cols');
-    cols.style.gridTemplateColumns = tpl; cols.style.fontSize = (narrow ? 15 : 18) + 'px';
-    cols.innerHTML = `<div>No</div><div>Atlet</div>${apps.map((a) => `<div style="text-align:right">${esc(a.name || a.code)}</div>`).join('')}<div style="text-align:right">AA</div><div style="text-align:right">Score</div><div style="text-align:center">Medali</div>`;
-    const rowsEl = document.getElementById('rows');
-    const sz = Math.round(fs * 0.85);
-    rowsEl.innerHTML = L.slice(from, to).map((x, i) => {
-      const done = x.n >= nA && x.total != null; const sc = x.total != null ? trunc3(x.total / nA) : null; const m = done ? ACH_MED(sc) : null;
-      return `<div class="row${ST.flash === x.id ? ' flash' : ''}" data-id="${x.id}" style="height:${rowH - gap}px;transform:translateY(${i * rowH}px);grid-template-columns:${tpl}">
-        <div class="rk" style="font-size:${Math.round(fs * 0.95)}px">${esc(x.rank)}</div>
-        <div class="nm"><div class="n" style="font-size:${fs}px">${esc(x.name)}</div><div class="c" style="font-size:${Math.round(fs * 0.55)}px">${esc(x.club || '')} · ${esc(c.name || '')}</div></div>
-        ${apps.map((a) => `<div class="sc" style="font-size:${sz}px">${x.apps[a.code] ? f3(x.apps[a.code].total) : '–'}</div>`).join('')}
-        <div class="sc" style="font-size:${sz}px">${f3(x.total)}</div>
-        <div class="sc tot" style="font-size:${fs}px">${done ? f3(sc) : '–'}</div>
-        <div class="sc" style="font-size:${sz}px;text-align:center">${m ? `<span class="achm ${m[0]}">${m[1]}</span>` : '–'}</div></div>`;
-    }).join('') || '<div class="empty-b">Menunggu nilai pertama</div>';
-    if (animate) rowsEl.querySelectorAll('.row').forEach((r) => { r.style.opacity = 0; requestAnimationFrame(() => { r.style.opacity = 1; }); });
-    const nB = new Set(ST.slides.map((s) => s.b)).size;
-    document.getElementById('foot').textContent = `${(b.rows || []).length} dari ${c.competitors || '–'} atlet sudah dinilai · Score = AA ÷ ${nA} alat · Gold ≥ 9,000 · Silver ≥ 8,500 · Bronze < 8,500${P.length > 1 ? ` · slide ${ST.pi + 1}/${P.length}` : ''}${nB > 1 ? ` · ${nB} kategori bergantian` : ''}`;
-    const pr = document.getElementById('prog'); pr.style.transition = 'none'; pr.style.width = '0';
-    if (P.length > 1 || ST.slides.length > 1) requestAnimationFrame(() => { pr.style.transition = `width ${D.page_secs || 8}s linear`; pr.style.width = '100%'; });
-    return P.length;
+  var camKey = '';
+  function frameTV(layout, dm) {
+    var D = ST.view.display || {}; var g = geom(layout); var main = document.getElementById('main');
+    var cams = [camInfo(DEMO && q.get('cam') ? q.get('cam') : D.cam1), camInfo(DEMO && q.get('cam') ? q.get('cam') : D.cam2)];
+    var key = [layout, D.cam1 || '', D.cam2 || '', DEMO ? q.get('cam') : ''].join('|');
+    document.getElementById('dmy').hidden = !dm;
+    if (key === camKey && document.getElementById('rows')) return g;
+    camKey = key;
+    main.innerHTML = '<div class="board" id="board" style="left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.w + 'px;height:' + g.h + 'px"><div class="cols" id="cols"></div><div class="rows" id="rows"></div></div>' +
+      g.cam.map(function (c, i) { return '<div class="cam" style="left:' + c[0] + 'px;top:' + c[1] + 'px;width:' + c[2] + 'px;height:' + c[3] + 'px">' + camHtml(cams[i], i) + '<span class="camtag">● LIVE CAM ' + (i + 1) + '</span></div>'; }).join('') +
+      (g.side ? '<div class="side" id="side" style="left:' + g.side[0] + 'px;top:' + g.side[1] + 'px;width:' + g.side[2] + 'px;height:' + g.side[3] + 'px"></div>' : '');
+    hookCams(main);
+    return g;
   }
-  function renderBoard(animate) {
-    const F = ST.feed; const D = F.display || {}; const st = document.getElementById('stage');
+
+  function renderTV(animate) {
+    var F = ST.view; var D = F.display || {};
     if (ST.si >= ST.slides.length) ST.si = 0;
-    const sl = ST.slides[ST.si]; const b = F.boards[sl.b];
-    renderStatic(b);
-    if (sl.kind === 'ach') {
-      st.classList.remove('app');
-      const LA = ranked(b.rows || [], sl); const PA = pagesOf(LA.length); if (ST.pi >= PA.length) ST.pi = 0;
-      const [fa, ta] = PA[ST.pi] || [0, 0];
-      return renderAch(b, LA, fa, ta, PA, animate);
-    }
-    st.classList.toggle('app', sl.kind === 'app' && !sl.single);
-    const L = ranked(b.rows || [], sl);
-    const P = pagesOf(L.length);
+    var sl = ST.slides[ST.si]; var b = F.boards[sl.b]; var c = b.category || {};
+    var layout = effLayout(D); var dm = b.mode === 'dummy';
+    var stage = document.getElementById('stage');
+    stage.classList.toggle('app', sl.kind === 'app' && !sl.single);
+    stage.classList.toggle('ach', sl.kind === 'ach');
+    var g = frameTV(layout, dm);
+    setTicker(dm ? F.ticker_dummy : F.ticker);
+    var L = ranked(b.rows || [], sl); var P = pagesOf(L.length, layout);
     if (ST.pi >= P.length) ST.pi = 0;
-    const [from, to] = P[ST.pi] || [0, 0];
-    const g = geom(D.layout);
-    const per = D.layout === 3 ? 3 : (ST.pi === 0 ? (D.first_n || 6) : (D.next_n || 10));
-    const rowH = Math.min(150, Math.floor((g.h - 40) / per));
-    const gap = Math.max(6, Math.round(rowH * 0.1));
-    const fs = Math.round(rowH * 0.36), ph = Math.round(rowH * 0.8);
-    const narrow = g.w < 1300;
-    const withA = L.some((x) => x.a != null);
-    const num = narrow ? '100px' : '150px';
-    const tpl = `${Math.round(rowH * 0.8)}px ${Math.round(ph * 0.8) + 16}px 1fr ${num} ${narrow ? '120px' : '170px'}${withA ? ' ' + num : ''} ${narrow ? '120px' : '160px'} ${narrow ? '150px' : '210px'}`;
-    const c = b.category || {};
-    document.getElementById('t1').textContent = `Jabar Open 2026 · ${DN[c.discipline] || ''}${c.exhibition ? ' · Eksibisi' : ''}${(F.sessions_now || []).length ? ' · ' + F.sessions_now.filter((s) => s.discipline === c.discipline).map((s) => s.name).join(' & ') : ''}`;
-    document.getElementById('ttl').innerHTML = `${esc(c.name || '')} · <em>${sl.kind === 'aa' ? 'Serba Bisa' : esc(sl.name)}</em>`;
-    document.getElementById('pg').textContent = L.length ? `(${to}/${c.competitors || L.length})` : '';
-    const cols = document.getElementById('cols');
-    cols.style.gridTemplateColumns = tpl; cols.style.fontSize = (narrow ? 16 : 20) + 'px';
-    cols.innerHTML = `<div>#</div><div></div><div>Atlet</div><div style="text-align:right">D</div><div style="text-align:right">${sl.kind === 'aa' ? 'E' : 'E (rata²)'}</div>${withA ? '<div style="text-align:right">A</div>' : ''}<div style="text-align:right">Pen</div><div style="text-align:right">Total</div>`;
-    const rowsEl = document.getElementById('rows');
-    const before = {}; rowsEl.querySelectorAll('.row').forEach((r) => { before[r.dataset.id] = r.style.transform; });
-    rowsEl.innerHTML = L.slice(from, to).map((x, i) => {
-      const p = x.photo && ST.photos[x.photo] && ST.photos[x.photo].url;
-      const ini = String(x.name).replace(/ – DUMMY TEST/g, '').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-      const sz = Math.round(fs * 0.85);
-      return `<div class="row${x.rank === 1 ? ' r1' : ''}${ST.flash === x.id ? ' flash' : ''}" data-id="${x.id}" style="height:${rowH - gap}px;transform:translateY(${i * rowH}px);grid-template-columns:${tpl}">
-        <div class="rk" style="font-size:${Math.round(fs * 1.15)}px">${x.rank}</div>
-        <div class="ph" style="width:${Math.round(ph * 0.8)}px;height:${ph}px;font-size:${Math.round(fs * 0.6)}px;${p ? `background-image:url('${esc(p)}')` : ''}">${p ? '' : esc(ini)}</div>
-        <div class="nm"><div class="n" style="font-size:${fs}px">${esc(x.name)}</div><div class="c" style="font-size:${Math.round(fs * 0.55)}px">${esc(x.club || '')}</div></div>
-        <div class="sc" style="font-size:${sz}px">${f3(x.d)}</div><div class="sc" style="font-size:${sz}px">${f3(x.e)}</div>
-        ${withA ? `<div class="sc" style="font-size:${sz}px">${f3(x.a)}</div>` : ''}
-        <div class="sc" style="font-size:${sz}px">${x.pen ? '-' + f3(x.pen) : '0.000'}</div>
-        <div class="sc tot" style="font-size:${Math.round(fs * 1.05)}px">${f3(x.total)}</div></div>`;
-    }).join('') || `<div class="empty-b">${(b.rows || []).length ? 'Menunggu nilai alat ini' : 'Menunggu nilai pertama'}</div>`;
-    if (animate) rowsEl.querySelectorAll('.row').forEach((r) => {
-      const old = before[r.dataset.id];
-      if (old && old !== r.style.transform) { const nu = r.style.transform; r.style.transition = 'none'; r.style.transform = old; void r.offsetHeight; r.style.transition = ''; r.style.transform = nu; }
-      else if (!old) { r.style.opacity = 0; requestAnimationFrame(() => { r.style.opacity = 1; }); }
+    var from = (P[ST.pi] || [0, 0])[0], to = (P[ST.pi] || [0, 0])[1];
+    var per = layout === 3 ? 3 : Math.max(Math.min(D.first_n || 6, 6), to - from, ST.pi === 0 ? (D.first_n || 6) : 0);
+    var rowH = Math.min(150, Math.floor((g.h - 44) / per)); var gap = Math.max(8, Math.round(rowH * 0.1));
+    var fs = Math.round(rowH * (sl.kind === 'ach' ? 0.33 : 0.35)); var ph = Math.round((rowH - gap) * 0.86);
+    var narrow = g.w < 1300; var sz = Math.round(fs * (narrow ? 0.74 : 0.86));
+    var sess = sessLabel(F, c.discipline);
+    var t1 = 'Jabar Open 2026 · ' + (DN[c.discipline] || '') + (c.exhibition ? ' · Eksibisi' : '') + (sess ? ' · ' + sess : '');
+    var sub = sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Achievement' : esc(sl.name);
+    setHead(t1, esc(c.name || '') + ' <em>' + sub + '</em>', L.length ? to + '/' + (c.competitors || L.length) : '');
+    var cols = document.getElementById('cols'); var rowsEl = document.getElementById('rows');
+    var tpl, head, rowHtml;
+    var sk = slideKey(sl, b); var prev = ST.prevRank[sk] || {}; var moves = ST.moves[sk] || {};
+    if (sl.kind === 'ach') {
+      var apps = b.apparatus || []; var nA = c.n_apps || apps.length || 1;
+      var sw = narrow ? 92 : Math.max(104, Math.min(140, Math.floor((g.w - 700) / (apps.length + 3))));
+      tpl = Math.round(rowH * 0.62) + 'px ' + (ph * 0.8 + 14) + 'px minmax(0,1fr) ' + apps.map(function () { return sw + 'px'; }).join(' ') + ' ' + (sw + 14) + 'px ' + (sw + 30) + 'px ' + (narrow ? 130 : 170) + 'px';
+      head = '<div>No</div><div></div><div>Atlet</div>' + apps.map(function (a) { return '<div class="r">' + esc(a.name || a.code) + '</div>'; }).join('') + '<div class="r">AA</div><div class="r">Score</div><div class="m">Medali</div>';
+      rowHtml = function (x) {
+        var done = x.n >= nA && x.total != null; var scv = x.total != null ? trunc3(x.total / nA) : null; var md = done ? ACH_MED(scv) : null;
+        return '<div class="rk so" style="font-size:' + Math.round(fs * 0.9) + 'px">' + esc(x.rank) + '</div>' + phHtml(x, 'ph', 'width:' + Math.round(ph * 0.8) + 'px;height:' + ph + 'px;font-size:' + Math.round(fs * 0.55) + 'px') +
+          '<div class="nm"><div class="n" style="font-size:' + fs + 'px">' + esc(x.name) + '</div><div class="c" style="font-size:' + Math.round(fs * 0.56) + 'px">' + esc(x.club || '') + '</div></div>' +
+          apps.map(function (a) { return '<div class="sc" style="font-size:' + sz + 'px">' + (x.apps[a.code] ? f3(x.apps[a.code].total) : '<i>–</i>') + '</div>'; }).join('') +
+          '<div class="sc" style="font-size:' + sz + 'px">' + f3(x.total) + '</div><div class="sc tot" style="font-size:' + Math.round(fs * 1.05) + 'px">' + (done ? f3(scv) : '<i>–</i>') + '</div>' +
+          '<div class="m">' + (md ? '<span class="achm ' + md[0] + '" style="font-size:' + Math.round(fs * 0.6) + 'px">' + md[1] + '</span>' : '<i>' + x.n + '/' + nA + '</i>') + '</div>';
+      };
+    } else {
+      var withA = L.some(function (x) { return x.a != null; });
+      var num = narrow ? '128px' : '150px';
+      tpl = Math.round(rowH * 0.78) + 'px ' + (Math.round(ph * 0.8) + 14) + 'px minmax(0,1fr) ' + num + ' ' + (narrow ? '136px' : '170px') + (withA ? ' ' + num : '') + ' ' + (narrow ? '124px' : '150px') + ' ' + (narrow ? '176px' : '220px');
+      head = '<div>#</div><div></div><div>Atlet</div><div class="r">D</div><div class="r">' + (sl.kind === 'aa' ? 'E' : 'E (rata²)') + '</div>' + (withA ? '<div class="r">A</div>' : '') + '<div class="r">Pen</div><div class="r">Total</div>';
+      rowHtml = function (x) {
+        var mv = moves[x.id]; var mvh = mv ? '<span class="mv ' + (mv > 0 ? 'up' : 'dn') + '">' + (mv > 0 ? '▲' : '▼') + Math.abs(mv) + '</span>' : '';
+        return '<div class="rk r' + (x.rank <= 3 ? x.rank : 'n') + '" style="font-size:' + Math.round(fs * 1.05) + 'px"><b>' + x.rank + '</b>' + mvh + '</div>' + phHtml(x, 'ph', 'width:' + Math.round(ph * 0.8) + 'px;height:' + ph + 'px;font-size:' + Math.round(fs * 0.55) + 'px') +
+          '<div class="nm"><div class="n" style="font-size:' + fs + 'px">' + esc(x.name) + '</div><div class="c" style="font-size:' + Math.round(fs * 0.56) + 'px">' + esc(x.club || '') + '</div></div>' +
+          '<div class="sc" style="font-size:' + sz + 'px">' + f3(x.d) + '</div><div class="sc" style="font-size:' + sz + 'px">' + f3(x.e) + '</div>' +
+          (withA ? '<div class="sc" style="font-size:' + sz + 'px">' + f3(x.a) + '</div>' : '') +
+          '<div class="sc pen" style="font-size:' + sz + 'px">' + (x.pen ? '−' + f3(x.pen) : '0.000') + '</div>' +
+          '<div class="sc tot" style="font-size:' + Math.round(fs * (narrow ? 0.95 : 1.1)) + 'px">' + f3(x.total) + '</div>';
+      };
+    }
+    cols.style.gridTemplateColumns = tpl; cols.style.fontSize = (narrow ? 15 : 18) + 'px'; cols.innerHTML = head;
+    var before = {}; rowsEl.querySelectorAll('.row').forEach(function (r) { before[r.dataset.id] = r.style.transform; });
+    rowsEl.innerHTML = L.slice(from, to).map(function (x, i) {
+      return '<div class="row' + (sl.kind !== 'ach' && x.rank === 1 ? ' top1' : '') + (ST.lastScore && ST.lastScore.id === x.id && Date.now() - ST.lastScore.t < 12000 ? ' fresh' : '') + '" data-id="' + x.id + '" style="height:' + (rowH - gap) + 'px;transform:translateY(' + (i * rowH) + 'px)">' +
+        '<div class="ri" style="grid-template-columns:' + tpl + ';animation-delay:' + (animate === 'cascade' ? i * 70 : 0) + 'ms">' + rowHtml(x) + '</div></div>';
+    }).join('') || '<div class="empty-b"><span class="ast">' + STAR + '</span>' + ((b.rows || []).length ? 'Menunggu nilai alat ini' : 'Menunggu nilai pertama') + '</div>';
+    rowsEl.classList.toggle('cascade', animate === 'cascade');
+    if (animate === true) rowsEl.querySelectorAll('.row').forEach(function (r) {
+      var old = before[r.dataset.id];
+      if (old && old !== r.style.transform) { var nu = r.style.transform; r.style.transition = 'none'; r.style.transform = old; void r.offsetHeight; r.style.transition = ''; r.style.transform = nu; }
+      else if (!old) r.classList.add('pop');
     });
-    const nB = new Set(ST.slides.map((s) => s.b)).size;
-    document.getElementById('foot').textContent = `${(b.rows || []).length} dari ${c.competitors || '–'} atlet sudah dinilai${P.length > 1 ? ` · slide ${ST.pi + 1}/${P.length}` : ''}${nB > 1 ? ` · ${nB} kategori bergantian` : ''}`;
-    const pr = document.getElementById('prog'); pr.style.transition = 'none'; pr.style.width = '0';
-    if (P.length > 1 || ST.slides.length > 1) requestAnimationFrame(() => { pr.style.transition = `width ${D.page_secs || 8}s linear`; pr.style.width = '100%'; });
-    return P.length;
+    // peringkat sebelumnya per papan (untuk panah naik/turun)
+    var cur = {}; L.forEach(function (x) { cur[x.id] = x.rank; }); ST.prevRank[sk] = cur; void prev;
+    if (g.side) drawSide(F, b, sl, L);
+    var nB = new Set(ST.slides.map(function (s) { return s.b; })).size;
+    var foot = (b.rows || []).length + ' dari ' + (c.competitors || '–') + ' atlet sudah dinilai' + (P.length > 1 ? ' · slide ' + (ST.pi + 1) + '/' + P.length : '') + (nB > 1 ? ' · ' + nB + ' kategori bergantian' : '');
+    if (sl.kind === 'ach') foot += ' · Score = AA ÷ ' + (c.n_apps || 1) + ' alat · Gold ≥ 9,000 · Silver ≥ 8,500';
+    if (ST.view.slotDisc) foot += ' · TV ' + SLOT + ': ' + DN[ST.view.slotDisc];
+    document.getElementById('foot').textContent = foot;
+    var pr = document.getElementById('prog'); pr.style.transition = 'none'; pr.style.width = '0';
+    if (P.length > 1 || ST.slides.length > 1) requestAnimationFrame(function () { requestAnimationFrame(function () { pr.style.transition = 'width ' + (D.page_secs || 8) + 's linear'; pr.style.width = '100%'; }); });
   }
+  // panel samping (layout 2): nilai terakhir + tiga teratas
+  function drawSide(F, b, sl, L) {
+    var el = document.getElementById('side'); if (!el) return;
+    var ls = ST.lastScore && ST.lastScore.board === b.key ? ST.lastScore : null;
+    var lr = ls && (b.rows || []).find(function (r) { return r.id === ls.id; });
+    var a = lr && lr.apps && lr.apps[ls.code];
+    var top = sl.kind === 'ach' ? [] : L.slice(0, 3);
+    el.innerHTML = '<div class="sd-h">Nilai terakhir</div>' + (a ? '<div class="sd-last">' + phHtml(lr, 'ph', 'width:92px;height:116px;font-size:30px') +
+      '<div class="nm"><div class="n">' + esc(lr.name) + '</div><div class="c">' + esc(lr.club || '') + ' · ' + esc(appName(b, ls.code)) + '</div></div><div class="big">' + f3(a.total) + '</div></div>' : '<div class="sd-none">Belum ada</div>') +
+      (top.length ? '<div class="sd-h">Tiga teratas · ' + (sl.kind === 'aa' ? 'Serba Bisa' : esc(sl.name || '')) + '</div>' + top.map(function (x) { return '<div class="sd-top"><b class="rk r' + x.rank + '">' + x.rank + '</b><span>' + esc(x.name) + '</span><em>' + f3(x.total) + '</em></div>'; }).join('') : '');
+  }
+  var appName = function (b, code) { var a = (b.apparatus || []).find(function (x) { return x.code === code; }); return a ? a.name : code; };
+
+  // transisi antar slide: sapuan diagonal warna Jabar Open, judul berikutnya di tengah
+  var wiping = false;
+  function wipe(title, mid) {
+    var w = document.getElementById('wipe'); if (!w || wiping) { mid(); return; }
+    wiping = true; document.getElementById('wt').innerHTML = title;
+    w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
+    setTimeout(mid, 620);
+    setTimeout(function () { w.classList.remove('go'); wiping = false; }, 1500);
+  }
+  function slideTitle(i) {
+    var sl = ST.slides[i]; var b = ST.view.boards[sl.b]; var c = b.category || {};
+    return '<small>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</small>' + (sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Achievement' : esc(sl.name));
+  }
+
   function schedulePage() {
     clearTimeout(ST.timer);
-    if (ST.mode !== 'board') return;
-    ST.timer = setTimeout(() => {
-      const sl = ST.slides[ST.si]; const b = ST.feed.boards[sl.b];
-      const n = pagesOf(ranked(b.rows || [], sl).length).length;
-      ST.flash = null;
-      if (ST.pi + 1 < n) ST.pi++; else { ST.pi = 0; ST.si = (ST.si + 1) % Math.max(1, ST.slides.length); }
-      renderBoard(false); schedulePage();
-    }, ((ST.feed.display || {}).page_secs || 8) * 1000);
+    if (ST.mode !== 'board' || MOBILE || ST.revealing) return;
+    ST.timer = setTimeout(function () {
+      var sl = ST.slides[ST.si]; var b = ST.view.boards[sl.b];
+      var n = pagesOf(ranked(b.rows || [], sl).length, effLayout(ST.view.display || {})).length;
+      if (ST.pi + 1 < n) { ST.pi++; renderTV('cascade'); schedulePage(); return; }
+      var nx = (ST.si + 1) % Math.max(1, ST.slides.length);
+      if (nx === ST.si) { ST.pi = 0; renderTV('cascade'); schedulePage(); return; }
+      wipe(slideTitle(nx), function () { ST.si = nx; ST.pi = 0; renderTV('cascade'); });
+      schedulePage();
+    }, ((ST.view.display || {}).page_secs || 8) * 1000);
   }
 
-  // ---------------- layar khusus ----------------
+  // ---------------- sorotan nilai baru (layar penuh, TV) ----------------
+  function revealHtml(ev) {
+    var F = ST.view; var b = F.boards[ev.bi]; var c = b.category || {}; var r = (b.rows || []).find(function (x) { return x.id === ev.id; });
+    if (!r) return '';
+    var a = r.apps[ev.code] || {}; var ach = c.achievement;
+    var L = ranked(b.rows || [], { kind: 'app', code: ev.code }); var me = L.find(function (x) { return x.id === ev.id; });
+    var LA = ach ? [] : ranked(b.rows || [], { kind: 'aa' }); var meA = LA.find(function (x) { return x.id === ev.id; });
+    var nA = c.n_apps || (b.apparatus || []).length || 1;
+    var chips = [['D', a.d], ['E', a.e]].concat(a.a != null ? [['A', a.a]] : []).concat([['Pen', a.pen ? -a.pen : 0]]);
+    var badge;
+    if (ach) {
+      var done = r.n >= nA; var scv = r.total != null ? trunc3(r.total / nA) : null; var md = done ? ACH_MED(scv) : null;
+      badge = done ? '<div class="rv-rank"><small>Score</small><b>' + f3(scv) + '</b>' + (md ? '<span class="achm ' + md[0] + '">' + md[1] + '</span>' : '') + '</div>'
+        : '<div class="rv-rank"><small>Alat dinilai</small><b>' + r.n + '/' + nA + '</b></div>';
+    } else {
+      badge = '<div class="rv-rank' + (me && me.rank === 1 ? ' gold' : '') + '"><small>Peringkat ' + esc(appName(b, ev.code)) + '</small><b>' + (me ? me.rank : '–') + '</b>' +
+        (meA && (b.apparatus || []).length > 1 ? '<span class="aa">Serba Bisa: #' + meA.rank + ' · ' + f3(meA.total) + '</span>' : '') + '</div>';
+    }
+    return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + IMG + 'deco/star-gold.webp" alt=""><img class="deco rs2" src="' + IMG + 'deco/star-red.webp" alt=""><img class="deco rkw" src="' + IMG + 'deco/string-red.webp" alt=""></div>' +
+      '<div class="rv-tag"><span class="dot"></span>NILAI BARU' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
+      '<div class="rv-photo">' + phHtml(r, 'ph', '') + '</div>' +
+      '<div class="rv-body"><div class="rv-cat">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</div>' +
+      '<div class="rv-name">' + esc(r.name) + '</div><div class="rv-club">' + esc(r.club || '') + '</div>' +
+      '<div class="rv-app">' + esc(appName(b, ev.code)) + '</div>' +
+      '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="animation-delay:' + (700 + i * 140) + 'ms"><small>' + x[0] + '</small><b>' + (x[1] == null ? '–' : Number(x[1]).toFixed(3)) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b></div>' + badge + '</div>' +
+      '<div class="rv-unoff">Tidak resmi · hasil resmi di hasil.html</div>' +
+      (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<span style="--a:' + (i * 45) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
+  }
+  function countUp(el, to, ms) {
+    var t0 = performance.now();
+    var step = function (t) { var p = Math.min(1, (t - t0) / ms); var e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(3); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function revealNext() {
+    var D = (ST.view && ST.view.display) || {};
+    if (!ST.reveal.length || D.reveal === false || MOBILE) { ST.reveal = []; ST.revealing = false; return false; }
+    var ev = ST.reveal.shift(); var el = document.getElementById('rv');
+    var html = revealHtml(ev); if (!html) return revealNext();
+    ST.revealing = true; clearTimeout(ST.timer);
+    var secs = Math.max(3, Math.min(15, Number(D.reveal_secs) || 6)); if (ST.reveal.length >= 2) secs = Math.min(secs, 4);
+    el.innerHTML = html; el.className = 'rv show';
+    var tot = el.querySelector('.rv-total b'); setTimeout(function () { countUp(tot, Number(tot.dataset.to), 1300); }, 900);
+    setTimeout(function () {
+      el.className = 'rv hide';
+      setTimeout(function () { el.className = 'rv'; el.innerHTML = ''; if (!revealNext()) { ST.revealing = false; renderTV(true); schedulePage(); } }, 650);
+    }, secs * 1000);
+    return true;
+  }
+
+  // ---------------- layar khusus (TV & ponsel) ----------------
   function card(html, cls) {
     clearTimeout(ST.timer); camKey = '';
-    const st = document.getElementById('stage'); st.className = 'stage';
-    st.innerHTML = `<div class="hd"><img src="assets/img/brand/jabar-open-white.webp" alt="" width="600" height="409"><div class="tt"><div class="t1">Jabar Open 2026 · Live Score</div><div class="t2">Public Live View</div></div>
-      <div class="right"><div class="unoff">Tidak resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>
-      <div class="lv-card-c ${cls || ''}">${html}</div><div class="unoff-l">${UNOFF}</div><div class="ticker"><div class="tk" id="tk"></div></div>`;
+    if (MOBILE) { var m = document.getElementById('mbody'); if (m) m.innerHTML = '<div class="m-card ' + (cls || '') + '">' + html + '</div>'; var h = document.getElementById('mhead'); if (h) h.innerHTML = ''; return; }
+    var stage = document.getElementById('stage'); stage.classList.remove('app', 'ach');
+    document.getElementById('dmy').hidden = true; document.getElementById('foot').textContent = ''; document.getElementById('pg').textContent = '';
+    document.getElementById('prog').style.width = '0';
+    setHead('Jabar Open 2026 · Live Score', 'Public Live View', '');
+    document.getElementById('main').innerHTML = '<div class="lv-card-c ' + (cls || '') + '">' + html + '</div>';
     setTicker(ST.feed ? ST.feed.ticker : '');
   }
-  const fmtDay = (d) => `${HARI[new Date(d + 'T12:00:00+07:00').getUTCDay()]}, ${Number(d.slice(8, 10))} ${BLN[Number(d.slice(5, 7)) - 1]}`;
+  var fmtDay = function (d) { return HARI[new Date(d + 'T12:00:00+07:00').getUTCDay()] + ', ' + Number(d.slice(8, 10)) + ' ' + BLN[Number(d.slice(5, 7)) - 1]; };
   function idle(F) {
-    const n = F.next;
-    card(`<h2>Belum ada pertandingan yang sedang dinilai</h2>
-      ${n ? `<p>Berikutnya: <b>${esc(n.name)} ${esc(DN[n.discipline] || '')}</b>${n.title ? ' · ' + esc(n.title) : ''}<br>${fmtDay(n.day)} · ${String(n.start_time).slice(0, 5)} WIB</p>` : ''}
-      <p class="sm">Halaman ini berganti sendiri begitu nilai pertama diverifikasi. Jadwal lengkap: gimnastikjabaropen2026.com/startlist.html</p>`);
+    var n = F.next; var w = watchLink(F);
+    card('<span class="ast big">' + STAR + '</span><h2>Belum ada pertandingan yang sedang dinilai</h2>' +
+      (n ? '<p class="nx"><small>Berikutnya</small><b>' + esc(DN[n.discipline] || '') + ' · ' + esc(n.name) + '</b>' + (n.title ? '<span>' + esc(n.title) + '</span>' : '') + '<em>' + fmtDay(n.day) + ' · ' + String(n.start_time).slice(0, 5) + ' WIB</em></p>' : '') +
+      '<p class="sm">Halaman ini berganti sendiri begitu nilai pertama diverifikasi.</p>' +
+      (MOBILE ? '<p class="acts"><a href="startlist.html">Start list & jadwal</a>' + (w ? '<a href="' + esc(w) + '" target="_blank" rel="noopener">' + watchLabel(w) + '</a>' : '') + '</p>' : ''));
   }
-  let retryT = null;
+  var retryT = null;
   function full(F) {
     ST.mode = 'full'; unsubscribe();
-    const secs = 30 + Math.floor(Math.random() * 30);
-    card(`<h2>Live View sedang penuh</h2>
-      <p>Penonton online dibatasi <b>${F.cap || 50} perangkat</b> sekaligus agar layar di venue tetap lancar. Halaman ini mencoba lagi otomatis dalam <b id="cd">${secs}</b> detik.</p>
-      <p class="acts"><a href="hasil.html">Hasil resmi</a><a href="startlist.html">Start list & jadwal</a><a href="index.html">Situs Jabar Open 2026</a></p>`, 'wait');
-    let left = secs; clearInterval(retryT);
-    retryT = setInterval(() => { left--; const cd = document.getElementById('cd'); if (cd) cd.textContent = Math.max(0, left); if (left <= 0) { clearInterval(retryT); pull(); } }, 1000);
+    var secs = 30 + Math.floor(Math.random() * 30); var w = watchLink(F);
+    card('<h2>Live View sedang penuh</h2><p>Penonton online dibatasi <b>' + (F.cap || 50) + ' perangkat</b> sekaligus agar layar di venue tetap lancar. Mencoba lagi otomatis dalam <b id="cd">' + secs + '</b> detik.</p>' +
+      '<p class="acts">' + (w ? '<a class="pri" href="' + esc(w) + '" target="_blank" rel="noopener">' + watchLabel(w) + '</a>' : '') + '<a href="hasil.html">Hasil resmi</a><a href="startlist.html">Start list & jadwal</a></p>', 'wait');
+    var left = secs; clearInterval(retryT);
+    retryT = setInterval(function () { left--; var cd = document.getElementById('cd'); if (cd) cd.textContent = Math.max(0, left); if (left <= 0) { clearInterval(retryT); pull(); } }, 1000);
   }
 
-  // nilai baru terverifikasi: lompat ke papan/alat/halaman atlet itu, lalu sorot
+  // =====================================================================
+  //  PONSEL: kartu vertikal
+  // =====================================================================
+  var M = { board: null, tab: null, userPicked: false };
+  function shellM() {
+    document.body.className = 'is-m';
+    app.innerHTML = '<header class="m-top"><a href="index.html" class="m-logo"><img src="' + IMG + 'brand/jabar-open-white.webp" alt="Jabar Open 2026"><i></i><img src="' + IMG + 'brand/gi-jabar-white.webp" alt="GI Jawa Barat"></a>' +
+      '<span class="m-unoff">Tidak resmi</span><span class="m-live"><span class="dot" id="dot"></span>LIVE</span></header>' +
+      '<div class="m-dmy" id="dmy" hidden>' + DUMMY_TXT + '</div><div id="mcam"></div><nav class="m-sw" id="sw"></nav><div id="mhead"></div><main id="mbody" class="m-body"></main>' +
+      '<footer class="m-foot"><p>' + UNOFF + '</p><p class="acts"><a href="hasil.html">Hasil resmi</a><a href="startlist.html">Start list</a><a id="watch" target="_blank" rel="noopener" hidden></a></p></footer>' +
+      '<div class="m-ticker"><div class="tk" id="tk"></div></div><div class="m-toast" id="mtoast"></div>';
+  }
+  function renderM() {
+    var F = ST.view; var boards = (F.boards || []).filter(Boolean);
+    var withRows = boards.filter(function (b) { return (b.rows || []).length; }); var list = withRows.length ? withRows : boards.slice(0, 1);
+    if (!M.board || !list.some(function (b) { return b.key === M.board; })) { M.board = list[0].key; M.tab = null; }
+    var b = list.find(function (x) { return x.key === M.board; }); var c = b.category || {};
+    document.getElementById('dmy').hidden = b.mode !== 'dummy';
+    setTicker(b.mode === 'dummy' ? F.ticker_dummy : F.ticker); setWatch(F);
+    // kamera
+    var D = F.display || {}; var cam = camInfo(DEMO && q.get('cam') ? q.get('cam') : D.cam1) || camInfo(D.cam2);
+    var mc = document.getElementById('mcam'); var ck = cam ? (cam.src || cam.handle) : '';
+    if (mc.dataset.k !== ck) { mc.dataset.k = ck; mc.innerHTML = cam ? '<div class="m-cam">' + camHtml(cam, 0) + '</div>' : ''; hookCams(mc); }
+    // pilihan kategori
+    var sw = document.getElementById('sw');
+    sw.innerHTML = list.length > 1 ? list.map(function (x) { return '<button type="button" data-k="' + esc(x.key) + '" class="' + (x.key === M.board ? 'on' : '') + (x.mode === 'dummy' ? ' dm' : '') + '">' + esc(DS[x.category.discipline] || '') + ' · ' + esc(x.category.name) + '</button>'; }).join('') : '';
+    sw.querySelectorAll('button').forEach(function (x) { x.onclick = function () { M.board = x.dataset.k; M.tab = null; M.userPicked = true; renderM(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
+    // tab alat
+    var apps = b.apparatus || []; var tabs;
+    if (c.achievement) tabs = [{ k: 'ach', t: 'Urutan tampil' }];
+    else if (apps.length <= 1) tabs = [apps[0] ? { k: 'app:' + apps[0].code, t: apps[0].name } : { k: 'aa', t: 'Total' }];
+    else tabs = [{ k: 'aa', t: 'Serba Bisa' }].concat(apps.map(function (a) { return { k: 'app:' + a.code, t: a.name }; }));
+    if (!M.tab || !tabs.some(function (t) { return t.k === M.tab; })) M.tab = tabs[0].k;
+    var sess = sessLabel(F, c.discipline);
+    document.getElementById('mhead').innerHTML = '<section class="m-hero"><div class="m-eye">' + esc(DN[c.discipline] || '') + (sess ? ' · ' + esc(sess) : '') + (c.exhibition ? ' · Eksibisi' : '') + '</div>' +
+      '<h1>' + esc(c.name || '') + '</h1><div class="m-meta"><span>' + (b.rows || []).length + ' dari ' + (c.competitors || '–') + ' atlet dinilai</span></div>' +
+      '<span class="deco"><img src="' + IMG + 'deco/star-gold.webp" alt=""></span></section>' +
+      (tabs.length > 1 ? '<div class="m-tabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t.k + '" class="' + (t.k === M.tab ? 'on' : '') + '">' + esc(t.t) + '</button>'; }).join('') + '</div>' : '');
+    document.querySelectorAll('.m-tabs button').forEach(function (x) { x.onclick = function () { M.tab = x.dataset.t; renderM(); }; });
+    var sl = M.tab === 'ach' ? { kind: 'ach' } : M.tab === 'aa' ? { kind: 'aa' } : { kind: 'app', code: M.tab.slice(4) };
+    var L = ranked(b.rows || [], sl); var nA = c.n_apps || apps.length || 1;
+    var fresh = ST.lastScore && Date.now() - ST.lastScore.t < 15000 ? ST.lastScore.id : null;
+    var mb = document.getElementById('mbody'); var vk = M.board + '|' + M.tab; mb.classList.toggle('anim', M.vk !== vk); M.vk = vk;
+    mb.innerHTML = L.length ? L.map(function (x) {
+      if (sl.kind === 'ach') {
+        var done = x.n >= nA && x.total != null; var scv = x.total != null ? trunc3(x.total / nA) : null; var md = done ? ACH_MED(scv) : null;
+        return '<article class="mc' + (fresh === x.id ? ' fresh' : '') + '"><div class="mc-top"><b class="mc-rk so">' + esc(x.rank) + '</b>' + phHtml(x, 'mc-ph') +
+          '<div class="mc-nm"><b>' + esc(x.name) + '</b><span>' + esc(x.club || '') + '</span></div><div class="mc-tot"><small>Score</small><b>' + (done ? f3(scv) : '–') + '</b>' + (md ? '<span class="achm ' + md[0] + '">' + md[1] + '</span>' : '') + '</div></div>' +
+          '<div class="mc-apps">' + apps.map(function (a) { return '<span><small>' + esc(a.name) + '</small><b>' + (x.apps[a.code] ? f3(x.apps[a.code].total) : '–') + '</b></span>'; }).join('') + '<span><small>AA</small><b>' + f3(x.total) + '</b></span></div></article>';
+      }
+      return '<article class="mc' + (x.rank === 1 ? ' top1' : '') + (fresh === x.id ? ' fresh' : '') + '"><div class="mc-top"><b class="mc-rk r' + (x.rank <= 3 ? x.rank : 'n') + '">' + x.rank + '</b>' + phHtml(x, 'mc-ph') +
+        '<div class="mc-nm"><b>' + esc(x.name) + '</b><span>' + esc(x.club || '') + '</span></div><div class="mc-tot"><small>Total</small><b>' + f3(x.total) + '</b></div></div>' +
+        '<div class="mc-apps"><span><small>D</small><b>' + f3(x.d) + '</b></span><span><small>E</small><b>' + f3(x.e) + '</b></span>' + (x.a != null ? '<span><small>A</small><b>' + f3(x.a) + '</b></span>' : '') +
+        '<span><small>Pen</small><b>' + (x.pen ? '−' + f3(x.pen) : '0.000') + '</b></span>' + (sl.kind === 'aa' && (b.apparatus || []).length > 1 ? '<span><small>Alat</small><b>' + x.n + '/' + apps.length + '</b></span>' : '') + '</div></article>';
+    }).join('') : '<div class="m-card"><span class="ast big">' + STAR + '</span><h2>' + ((b.rows || []).length ? 'Menunggu nilai alat ini' : 'Menunggu nilai pertama') + '</h2></div>';
+  }
+  function toastM(ev) {
+    var b = ST.view.boards[ev.bi]; var r = b && (b.rows || []).find(function (x) { return x.id === ev.id; }); if (!r) return;
+    var a = r.apps[ev.code] || {}; var el = document.getElementById('mtoast');
+    el.innerHTML = '<button type="button">' + phHtml(r, 'mc-ph') + '<span><small>Nilai baru · ' + esc(appName(b, ev.code)) + '</small><b>' + esc(r.name) + '</b><em>' + esc(b.category.name) + '</em></span><strong>' + f3(a.total) + '</strong></button>';
+    el.className = 'm-toast show';
+    el.querySelector('button').onclick = function () { M.board = b.key; M.tab = b.category.achievement ? 'ach' : 'app:' + ev.code; el.className = 'm-toast'; renderM(); };
+    clearTimeout(el._t); el._t = setTimeout(function () { el.className = 'm-toast'; }, 6000);
+  }
+
+  // ---------------- pilihan arus (bilah TV) ----------------
+  function drawSwitch(F) {
+    var sw = document.getElementById('sw'); if (!sw || MOBILE) return;
+    var S = F.streams || [];
+    if (S.length < 2 && SEL === 'all') { sw.innerHTML = S.length === 1 ? '<span class="one">' + esc(DS[S[0].discipline] || '') + ' · ' + esc(S[0].name) + (S[0].mode === 'dummy' ? ' <i>SIMULASI</i>' : '') + '</span>' : ''; return; }
+    var btn = function (key, label, dm) { return '<button type="button" data-k="' + esc(key) + '" class="' + (SEL === key ? 'on' : '') + (dm ? ' dm' : '') + '">' + label + '</button>'; };
+    var html = btn('all', 'Bergantian semua');
+    S.forEach(function (s) { html += btn(s.key, esc(DS[s.discipline] || '') + ' · ' + esc(s.name) + (s.mode === 'dummy' ? ' <i>SIMULASI</i>' : ''), s.mode === 'dummy'); });
+    if (SEL !== 'all' && !S.some(function (s) { return s.key === SEL; })) html += btn(SEL, 'Kategori pilihan', false);
+    sw.innerHTML = html;
+    sw.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        SEL = b.dataset.k; var u = new URL(location.href);
+        if (SEL === 'all') { u.searchParams.delete('kat'); u.searchParams.delete('m'); } else { var p = SEL.split(':'); u.searchParams.set('kat', p[1]); u.searchParams.set('m', p[0]); }
+        history.replaceState(null, '', u); ST.si = 0; ST.pi = 0; ST.view = null; ST.sig = ''; pull();
+      };
+    });
+  }
+
+  // nilai baru terverifikasi sejak tarikan sebelumnya (urut waktu)
   function findNew(prev, F) {
-    let best = null;
-    (F.boards || []).forEach((b, bi) => b && (b.rows || []).forEach((r) => Object.entries(r.apps || {}).forEach(([code, a]) => {
-      const k = b.key + ':' + r.id + ':' + code; const at = Number(a.at || 0);
-      if (prev && (!prev[k] || prev[k] < at) && (!best || at > best.at)) best = { bi, id: r.id, code, at };
-    })));
-    return best;
+    var out = [];
+    (F.boards || []).forEach(function (b, bi) {
+      if (!b) return; (b.rows || []).forEach(function (r) {
+        Object.keys(r.apps || {}).forEach(function (code) {
+          var a = r.apps[code]; var k = b.key + ':' + r.id + ':' + code; var at = Number(a.at || 0);
+          if (prev && (!prev[k] || prev[k] < at)) out.push({ bi: bi, board: b.key, id: r.id, code: code, at: at });
+        });
+      });
+    });
+    return out.sort(function (a, b) { return a.at - b.at; }).slice(-4);
+  }
+  // perubahan peringkat untuk panah ▲▼ (dibandingkan dengan tarikan sebelumnya)
+  function computeMoves(F) {
+    var mv = {};
+    buildSlides(F).forEach(function (sl) {
+      if (sl.kind === 'ach') return; var b = F.boards[sl.b]; var sk = slideKey(sl, b); var prev = ST.prevRank[sk]; if (!prev) return;
+      var m = {}; ranked(b.rows || [], sl).forEach(function (x) { if (prev[x.id] && prev[x.id] !== x.rank) m[x.id] = prev[x.id] - x.rank; });
+      mv[sk] = Object.assign({}, ST.moves[sk] || {}, m);
+    });
+    return mv;
   }
 
-  let fetching = false, again = false, first = true, parked = false;
-  async function pull() {
+  var fetching = false, again = false, first = true, parked = false;
+  function pull() {
     if (parked) return;
     if (fetching) { again = true; return; }
     fetching = true;
-    try {
-      const [m, id] = SEL === 'all' ? [null, null] : SEL.split(':');
-      const F = await rpc('public_live_feed', { p_key: KEY, p_client: CID, p_cat: id ? Number(id) : null, p_mode: m, p_disc: DISC });
+    var p = SEL === 'all' ? [null, null] : SEL.split(':');
+    var fetchDisc = DISC;
+    rpc('public_live_feed', { p_key: KEY, p_client: CID, p_cat: p[1] ? Number(p[1]) : null, p_mode: p[0], p_disc: fetchDisc }).then(function (F0) {
       ST.okAt = Date.now();
-      if (F.paused) { ST.mode = 'paused'; ST.feed = null; card('<h2>Tayangan publik sedang dijeda sementara</h2><p>Silakan coba lagi beberapa saat lagi. Hasil resmi tetap ada di halaman Hasil.</p><p class="acts"><a href="hasil.html">Hasil resmi</a></p>'); return; }
-      if (F.full) { ST.feed = null; full(F); return; }
+      if (F0.paused) { ST.mode = 'paused'; ST.view = null; var w = watchLink(F0); card('<h2>Tayangan publik sedang dijeda sementara</h2><p>Silakan coba lagi beberapa saat lagi.</p><p class="acts">' + (w ? '<a class="pri" href="' + esc(w) + '" target="_blank" rel="noopener">' + watchLabel(w) + '</a>' : '') + '<a href="hasil.html">Hasil resmi</a></p>'); return; }
+      if (F0.full) { ST.view = null; full(F0); return; }
       clearInterval(retryT);
       if (ST.mode === 'full') first = true;
-      subscribe();
-      drawSwitch(F);
-      const prev = ST.lastSeen; const seen = {};
-      (F.boards || []).forEach((b) => b && (b.rows || []).forEach((r) => Object.entries(r.apps || {}).forEach(([code, a]) => { seen[b.key + ':' + r.id + ':' + code] = Number(a.at || 0); })));
-      const nw = first || ST.mode !== 'board' ? null : findNew(prev, F);
+      subscribe(); ST.feed = F0;
+      var F = applySlot(F0);
+      drawSwitch(F); setWatch(F);
+      var prev = ST.lastSeen; var seen = {};
+      (F.boards || []).forEach(function (b) { if (b) (b.rows || []).forEach(function (r) { Object.keys(r.apps || {}).forEach(function (code) { seen[b.key + ':' + r.id + ':' + code] = Number(r.apps[code].at || 0); }); }); });
+      var nw = first || ST.mode !== 'board' ? [] : findNew(prev, F);
       ST.lastSeen = seen;
-      const oldKeys = ST.feed ? JSON.stringify([ST.feed.display, (ST.feed.boards || []).map((b) => b && b.key)]) : '';
-      ST.feed = F;
-      if (!(F.boards || []).filter(Boolean).length) { ST.mode = 'idle'; idle(F); return; }
-      const cfgChanged = ST.mode !== 'board' || oldKeys !== JSON.stringify([F.display, F.boards.map((b) => b && b.key)]);
-      const ns = buildSlides(F);
-      if (cfgChanged || JSON.stringify(ns) !== JSON.stringify(ST.slides)) { const cur = ST.slides[ST.si]; ST.slides = ns; const k = cur ? ns.findIndex((s) => s.b === cur.b && s.kind === cur.kind && s.code === cur.code) : -1; ST.si = k >= 0 && !cfgChanged ? k : 0; if (cfgChanged) ST.pi = 0; }
-      if (cfgChanged) camKey = '';
-      ST.mode = 'board';
-      await photoUrls(F.boards.flatMap((b) => (b ? (b.rows || []).map((r) => r.photo) : [])));
-      if (nw) {
-        ST.flash = nw.id;
-        let si = ST.slides.findIndex((s) => s.b === nw.bi && s.kind === 'app' && s.code === nw.code);
-        const cur = ST.slides[ST.si];
-        if (cur && cur.b === nw.bi && cur.kind === 'aa') si = ST.si;
-        if (si < 0) si = ST.slides.findIndex((s) => s.b === nw.bi);
-        if (si >= 0) ST.si = si;
-        const sl = ST.slides[ST.si]; const L = ranked(F.boards[sl.b].rows || [], sl);
-        const idx = L.findIndex((x) => x.id === nw.id); const P = pagesOf(L.length);
-        const pi = P.findIndex(([a, b2]) => idx >= a && idx < b2);
-        const same = pi === ST.pi && cur === sl;
-        if (pi >= 0) ST.pi = pi;
-        renderBoard(same); ST.flash = null; schedulePage();
-      } else {
-        renderBoard(!first && !cfgChanged); if (first || cfgChanged) schedulePage();
+      if (!(F.boards || []).filter(Boolean).length) { ST.view = F; ST.mode = 'idle'; ST.sig = ''; idle(F); return; }
+      if (nw.length) { var last = nw[nw.length - 1]; ST.lastScore = { id: last.id, code: last.code, board: last.board, t: Date.now() }; }
+      ST.moves = computeMoves(F);
+      var sig = JSON.stringify([effLayout(F.display || {}), F.display, (F.boards || []).map(function (b) { return b && b.key; })]);
+      var cfgChanged = ST.mode !== 'board' || sig !== ST.sig; ST.sig = sig;
+      ST.view = F;
+      var ns = buildSlides(F);
+      if (cfgChanged || JSON.stringify(ns) !== JSON.stringify(ST.slides)) {
+        var cur = ST.slides[ST.si]; ST.slides = ns;
+        var k = cur ? ns.findIndex(function (s) { return s.b === cur.b && s.kind === cur.kind && s.code === cur.code; }) : -1;
+        ST.si = k >= 0 && !cfgChanged ? k : (first && SLOT === 2 && ns.length > 1 ? Math.floor(ns.length / 2) : 0); if (cfgChanged) ST.pi = 0;
       }
-      first = false;
-    } catch (e) {
-      if (first) card(`<h2>Gagal memuat</h2><p>${esc(e.message)}</p><p class="sm">Dicoba lagi otomatis.</p>`);
-    } finally {
+      if (cfgChanged) camKey = '';
+      var wasMode = ST.mode; ST.mode = 'board';
+      return photoUrls(F.boards.flatMap(function (b) { return b ? (b.rows || []).map(function (r) { return r.photo; }) : []; })).then(function () {
+        if (MOBILE) {
+          renderM(); if (nw.length) toastM(nw[nw.length - 1]);
+        } else {
+          if (nw.length) {
+            // arahkan papan ke slide/halaman atlet terakhir, lalu sorot
+            var ev = nw[nw.length - 1];
+            var si = ST.slides.findIndex(function (s) { return s.b === ev.bi && s.kind === 'app' && s.code === ev.code; });
+            var cs = ST.slides[ST.si]; if (cs && cs.b === ev.bi && (cs.kind === 'aa' || cs.kind === 'ach')) si = ST.si;
+            if (si < 0) si = ST.slides.findIndex(function (s) { return s.b === ev.bi; });
+            if (si >= 0) ST.si = si;
+            var sl = ST.slides[ST.si]; var L = ranked(F.boards[sl.b].rows || [], sl);
+            var idx = L.findIndex(function (x) { return x.id === ev.id; }); var P = pagesOf(L.length, effLayout(F.display || {}));
+            var pi = P.findIndex(function (r) { return idx >= r[0] && idx < r[1]; }); if (pi >= 0) ST.pi = pi;
+            ST.reveal = ST.reveal.concat(nw);
+            if (ST.revealing) return;
+            if (!revealNext()) { renderTV(true); schedulePage(); }
+          } else if (!ST.revealing) {
+            renderTV(first || cfgChanged || wasMode !== 'board' ? 'cascade' : true);
+            if (first || cfgChanged || wasMode !== 'board') schedulePage();
+          }
+        }
+        first = false;
+      });
+    }).catch(function (e) {
+      if (first) card('<h2>Gagal memuat</h2><p>' + esc(e.message) + '</p><p class="sm">Dicoba lagi otomatis.</p>');
+    }).then(function () {
       fetching = false;
-      const dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', Date.now() - ST.okAt > 45000);
+      var dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', Date.now() - ST.okAt > 45000);
       if (again) { again = false; pull(); }
-    }
+    });
   }
 
-  shell();
-  let t = null;
-  onTick = (p) => {
+  // =====================================================================
+  //  DEMO (?demo=1): data contoh untuk presentasi, tanpa server
+  // =====================================================================
+  var Demo = (function () {
+    var names = ['Alesha Putri Ramadhani', 'Kirana Ayu Lestari', 'Nadia Salsabila', 'Aurelia Putri Wijaya', 'Syifa Nurul Aini', 'Zahra Khairunnisa', 'Bunga Citra Lestari', 'Raisa Fitriani', 'Tiara Anjani', 'Dinda Maharani', 'Keisha Amalia', 'Naura Azzahra'];
+    var clubs = ['Bogor Gymnastics', 'Flexa Gym', 'Bandung Juara GC', 'Cirebon Gymnastic Club', 'Bekasi Star Gym', 'Depok Flip Academy'];
+    var apps = [{ code: 'VT', name: 'Vault' }, { code: 'UB', name: 'Uneven Bars' }, { code: 'BB', name: 'Balance Beam' }, { code: 'FX', name: 'Floor Exercise' }];
+    var seed = 7; var rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    var rows = names.map(function (n, i) { return { id: i + 1, name: n, club: clubs[i % clubs.length], photo: null, apps: {}, total: null, n: 0, start_order: i + 1 }; });
+    var queue = []; rows.forEach(function (r) { apps.forEach(function (a) { queue.push([r, a.code]); }); });
+    queue.sort(function () { return rnd() - 0.5; });
+    var t = 1000;
+    var score = function (r, code) {
+      var d = +(2 + rnd() * 1.8).toFixed(3), e = +(7.2 + rnd() * 1.9).toFixed(3), pen = rnd() < 0.15 ? 0.1 : 0;
+      r.apps[code] = { d: d, e: e, a: null, pen: pen, total: +(d + e - pen).toFixed(3), at: ++t };
+      r.n = Object.keys(r.apps).length; r.total = +Object.keys(r.apps).reduce(function (s, k) { return s + r.apps[k].total; }, 0).toFixed(3);
+    };
+    for (var i = 0; i < 26; i++) { var x = queue.shift(); score(x[0], x[1]); }
+    var lay = Number(q.get('lay')) || 2;
+    setInterval(function () { if (queue.length) { var x = queue.shift(); score(x[0], x[1]); onTick({}); } }, Number(q.get('every')) * 1000 || 14000);
+    return {
+      feed: function () {
+        var R = JSON.parse(JSON.stringify(rows.filter(function (r) { return r.n; })));
+        return { venue: true, display: { view: 'rotate', layout: lay, cam1: q.get('cam') || '', cam2: q.get('cam') || '', first_n: 6, next_n: 10, page_secs: Number(q.get('secs')) || 9, reveal: true, reveal_secs: 6 },
+          streams: [{ key: 'real:1', mode: 'real', id: 1, name: 'Level 4 · Pre Junior', discipline: 'WAG' }],
+          boards: [{ key: 'real:1', mode: 'real', category: { id: 1, name: 'Level 4 · Pre Junior', discipline: 'WAG', competitors: 12, exhibition: false, achievement: false, n_apps: 4 }, apparatus: apps, rows: R }],
+          sessions_now: [{ name: 'Sesi 2', discipline: 'WAG' }], ticker: 'CONTOH TAMPILAN (DEMO) · Nama dan nilai fiktif · Jabar Open 2026 · Gymnasium Arcamanik, Bandung · 12–20 Desember 2026', ticker_dummy: '' };
+      },
+      photo: function () { return null; }
+    };
+  })();
+
+  // ---------------- mulai ----------------
+  var built = null;
+  function build() {
+    MOBILE = !TV && mq.matches; built = MOBILE;
+    if (MOBILE) shellM(); else shellTV();
+    ST.sig = ''; camKey = ''; first = true; ST.lastSeen = {}; ST.reveal = []; ST.revealing = false;
+    pull();
+  }
+  var onMq = function () { if ((!TV && mq.matches) !== built) build(); };
+  if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+  build();
+  var t = null;
+  onTick = function () {
     if (ST.mode === 'full' || parked) return;
-    clearTimeout(t); t = setTimeout(pull, VENUE ? 0 : 300 + Math.random() * 2200);
+    clearTimeout(t); t = setTimeout(pull, VENUE || DEMO ? 0 : 300 + Math.random() * 2200);
   };
-  pull();
-  setInterval(() => { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 20000);
-  setInterval(() => { const dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', Date.now() - ST.okAt > 45000); }, 5000);
+  setInterval(function () { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 20000);
+  setInterval(function () { var dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', !DEMO && Date.now() - ST.okAt > 45000); }, 5000);
   // tab tersembunyi > 2 menit: lepas kursi supaya penonton lain bisa masuk
-  let hideT = null;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (!VENUE) hideT = setTimeout(() => { parked = true; unsubscribe(); leave(); }, 120000); }
+  var hideT = null;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (!VENUE && !DEMO) hideT = setTimeout(function () { parked = true; unsubscribe(); leave(); }, 120000); }
     else { clearTimeout(hideT); if (parked) { parked = false; first = true; } pull(); }
   });
-  addEventListener('pagehide', leave);
+  window.addEventListener('pagehide', leave);
 })();
