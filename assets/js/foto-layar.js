@@ -1,13 +1,16 @@
 /* =====================================================================
-   Jabar Open 2026 — Layar foto (foto.html), 11 Des 2026
-   Dibuka di peramban TV sudut foto (atau jendela kedua laptop di HDMI). Isinya dipilih dari Konsol panitia → Mode foto:
-   - TV sendiri: layar menampilkan kode 6 angka; operator mengetik kode itu di konsol (HP/laptop). Pesan lewat kanal
-     Realtime publik "jo-foto:<kode>". Konsol hanya mengirim PERMINTAAN; layar menyusun isinya sendiri dari hasil resmi
-     (foto-data.js + public_results), dan hanya menerima tautan pas foto dari Storage Supabase sendiri. Tanpa login di TV.
-   - Laptop di HDMI: BroadcastChannel "jo-foto" (peramban & situs yang sama).
-   Tiga tampilan: kosong (logo & pita medali), satu atlet (nama, medali, nilai, pas foto), podium (1–3).
+   Jabar Open 2026 — Mode foto (foto.html), 11 Des 2026 (versi sederhana)
+   Satu halaman di layar sudut foto (laptop di HDMI, atau TV dengan keyboard). Ketik nama atlet →
+   pilih → (bila punya beberapa prestasi) pilih yang ditampilkan → tampil layar penuh. Tanpa login.
+   Data:
+   - Hasil RESMI: public_results (kategori yang sudah dipublikasikan TD). Medali, peringkat, nilai.
+   - Nilai SEMENTARA: public_live_feed (kategori yang sedang tampil di live score, belum resmi).
+     Tampil dengan label "Nilai sementara · belum resmi", peringkat & nilai saja, tanpa medali.
+   - Pas foto: sama seperti live score (kebijakan "jo: live baca pas foto"): hanya atlet di kategori
+     yang sedang tampil di live score. Di luar itu inisial nama.
    Teks penting di bagian atas layar: atlet berdiri di depan TV menutupi bagian bawah.
-   ?demo=solo | podium | blank : contoh tampilan untuk uji.
+   Kontrol (kotak cari) tersembunyi 3 detik setelah tampil; gerakkan tetikus / tekan tombol untuk
+   memunculkan lagi. Esc = kembali ke layar kosong. ?demo=solo | podium | blank | sementara.
    ===================================================================== */
 (function () {
   'use strict';
@@ -16,11 +19,14 @@
   var MEDAL = { emas: 'Medali Emas', perak: 'Medali Perak', perunggu: 'Medali Perunggu' };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var initials = function (n) { return String(n || '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); };
+  var f3 = function (v) { return v == null ? '–' : Number(v).toFixed(3); };
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
 
   var fit = function () { var w = document.getElementById('wrap'); stage.style.transform = 'scale(' + Math.min(w.clientWidth / 1920, w.clientHeight / 1080) + ')'; };
   window.addEventListener('resize', fit); fit();
-  document.addEventListener('dblclick', function () { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); });
+  var fullscreen = function () { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); };
 
+  // ---------------- tampilan ----------------
   var head = function () {
     return '<div class="dots"></div><img class="st" src="' + IMG + 'deco/star-red.webp" alt="">' +
       '<header class="hd"><div class="logos"><img src="' + IMG + 'brand/jabar-open.webp" alt="Jabar Open 2026"><i></i><img class="gi" src="' + IMG + 'brand/gi-jabar.webp" alt="GI Jawa Barat"></div>' +
@@ -34,21 +40,20 @@
     var m = it.medal || ''; var place = it.place || (m === 'emas' ? 1 : m === 'perak' ? 2 : m === 'perunggu' ? 3 : '');
     return '<div class="md ' + esc(m || 'none') + '"><b>' + (it.ach ? '★' : esc(place)) + '</b></div>';
   };
+  var TMP = '<p class="interim">Nilai sementara · belum resmi · hasil resmi di gimnastikjabaropen2026.com</p>';
 
-  var badge = function () {};
   function render(p) {
     p = p || { kind: 'blank' };
-    render.body(p); badge();
-  }
-  render.body = function (p) {
     var c = p.cat || {};
     if (p.kind === 'solo') {
       var it = p.items[0];
+      var big = it.medal ? MEDAL[it.medal] : it.place ? 'Peringkat ' + esc(it.place) : esc(it.label);
+      var small = it.medal || it.place ? esc(it.label) + (it.score && it.score !== '–' ? ' · ' + (it.ach ? 'Score ' : '') + esc(it.score) : '') : (it.score && it.score !== '–' ? 'Score ' + esc(it.score) : '');
       stage.className = 'stage solo';
       stage.innerHTML = head() + '<main class="s">' + ph(it, 'pf') +
-        '<div class="tx"><p class="eye">' + esc(c.disc_name) + ' · ' + esc(c.name) + '</p>' +
+        '<div class="tx"><p class="eye">' + esc(c.disc_name) + ' · ' + esc(c.name) + '</p>' + (p.interim ? TMP : '') +
         '<p class="hi">Selamat,</p><h1>' + esc(it.name) + '</h1><p class="club">' + esc(it.club || '') + '</p>' +
-        '<div class="aw">' + disc(it) + '<div><b>' + (it.medal ? MEDAL[it.medal] : 'Peringkat ' + esc(it.place)) + '</b><span>' + esc(it.label) + (it.score && it.score !== '–' ? ' · ' + (it.ach ? 'Score ' : '') + esc(it.score) : '') + '</span></div></div></div></main>';
+        '<div class="aw">' + (it.medal || it.place || it.ach ? disc(it) : '') + '<div><b>' + big + '</b><span>' + small + '</span></div></div></div></main>';
     } else if (p.kind === 'podium') {
       var order = [1, 0, 2].map(function (i) { return p.items[i]; }).filter(Boolean);
       stage.className = 'stage podium';
@@ -61,77 +66,182 @@
       stage.innerHTML = head() + '<main class="b"><h1><span>Satu arena.</span><span><em>Empat disiplin.</em></span><span>Ratusan mimpi.</span></h1><p>Foto bersama para juara Jabar Open 2026</p></main>' +
         '<img class="ath" src="' + IMG + 'hero/athletes.webp" alt="">';
     }
-  };
+    UI.showing = p.kind !== 'blank';
+    UI.poke();
+  }
 
+  // ---------------- kontrol (di luar panggung, ukuran layar asli) ----------------
+  var UI = { showing: false, poke: function () {} };
   var q = new URLSearchParams(location.search);
   var demo = q.get('demo');
   if (demo) {
     var cat = { disc_name: 'Artistik Putri', name: 'Level 4 · Pre Junior' };
-    if (demo === 'solo') render({ kind: 'solo', cat: cat, items: [{ name: 'Kirana Ayu Lestari', club: 'Flexa Gym', medal: 'emas', place: 1, label: 'Serba Bisa', score: '47.449' }] });
-    else if (demo === 'podium') render({ kind: 'podium', cat: cat, label: 'Serba Bisa', items: [
-      { name: 'Kirana Ayu Lestari', club: 'Flexa Gym', medal: 'emas', place: 1, score: '47.449' },
-      { name: 'Syifa Nurul Aini', club: 'Bekasi Star Gym', medal: 'perak', place: 2, score: '46.804' },
-      { name: 'Tiara Anjani', club: 'Bandung Juara GC', medal: 'perunggu', place: 3, score: '45.045' }] });
-    else render();
-  } else render();
-
-  if ('BroadcastChannel' in window) {
-    var ch = new BroadcastChannel('jo-foto');
-    ch.onmessage = function (e) { if (e.data && e.data.type === 'show') render(e.data.payload); };
-    ch.postMessage({ type: 'hello' });
+    var D = {
+      solo: { kind: 'solo', cat: cat, items: [{ name: 'Kirana Ayu Lestari', club: 'Flexa Gym', medal: 'emas', place: 1, label: 'Serba Bisa', score: '47.449' }] },
+      sementara: { kind: 'solo', interim: true, cat: cat, items: [{ name: 'Kirana Ayu Lestari', club: 'Flexa Gym', place: 2, label: 'Serba Bisa', score: '47.449' }] },
+      podium: { kind: 'podium', cat: cat, label: 'Serba Bisa', items: [
+        { name: 'Kirana Ayu Lestari', club: 'Flexa Gym', medal: 'emas', place: 1, score: '47.449' },
+        { name: 'Syifa Nurul Aini', club: 'Bekasi Star Gym', medal: 'perak', place: 2, score: '46.804' },
+        { name: 'Tiara Anjani', club: 'Bandung Juara GC', medal: 'perunggu', place: 3, score: '45.045' }] }
+    };
+    render(D[demo] || null);
+    return;
   }
 
-  // ---------------- TV sendiri: kode 6 angka + Realtime ----------------
-  var C = window.JO_CONFIG;
-  if (demo || !C || !window.supabase || !window.JO_FOTO) { if (!demo && !('BroadcastChannel' in window)) stage.insertAdjacentHTML('beforeend', '<p class="warn">Layar foto tidak bisa tersambung. Muat ulang halaman.</p>'); return; }
-  var code = '';
-  try { code = localStorage.getItem('jo_foto_code') || ''; } catch (e) { /* abaikan */ }
-  if (!/^\d{6}$/.test(code)) {
-    var rnd = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(rnd);
-    code = String(100000 + rnd[0] % 900000);
-    try { localStorage.setItem('jo_foto_code', code); } catch (e) { /* abaikan */ }
-  }
-  var pretty = code.slice(0, 3) + ' ' + code.slice(3);
-  var online = false;
-  badge = function () {
-    var old = document.getElementById('cd'); if (old) old.parentNode.removeChild(old);
-    var big = stage.className.indexOf('blank') >= 0;
-    stage.insertAdjacentHTML('beforeend', big
-      ? '<div class="cd big" id="cd"><span>Kode layar</span><b>' + pretty + '</b><small>' + (online ? 'Panitia: Konsol → Mode foto → ketik kode ini' : 'Menyambung…') + '</small></div>'
-      : '<div class="cd" id="cd"><i class="' + (online ? 'on' : '') + '"></i>Kode ' + pretty + '</div>');
-  };
-  badge();
-
-  var PH = C.supabaseUrl + '/storage/v1/object/sign/dokumen/';
-  var okPhoto = function (u) { return typeof u === 'string' && u.indexOf(PH) === 0 && !/["'()\\<>\s]/.test(u); };
-  var cats = null, cfg = {}, loadedAt = 0;
-  var rpc = function (fn, args) {
-    return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
-      .then(function (r) { if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json(); });
-  };
-  var load = function () {
-    return Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config').catch(function () { return {}; })])
-      .then(function (x) { cats = x[0] || []; cfg = x[1] || {}; loadedAt = Date.now(); });
-  };
+  var C = window.JO_CONFIG, F = window.JO_FOTO;
+  if (!C || !window.supabase || !F) { render(); stage.insertAdjacentHTML('beforeend', '<p class="warn">Mode foto tidak bisa dimuat. Muat ulang halaman.</p>'); return; }
   var sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  var rt = sb.channel('jo-foto:' + code, { config: { broadcast: { self: false } } });
-  var say = function (ev, p) { rt.send({ type: 'broadcast', event: ev, payload: p || {} }); };
-  var handle = function (req) {
-    if (!req || typeof req !== 'object') return;
-    if (req.kind === 'blank') { render({ kind: 'blank' }); say('ack', { ok: true }); return; }
-    var attempt = function () { return F.build(cats, cfg, req, okPhoto); };
-    var F = window.JO_FOTO;
-    var first = cats ? attempt() : null;
-    // hasil belum dimuat, atau permintaan untuk hasil yang baru dipublikasikan: muat ulang (maks. sekali per 15 detik)
-    var p = first ? Promise.resolve(first) : (Date.now() - loadedAt > 15000 || !cats ? load().then(attempt) : Promise.resolve(null));
-    p.then(function (out) { if (out) { render(out); say('ack', { ok: true }); } else say('ack', { ok: false }); })
-      .catch(function () { say('ack', { ok: false }); });
+  var CID = (function () { var k = 'jo_foto_cid', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) { /* abaikan */ } if (!v) { v = 'foto-' + Math.random().toString(36).slice(2, 12); try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } } return v; })();
+  var rpc = function (fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); };
+  window.addEventListener('pagehide', function () {
+    try { fetch(C.supabaseUrl + '/rest/v1/rpc/public_live_leave', { method: 'POST', keepalive: true, headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_client: CID }) }); } catch (e) { /* abaikan */ }
+  });
+
+  document.body.insertAdjacentHTML('beforeend',
+    '<div class="ui" id="ui"><div class="bar"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Ketik nama atlet atau klub…">' +
+    '<button id="fs" type="button">Layar penuh</button></div><div class="list" id="list"></div><div class="pick" id="pick"></div>' +
+    '<p class="state" id="state">Memuat data…</p></div>');
+  var ui = document.getElementById('ui'), qi = document.getElementById('q'), list = document.getElementById('list'), pick = document.getElementById('pick'), state = document.getElementById('state');
+  document.getElementById('fs').onclick = function () { fullscreen(); qi.focus(); };
+  var hideT = null;
+  UI.poke = function () {
+    ui.classList.remove('hide'); document.body.classList.remove('nocur');
+    clearTimeout(hideT);
+    if (UI.showing) hideT = setTimeout(function () { if (document.activeElement === qi && qi.value) return; ui.classList.add('hide'); document.body.classList.add('nocur'); qi.blur(); }, 3000);
   };
-  rt.on('broadcast', { event: 'show' }, function (m) { handle(m && m.payload && m.payload.req); })
-    .on('broadcast', { event: 'ping' }, function () { say('hello'); })
-    .subscribe(function (st) {
-      online = st === 'SUBSCRIBED'; badge();
-      if (online) say('hello');
+  document.addEventListener('mousemove', function () { UI.poke(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (pick.innerHTML) { pick.innerHTML = ''; return; } if (qi.value) { qi.value = ''; drawList(); return; } render(); return; }
+    UI.poke();
+    if (document.activeElement !== qi && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { qi.focus(); }
+  });
+
+  // ---------------- data ----------------
+  var official = [], cfg = {}, live = [], photos = {}, loadedAt = 0, items = [];
+  var load = function () {
+    return Promise.all([
+      rpc('public_results', { p_discipline: null }).catch(function () { return null; }),
+      rpc('public_config').catch(function () { return {}; }),
+      rpc('public_live_feed', { p_key: null, p_client: CID, p_cat: null, p_mode: 'real', p_disc: null }).catch(function () { return null; })
+    ]).then(function (x) {
+      if (x[0]) official = x[0];
+      cfg = x[1] || cfg;
+      live = x[2] && x[2].boards ? x[2].boards.filter(function (b) { return b && b.mode === 'real' && b.category; }) : (x[2] && (x[2].paused || x[2].full) ? live : []);
+      loadedAt = Date.now();
+      index();
+      state.textContent = items.length ? '' : 'Belum ada nilai. Atlet muncul di sini setelah nilainya masuk.';
     });
-  load().catch(function () { /* dicoba lagi saat permintaan pertama */ });
+  };
+  // pas foto: path dari live feed (per entri), ditandatangani seperti live score
+  var photoPath = {};
+  var signPhotos = function (paths) {
+    var now = Date.now();
+    var need = paths.filter(function (p, i) { return p && paths.indexOf(p) === i && (!photos[p] || photos[p].exp < now); });
+    if (!need.length) return Promise.resolve();
+    return sb.storage.from('dokumen').createSignedUrls(need, 20 * 60).then(function (r) {
+      (r.data || []).forEach(function (x) { photos[x.path] = { url: x.signedUrl || null, exp: now + 15 * 60000 }; });
+    }).catch(function () { need.forEach(function (p) { photos[p] = { url: null, exp: now + 2 * 60000 }; }); });
+  };
+  var photoFor = function (entryId) { var p = photoPath[entryId]; return p && photos[p] && photos[p].url || null; };
+
+  // peringkat sementara (sama dengan papan live score)
+  var rankRows = function (rows, code) {
+    var L = rows.map(function (r) { var s = code ? r.apps && r.apps[code] && r.apps[code].total : r.total; return { r: r, t: s == null ? null : Number(s) }; })
+      .filter(function (x) { return x.t != null; }).sort(function (a, b) { return b.t - a.t; });
+    var out = {}; L.forEach(function (x, i) { out[x.r.id] = { rank: i && x.t === L[i - 1].t ? out[L[i - 1].r.id].rank : i + 1, total: x.t }; });
+    return out;
+  };
+
+  function index() {
+    var appName = F.appNamer(cfg);
+    var pub = {};
+    photoPath = {};
+    live.forEach(function (b) { (b.rows || []).forEach(function (r) { if (r.photo) photoPath[r.id] = r.photo; }); });
+    items = [];
+    official.forEach(function (c) {
+      pub[c.category_id] = true;
+      (c.results || []).forEach(function (r) {
+        var fs = F.feats(c, r, appName);
+        var opts = fs.map(function (f) { return { text: f.text, req: { kind: 'solo', c: c.category_id, e: r.entry_id, f: f.id } }; });
+        if (F.podiumRows(c).length) opts.push({ text: 'Foto podium kategori ini', req: { kind: 'podium', c: c.category_id } });
+        if (fs.length) items.push({ name: F.nameOf(r), club: r.club, cat: (F.DN[c.discipline] || '') + ' · ' + c.name_id, official: true, opts: opts, entry: r.entry_id });
+      });
+    });
+    live.forEach(function (b) {
+      var c = b.category; if (pub[c.id]) return;
+      var apps = b.apparatus || [], rows = b.rows || [];
+      var aa = rankRows(rows, null);
+      var per = {}; apps.forEach(function (a) { per[a.code] = rankRows(rows, a.code); });
+      var catOut = { name: c.name, disc_name: F.DN[c.discipline] || '' };
+      rows.forEach(function (r) {
+        var opts = [];
+        var mk = function (label, rk, total, ach) {
+          return { text: label + (rk && !ach ? ' · peringkat ' + rk : '') + ' · ' + f3(total), show: { kind: 'solo', interim: true, cat: catOut, entry: r.id,
+            items: [{ name: r.name, club: r.club, place: ach ? null : rk, label: label, score: f3(total) }] } };
+        };
+        if (c.achievement) { if (r.total != null) opts.push(mk('Achievement', null, r.total, true)); }
+        else {
+          if (apps.length > 1 && aa[r.id]) opts.push(mk('Serba Bisa', aa[r.id].rank, aa[r.id].total));
+          apps.forEach(function (a) { var x = per[a.code][r.id]; if (x) opts.push(mk(a.name || appName(c.discipline, a.code), x.rank, x.total)); });
+        }
+        if (opts.length) items.push({ name: r.name, club: r.club, cat: catOut.disc_name + ' · ' + c.name, official: false, opts: opts, entry: r.id });
+      });
+    });
+  }
+
+  // ---------------- cari & pilih ----------------
+  var sel = 0, shown = [];
+  function drawList() {
+    pick.innerHTML = '';
+    var t = norm(qi.value.trim());
+    if (!t) { list.innerHTML = ''; shown = []; return; }
+    shown = items.filter(function (it) { return norm(it.name).indexOf(t) >= 0 || norm(it.club).indexOf(t) >= 0; })
+      .sort(function (a, b) { return (norm(b.name).indexOf(t) === 0) - (norm(a.name).indexOf(t) === 0) || (b.official - a.official) || String(a.name).localeCompare(String(b.name)); })
+      .slice(0, 8);
+    sel = Math.min(sel, Math.max(shown.length - 1, 0));
+    list.innerHTML = shown.length ? shown.map(function (it, i) {
+      return '<button type="button" class="it' + (i === sel ? ' on' : '') + '" data-i="' + i + '"><span><b>' + esc(it.name) + '</b><small>' + esc(it.club || '') + ' · ' + esc(it.cat) + '</small></span>' +
+        '<em class="' + (it.official ? 'ok' : 'tmp') + '">' + (it.official ? 'Resmi' : 'Sementara') + '</em></button>';
+    }).join('') : '<p class="none">Tidak ditemukan. Atlet muncul setelah nilainya masuk live score atau hasilnya dipublikasikan.</p>';
+    Array.prototype.forEach.call(list.querySelectorAll('[data-i]'), function (b) { b.onclick = function () { choose(shown[Number(b.getAttribute('data-i'))]); }; });
+  }
+  qi.addEventListener('input', function () { sel = 0; drawList(); if (Date.now() - loadedAt > 30000) load().then(drawList); });
+  qi.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!shown.length) return; sel = (sel + (e.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; drawList(); }
+    else if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); choose(shown[sel]); }
+  });
+  function choose(it) {
+    list.innerHTML = '';
+    if (it.opts.length === 1) { go(it, it.opts[0]); return; }
+    pick.innerHTML = '<p>' + esc(it.name) + ' · pilih yang ditampilkan</p>' + it.opts.map(function (o, i) { return '<button type="button" data-o="' + i + '"' + (i === 0 ? ' class="on"' : '') + '>' + esc(o.text) + '</button>'; }).join('');
+    var bs = pick.querySelectorAll('[data-o]');
+    Array.prototype.forEach.call(bs, function (b) { b.onclick = function () { go(it, it.opts[Number(b.getAttribute('data-o'))]); }; });
+    if (bs[0]) bs[0].focus();
+  }
+  pick.addEventListener('keydown', function (e) {
+    var bs = Array.prototype.slice.call(pick.querySelectorAll('[data-o]')); var i = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); bs[(i + bs.length - 1) % bs.length].focus(); }
+  });
+  function go(it, o) {
+    pick.innerHTML = ''; qi.value = ''; qi.blur();
+    var entries = o.req && o.req.kind === 'podium'
+      ? F.podiumRows(official.filter(function (c) { return String(c.category_id) === String(o.req.c); })[0] || {}).map(function (r) { return r.entry_id; })
+      : [it.entry];
+    signPhotos(entries.map(function (e) { return photoPath[e]; })).then(function () {
+      var p;
+      if (o.show) { p = JSON.parse(JSON.stringify(o.show)); p.items[0].photo = photoFor(it.entry); }
+      else {
+        var ph = {};
+        official.forEach(function (c) { if (String(c.category_id) === String(o.req.c)) (c.results || []).forEach(function (r) { var u = photoFor(r.entry_id); if (u) ph[F.firstId(r)] = u; }); });
+        p = F.build(official, cfg, Object.assign({}, o.req, { ph: ph }));
+      }
+      render(p);
+    });
+  }
+
+  render();
+  qi.focus();
+  load().catch(function () { state.textContent = 'Data belum bisa dimuat. Periksa internet, lalu muat ulang.'; });
+  setInterval(function () { if (!UI.showing) load().catch(function () { /* coba lagi */ }); }, 60000);
 })();

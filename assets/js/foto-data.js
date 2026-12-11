@@ -1,8 +1,6 @@
 /* =====================================================================
-   Jabar Open 2026 — Mode foto: data bersama konsol & layar TV, 11 Des 2026
-   Konsol hanya MENGIRIM PERMINTAAN (kategori, entri, prestasi); isi layar (nama, klub, medali, nilai)
-   disusun di sini dari hasil resmi (public_results). Konsol dan layar TV memakai berkas yang sama,
-   jadi layar TV yang dipasangkan dengan kode hanya bisa menampilkan hasil resmi, bukan teks bebas.
+   Jabar Open 2026 — Mode foto: data hasil resmi untuk layar foto, 11 Des 2026
+   Permintaan (kategori, entri, prestasi) → isi layar (nama, klub, medali, nilai) dari hasil resmi (public_results).
    ES5 (peramban Smart TV).
    Permintaan: {kind:'blank'} | {kind:'solo', c, e, f} | {kind:'podium', c}, ditambah ph {athleteId: url}.
    f (prestasi): 'ach' | 'aa' | 'app:<kode alat>'.
