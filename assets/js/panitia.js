@@ -381,6 +381,7 @@
   // ---------------- kerangka ----------------
   // ikon garis sederhana (24x24)
   const IC = {
+    camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
     gantt: '<path d="M4 5h9M7 10h10M5 15h7M10 20h10"/>',
     org: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
     coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
@@ -479,7 +480,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1112a';
+  const MOD_V = '1112b';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -519,6 +520,7 @@
     ['aturan', 'Aturan pendaftaran', () => canSee(), pageRules, 'check', 'Pertandingan'],
     ['juri', 'Pendaftaran juri', () => isAdmin(), pageJury, 'whistle', 'Pertandingan'],
     ['konsol-juri', 'Konsol juri ↗', () => isSuper() || isTD(), (v) => { location.href = '../juri/'; v.innerHTML = '<p class="empty">Membuka konsol juri…</p>'; }, 'pen', 'Pertandingan'],
+    ['foto', 'Mode foto', () => isAdmin(), modPage('foto', 'page'), 'camera', 'Pertandingan'],
     ['mitra', 'Calon mitra', () => ME && ['owner', 'superadmin', 'bendahara'].includes(ME.role), pageLeads, 'users', 'Proyek'],
     ['gantt', 'Gantt', () => pmView(), modPage('proyek', 'gantt'), 'gantt', 'Proyek'],
     ['struktur', 'Struktur', () => pmOn() && isOwner(), modPage('proyek', 'struktur'), 'org', 'Proyek'],
