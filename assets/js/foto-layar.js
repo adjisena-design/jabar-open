@@ -1,7 +1,10 @@
 /* =====================================================================
    Jabar Open 2026 — Layar foto (foto.html), 11 Des 2026
-   Jendela kedua yang ditaruh di TV sudut foto. Isinya dikirim dari Konsol panitia → Mode foto
-   lewat BroadcastChannel "jo-foto" (peramban & situs yang sama, tanpa server).
+   Dibuka di peramban TV sudut foto (atau jendela kedua laptop di HDMI). Isinya dipilih dari Konsol panitia → Mode foto:
+   - TV sendiri: layar menampilkan kode 6 angka; operator mengetik kode itu di konsol (HP/laptop). Pesan lewat kanal
+     Realtime publik "jo-foto:<kode>". Konsol hanya mengirim PERMINTAAN; layar menyusun isinya sendiri dari hasil resmi
+     (foto-data.js + public_results), dan hanya menerima tautan pas foto dari Storage Supabase sendiri. Tanpa login di TV.
+   - Laptop di HDMI: BroadcastChannel "jo-foto" (peramban & situs yang sama).
    Tiga tampilan: kosong (logo & pita medali), satu atlet (nama, medali, nilai, pas foto), podium (1–3).
    Teks penting di bagian atas layar: atlet berdiri di depan TV menutupi bagian bawah.
    ?demo=solo | podium | blank : contoh tampilan untuk uji.
@@ -32,8 +35,12 @@
     return '<div class="md ' + esc(m || 'none') + '"><b>' + (it.ach ? '★' : esc(place)) + '</b></div>';
   };
 
+  var badge = function () {};
   function render(p) {
     p = p || { kind: 'blank' };
+    render.body(p); badge();
+  }
+  render.body = function (p) {
     var c = p.cat || {};
     if (p.kind === 'solo') {
       var it = p.items[0];
@@ -54,7 +61,7 @@
       stage.innerHTML = head() + '<main class="b"><h1><span>Satu arena.</span><span><em>Empat disiplin.</em></span><span>Ratusan mimpi.</span></h1><p>Foto bersama para juara Jabar Open 2026</p></main>' +
         '<img class="ath" src="' + IMG + 'hero/athletes.webp" alt="">';
     }
-  }
+  };
 
   var q = new URLSearchParams(location.search);
   var demo = q.get('demo');
@@ -72,7 +79,59 @@
     var ch = new BroadcastChannel('jo-foto');
     ch.onmessage = function (e) { if (e.data && e.data.type === 'show') render(e.data.payload); };
     ch.postMessage({ type: 'hello' });
-  } else {
-    stage.insertAdjacentHTML('beforeend', '<p class="warn">Peramban ini tidak mendukung layar foto. Pakai Chrome atau Edge terbaru.</p>');
   }
+
+  // ---------------- TV sendiri: kode 6 angka + Realtime ----------------
+  var C = window.JO_CONFIG;
+  if (demo || !C || !window.supabase || !window.JO_FOTO) { if (!demo && !('BroadcastChannel' in window)) stage.insertAdjacentHTML('beforeend', '<p class="warn">Layar foto tidak bisa tersambung. Muat ulang halaman.</p>'); return; }
+  var code = '';
+  try { code = localStorage.getItem('jo_foto_code') || ''; } catch (e) { /* abaikan */ }
+  if (!/^\d{6}$/.test(code)) {
+    var rnd = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(rnd);
+    code = String(100000 + rnd[0] % 900000);
+    try { localStorage.setItem('jo_foto_code', code); } catch (e) { /* abaikan */ }
+  }
+  var pretty = code.slice(0, 3) + ' ' + code.slice(3);
+  var online = false;
+  badge = function () {
+    var old = document.getElementById('cd'); if (old) old.parentNode.removeChild(old);
+    var big = stage.className.indexOf('blank') >= 0;
+    stage.insertAdjacentHTML('beforeend', big
+      ? '<div class="cd big" id="cd"><span>Kode layar</span><b>' + pretty + '</b><small>' + (online ? 'Panitia: Konsol → Mode foto → ketik kode ini' : 'Menyambung…') + '</small></div>'
+      : '<div class="cd" id="cd"><i class="' + (online ? 'on' : '') + '"></i>Kode ' + pretty + '</div>');
+  };
+  badge();
+
+  var PH = C.supabaseUrl + '/storage/v1/object/sign/dokumen/';
+  var okPhoto = function (u) { return typeof u === 'string' && u.indexOf(PH) === 0 && !/["'()\\<>\s]/.test(u); };
+  var cats = null, cfg = {}, loadedAt = 0;
+  var rpc = function (fn, args) {
+    return fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
+      .then(function (r) { if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json(); });
+  };
+  var load = function () {
+    return Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config').catch(function () { return {}; })])
+      .then(function (x) { cats = x[0] || []; cfg = x[1] || {}; loadedAt = Date.now(); });
+  };
+  var sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  var rt = sb.channel('jo-foto:' + code, { config: { broadcast: { self: false } } });
+  var say = function (ev, p) { rt.send({ type: 'broadcast', event: ev, payload: p || {} }); };
+  var handle = function (req) {
+    if (!req || typeof req !== 'object') return;
+    if (req.kind === 'blank') { render({ kind: 'blank' }); say('ack', { ok: true }); return; }
+    var attempt = function () { return F.build(cats, cfg, req, okPhoto); };
+    var F = window.JO_FOTO;
+    var first = cats ? attempt() : null;
+    // hasil belum dimuat, atau permintaan untuk hasil yang baru dipublikasikan: muat ulang (maks. sekali per 15 detik)
+    var p = first ? Promise.resolve(first) : (Date.now() - loadedAt > 15000 || !cats ? load().then(attempt) : Promise.resolve(null));
+    p.then(function (out) { if (out) { render(out); say('ack', { ok: true }); } else say('ack', { ok: false }); })
+      .catch(function () { say('ack', { ok: false }); });
+  };
+  rt.on('broadcast', { event: 'show' }, function (m) { handle(m && m.payload && m.payload.req); })
+    .on('broadcast', { event: 'ping' }, function () { say('hello'); })
+    .subscribe(function (st) {
+      online = st === 'SUBSCRIBED'; badge();
+      if (online) say('hello');
+    });
+  load().catch(function () { /* dicoba lagi saat permintaan pertama */ });
 })();

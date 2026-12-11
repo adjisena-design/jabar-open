@@ -65,3 +65,13 @@ html,body{margin:0;height:100%;background:#dfe6f0;font-family:'Hanken Grotesk',s
 .ath{position:absolute;left:862px;top:120px;width:1177px;z-index:0}
 .blank .strip{bottom:-40px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* kode layar (TV sendiri) */
+.cd{position:absolute;right:28px;bottom:22px;z-index:6;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);
+  border-radius:999px;padding:8px 18px;font-size:20px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.cd i{width:10px;height:10px;border-radius:50%;background:#c3ccd9}.cd i.on{background:#16a34a}
+.cd.big{right:auto;left:110px;bottom:auto;top:626px;flex-direction:column;align-items:flex-start;gap:2px;border-radius:26px;padding:22px 34px 24px;
+  border:0;box-shadow:0 24px 60px -28px rgba(19,40,74,.5);color:var(--ink)}
+.cd.big span{font-size:22px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.cd.big b{font-size:84px;font-weight:900;letter-spacing:.04em;line-height:1;font-variant-numeric:tabular-nums}
+.cd.big small{font-size:22px;font-weight:600;color:var(--muted);margin-top:6px}
