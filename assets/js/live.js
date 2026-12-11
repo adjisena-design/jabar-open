@@ -15,7 +15,7 @@
   'use strict';
   var C = window.JO_CONFIG;
   var q = new URLSearchParams(location.search);
-  var DEMO = q.get('demo') === '1';
+  var DEMO = q.get('demo') === '1' || window.JO_LIVE_DEMO === true;   // JO_LIVE_DEMO: halaman demo terpisah
   var sb = DEMO ? null : window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   var app = document.getElementById('app');
   var KEY = q.get('k') || null;
@@ -120,7 +120,7 @@
 
   // ---------------- data papan ----------------
   var ST = { feed: null, view: null, slides: [], si: 0, pi: 0, lastSeen: {}, okAt: 0, timer: null, photos: {}, mode: 'board',
-    prevRank: {}, moves: {}, reveal: [], revealing: false, lastScore: null, sig: '' };
+    prevRank: {}, prevTot: {}, rolled: {}, moves: {}, reveal: [], revealing: false, lastScore: null, sig: '' };
 
   function ranked(rows, sl) {
     if (sl.kind === 'ach') {
@@ -233,7 +233,6 @@
       '<div id="main"></div>' +
       '<div class="prog" id="prog"></div><div class="unoff-l">' + UNOFF + '</div><div class="foot" id="foot"></div>' +
       '<div class="ticker"><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>' +
-      '<div class="wipe" id="wipe"><i class="w1"></i><i class="w2"></i><i class="w3"><span class="wst"><img src="' + IMG + 'deco/star-red.webp" alt=""></span><b id="wt"></b></i></div>' +
       '<div class="rv" id="rv"></div></div></div>';
     var fit = function () { var w = document.getElementById('wrap'); var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = 'scale(' + s + ')'; };
     window.addEventListener('resize', fit); fit();
@@ -355,6 +354,16 @@
         '<div class="ri" style="grid-template-columns:' + tpl + ';animation-delay:' + (animate === 'cascade' ? i * 70 : 0) + 'ms">' + rowHtml(x) + '</div></div>';
     }).join('') || '<div class="empty-b"><span class="ast">' + STAR + '</span>' + ((b.rows || []).length ? 'Menunggu nilai alat ini' : 'Menunggu nilai pertama') + '</div>';
     rowsEl.classList.toggle('cascade', animate === 'cascade');
+    // total atlet yang baru dinilai bergulir dari nilai lama ke nilai baru (sekali saja)
+    var prevT = ST.prevTot[sk] || {};
+    if (sl.kind !== 'ach' && ST.lastScore && Date.now() - ST.lastScore.t < 12000) {
+      var fx = L.find(function (x) { return x.id === ST.lastScore.id; }); var rkey = fx && sk + '|' + fx.id + '|' + fx.total;
+      if (fx && !ST.rolled[rkey] && prevT[fx.id] !== fx.total) {
+        ST.rolled[rkey] = 1; var tEl = rowsEl.querySelector('.row[data-id="' + fx.id + '"] .sc.tot');
+        if (tEl) setTimeout(function () { rollScore(tEl, prevT[fx.id] || 0, fx.total, 1800); }, 350);
+      }
+    }
+    var ctot = {}; L.forEach(function (x) { ctot[x.id] = x.total; }); ST.prevTot[sk] = ctot;
     if (animate === true) rowsEl.querySelectorAll('.row').forEach(function (r) {
       var old = before[r.dataset.id];
       if (old && old !== r.style.transform) { var nu = r.style.transform; r.style.transition = 'none'; r.style.transform = old; void r.offsetHeight; r.style.transition = ''; r.style.transform = nu; }
@@ -384,19 +393,120 @@
   }
   var appName = function (b, code) { var a = (b.apparatus || []).find(function (x) { return x.code === code; }); return a ? a.name : code; };
 
-  // transisi antar slide: sapuan diagonal warna Jabar Open, judul berikutnya di tengah
-  var wiping = false;
-  function wipe(title, mid) {
-    var w = document.getElementById('wipe'); if (!w || wiping) { mid(); return; }
-    wiping = true; document.getElementById('wt').innerHTML = title;
-    w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
-    setTimeout(mid, 620);
-    setTimeout(function () { w.classList.remove('go'); wiping = false; }, 1500);
+  // ---------------- angka bergulir (Odometer dari adjisena.com, milik sendiri) ----------------
+  // Nilai x 1000 sebagai bilangan bulat; pemisah ribuan "." = koma desimal skor (12193 -> 12.193).
+  // Kolom satuan berputar terus; kolom lebih tinggi hanya berputar saat kolom di bawahnya lewat 9 -> 0.
+  var ODO_EASE = function (t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); };
+  function odometer(el, opts) {
+    opts = opts || {};
+    var sep = opts.sep == null ? '.' : opts.sep, dur = opts.duration || 700, minCols = opts.minDigits || 4;
+    var cols = [], seps = [], cur = 0, from = 0, to = 0, t0 = 0, raf = 0;
+    el.classList.add('odo'); el.innerHTML = '';
+    var strip = '<span class="odo-s">' + '01234567890'.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</span>';
+    var digits = function (v) { return Math.max(minCols, String(Math.floor(Math.abs(v))).length); };
+    var ensure = function (n) {
+      while (cols.length < n) {
+        var p = cols.length;
+        if (p > 0 && p % 3 === 0 && sep) { var s = document.createElement('span'); s.className = 'odo-sep'; s.textContent = sep; el.insertBefore(s, el.firstChild); seps[p] = s; }
+        var c = document.createElement('span'); c.className = 'odo-c'; c.innerHTML = strip; el.insertBefore(c, el.firstChild); cols.push(c);
+      }
+    };
+    var paint = function (v) {
+      ensure(Math.max(digits(v), digits(to)));
+      var live = digits(v);   // kolom puluhan muncul (melebar) begitu angka melewati 10
+      for (var p = 0; p < cols.length; p++) {
+        var unit = Math.pow(10, p), pos = Math.floor(v / unit) % 10;
+        if (p === 0) pos = v % 10; else { var r = (v % unit) - (unit - 1); if (r > 0) pos += r; }   // berputar hanya saat bagian bawah lewat ...9 -> ...0
+        cols[p].firstChild.style.transform = 'translateY(' + (-pos * 1.2).toFixed(4) + 'em)';
+        var on = p < live; cols[p].classList.toggle('off', !on); if (seps[p]) seps[p].classList.toggle('off', !on);
+      }
+    };
+    var tick = function (now) {
+      var k = Math.min(1, (now - t0) / dur); cur = from + (to - from) * ODO_EASE(k); paint(Math.max(0, cur));
+      if (k < 1) raf = requestAnimationFrame(tick); else { raf = 0; cur = to; paint(to); if (opts.onDone) opts.onDone(); }
+    };
+    var api = {
+      set: function (v, o) {
+        to = Math.max(0, Math.round(v));
+        if ((o && o.instant) || REDUCED()) { cancelAnimationFrame(raf); raf = 0; cur = to; paint(to); if (!(o && o.instant) && opts.onDone) opts.onDone(); return api; }
+        if (o && o.duration) dur = o.duration;
+        from = cur; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(tick); return api;
+      }
+    };
+    api.set(opts.value || 0, { instant: true });
+    return api;
   }
-  function slideTitle(i) {
-    var sl = ST.slides[i]; var b = ST.view.boards[sl.b]; var c = b.category || {};
-    return '<small>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</small>' + (sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Achievement' : esc(sl.name));
+  var REDUCED = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var k1000 = function (v) { return Math.round(Number(v || 0) * 1000); };
+  // gulirkan angka skor di elemen (teks "12.193") dari nilai lama ke nilai baru
+  function rollScore(el, fromV, toV, ms, onDone) {
+    if (!el) return; var neg = toV < 0;
+    el.textContent = ''; if (neg) el.appendChild(document.createTextNode('−'));
+    var s = document.createElement('span'); el.appendChild(s);
+    odometer(s, { value: k1000(Math.abs(fromV || 0)), onDone: onDone }).set(k1000(Math.abs(toV)), { duration: ms || 1400 });
   }
+
+  // ---------------- Page turn: gelombang warna Jabar Open, halaman berikutnya menunggu di belakangnya ----------------
+  // Mengikuti "Page turn" (glass-sweep) di adjisena.com, tetapi ringan: tanpa WebGL & View Transitions (tidak ada di
+  // banyak browser Smart TV). Gambar halaman lama (salinan DOM) ditaruh di depan, halaman baru langsung dipasang di
+  // belakangnya; gelombang melintas dan memotong halaman lama tepat di belakang punggungnya. Hanya transform.
+  // Warna dari belakang ke depan: navy, biru Jabar Open, merah-oranye, emas, garis krem.
+  var PT = { W: 1920, H: 1080, bulge: 130, edge: 370, wake: 900, run: 1650 };
+  var turning = false;
+  function waveSvg() {
+    var W = PT.wake + 40, H = PT.H, bulge = PT.bulge, front = PT.wake;
+    // garis depan melengkung: tengah memimpin, ujung atas & bawah tertinggal sebanyak bulge
+    var curve = function (off) {
+      var pts = [];
+      for (var y = -60; y <= H + 60; y += 40) { var t = (y - H / 2) / (H / 2 + 60); pts.push([front - off - bulge * t * t, y]); }
+      return pts;
+    };
+    var band = function (o1, o2, fill) {
+      var a = curve(o1), b = curve(o2).reverse();
+      return '<path fill="' + fill + '" d="M' + a.concat(b).map(function (p) { return p[0].toFixed(1) + ' ' + p[1]; }).join(' L') + 'Z"/>';
+    };
+    var dots = ''; for (var i = 0; i < 26; i++) { var dy = (i * 97) % H, dx = front - 380 - ((i * 53) % 420); dots += '<circle cx="' + dx + '" cy="' + dy + '" r="' + (2 + (i % 3)) + '" fill="#f1dc9f" opacity="' + (0.35 + (i % 4) * 0.15) + '"/>'; }
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' +
+      '<linearGradient id="ptw" x1="0" x2="1"><stop offset="0" stop-color="#13284a" stop-opacity="0"/><stop offset=".42" stop-color="#13284a" stop-opacity=".9"/><stop offset="1" stop-color="#13284a"/></linearGradient>' +
+      '<linearGradient id="ptb" x1="0" x2="1"><stop offset="0" stop-color="#13284a"/><stop offset="1" stop-color="#2c4c7b"/></linearGradient>' +
+      '<linearGradient id="ptr" x1="0" x2="1"><stop offset="0" stop-color="#e2452a"/><stop offset="1" stop-color="#ff7a52"/></linearGradient>' +
+      '<linearGradient id="ptg" x1="0" x2="1"><stop offset="0" stop-color="#e4c87d"/><stop offset="1" stop-color="#f6e3a8"/></linearGradient></defs>' +
+      band(330, front, 'url(#ptw)') + band(180, 330, 'url(#ptb)') + band(66, 180, 'url(#ptr)') + band(10, 66, 'url(#ptg)') + band(0, 10, '#fff4d6') + dots + '</svg>';
+  }
+  var easeIO = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+  function turn(from, change, done) {
+    var st = document.getElementById('stage');
+    if (!st || turning || MOBILE || REDUCED()) { change(); if (done) done(); return; }
+    turning = true;
+    var W = PT.W, right = from === 'right';
+    var old = document.createElement('div'); old.className = 'pt-old';
+    var inner = document.createElement('div'); inner.className = 'pt-in';
+    Array.prototype.forEach.call(st.children, function (c) {
+      if (/pt-|wipe/.test(c.className) || c.id === 'wipe') return;
+      if (c.id === 'rv' && !/show/.test(c.className)) return;
+      inner.appendChild(c.cloneNode(true));
+    });
+    inner.querySelectorAll('iframe').forEach(function (f) { var d = document.createElement('div'); d.className = 'cam-ph'; f.parentNode.replaceChild(d, f); });
+    inner.querySelectorAll('[id]').forEach(function (e) { e.removeAttribute('id'); });
+    inner.style.background = getComputedStyle(st).backgroundImage !== 'none' ? getComputedStyle(st).backgroundImage : '#fff';
+    old.appendChild(inner);
+    var wave = document.createElement('div'); wave.className = 'pt-wave' + (right ? ' rt' : ''); wave.innerHTML = waveSvg();
+    st.appendChild(old); st.appendChild(wave);
+    inner.style.transformOrigin = (right ? '100%' : '0%') + ' 50%';
+    try { change(); } catch (e) { /* halaman baru tetap diganti */ }
+    var startX = -10, endX = W + PT.wake + 20, t0 = performance.now(), dur = PT.run;
+    var frame = function (now) {
+      var k = Math.min(1, (now - t0) / dur), X = startX + (endX - startX) * easeIO(k);
+      var cut = Math.max(0, X - PT.edge);                      // berapa banyak halaman lama sudah tergulung
+      var lean = 1 - 0.035 * Math.min(1, k * 2.2);             // halaman lama sedikit "condong" menjauh
+      if (right) { old.style.transform = 'translateX(' + (-cut) + 'px)'; inner.style.transform = 'translateX(' + cut + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (W - X + PT.wake) + 'px) scaleX(-1)'; }
+      else { old.style.transform = 'translateX(' + cut + 'px)'; inner.style.transform = 'translateX(' + (-cut) + 'px) scale(' + lean + ')'; wave.style.transform = 'translateX(' + (X - PT.wake) + 'px)'; }
+      if (k < 1) requestAnimationFrame(frame);
+      else { old.remove(); wave.remove(); turning = false; if (done) done(); }
+    };
+    requestAnimationFrame(frame);
+  }
+  function slideTitle() { return ''; }
 
   function schedulePage() {
     clearTimeout(ST.timer);
@@ -407,7 +517,7 @@
       if (ST.pi + 1 < n) { ST.pi++; renderTV('cascade'); schedulePage(); return; }
       var nx = (ST.si + 1) % Math.max(1, ST.slides.length);
       if (nx === ST.si) { ST.pi = 0; renderTV('cascade'); schedulePage(); return; }
-      wipe(slideTitle(nx), function () { ST.si = nx; ST.pi = 0; renderTV('cascade'); });
+      turn('right', function () { ST.si = nx; ST.pi = 0; renderTV('cascade'); });
       schedulePage();
     }, ((ST.view.display || {}).page_secs || 8) * 1000);
   }
@@ -436,15 +546,23 @@
       '<div class="rv-body"><div class="rv-cat">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</div>' +
       '<div class="rv-name">' + esc(r.name) + '</div><div class="rv-club">' + esc(r.club || '') + '</div>' +
       '<div class="rv-app">' + esc(appName(b, ev.code)) + '</div>' +
-      '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="animation-delay:' + (700 + i * 140) + 'ms"><small>' + x[0] + '</small><b>' + (x[1] == null ? '–' : Number(x[1]).toFixed(3)) + '</b></div>'; }).join('') + '</div>' +
-      '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b></div>' + badge + '</div>' +
+      '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="--i:' + i + '"><small>' + x[0] + '</small><b data-v="' + (x[1] == null ? '' : x[1]) + '">' + (x[1] == null ? '–' : '0.000') + '</b></div>'; }).join('') + '</div>' +
+      '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b><span class="ring"></span></div>' + badge + '</div>' +
       '<div class="rv-unoff">Nilai sementara · belum resmi sampai dikonfirmasi TD</div>' +
-      (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<span style="--a:' + (i * 45) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
+      (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<span style="--a:' + (i * 30) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
   }
-  function countUp(el, to, ms) {
-    var t0 = performance.now();
-    var step = function (t) { var p = Math.min(1, (t - t0) / ms); var e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(3); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+  // urutan dramatis: D, E, (A), Pen bergulir satu per satu, lalu Total bergulir dari 0 dan "mendarat" (emas + hentakan),
+  // lalu cap peringkat jatuh dan (peringkat 1) ledakan bintang
+  function playReveal(el, quick) {
+    el.classList.add('go');
+    var chips = el.querySelectorAll('.chip b[data-v]'); var base = quick ? 250 : 450, step = quick ? 160 : 260, cd = quick ? 600 : 900;
+    chips.forEach(function (b, i) { if (b.dataset.v === '') return; setTimeout(function () { rollScore(b, 0, Number(b.dataset.v), cd); }, base + i * step); });
+    var tot = el.querySelector('.rv-total b'); var tStart = base + chips.length * step + (quick ? 150 : 350), tDur = quick ? 1500 : 2600;
+    setTimeout(function () {
+      el.querySelector('.rv-total').classList.add('rolling');
+      rollScore(tot, 0, Number(tot.dataset.to), tDur, function () { el.querySelector('.rv-total').classList.remove('rolling'); el.querySelector('.rv-total').classList.add('landed'); el.classList.add('landed'); });
+    }, tStart);
+    return tStart + tDur;
   }
   function revealNext() {
     var D = (ST.view && ST.view.display) || {};
@@ -452,13 +570,16 @@
     var ev = ST.reveal.shift(); var el = document.getElementById('rv');
     var html = revealHtml(ev); if (!html) return revealNext();
     ST.revealing = true; clearTimeout(ST.timer);
-    var secs = Math.max(3, Math.min(15, Number(D.reveal_secs) || 6)); if (ST.reveal.length >= 2) secs = Math.min(secs, 4);
-    el.innerHTML = html; el.className = 'rv show';
-    var tot = el.querySelector('.rv-total b'); setTimeout(function () { countUp(tot, Number(tot.dataset.to), 1300); }, 900);
-    setTimeout(function () {
-      el.className = 'rv hide';
-      setTimeout(function () { el.className = 'rv'; el.innerHTML = ''; if (!revealNext()) { ST.revealing = false; renderTV(true); schedulePage(); } }, 650);
-    }, secs * 1000);
+    var quick = ST.reveal.length >= 1;
+    var hold = Math.max(3, Math.min(15, Number(D.reveal_secs) || 6)) * 1000;
+    turn('left', function () { el.innerHTML = html; el.className = 'rv show'; }, function () {
+      var landAt = playReveal(el, quick);
+      setTimeout(function () {
+        turn('right', function () { el.className = 'rv'; el.innerHTML = ''; if (!ST.reveal.length) renderTV(true); }, function () {
+          if (!revealNext()) { ST.revealing = false; schedulePage(); }
+        });
+      }, landAt + (quick ? Math.min(hold, 2500) : Math.max(hold - 2000, 2500)));
+    });
     return true;
   }
 
@@ -552,6 +673,7 @@
     var a = r.apps[ev.code] || {}; var el = document.getElementById('mtoast');
     el.innerHTML = '<button type="button">' + phHtml(r, 'mc-ph') + '<span><small>Nilai baru · ' + esc(appName(b, ev.code)) + '</small><b>' + esc(r.name) + '</b><em>' + esc(b.category.name) + '</em></span><strong>' + f3(a.total) + '</strong></button>';
     el.className = 'm-toast show';
+    rollScore(el.querySelector('strong'), 0, a.total, 1600);
     el.querySelector('button').onclick = function () { M.board = b.key; M.tab = b.category.achievement ? 'ach' : 'app:' + ev.code; el.className = 'm-toast'; renderM(); };
     clearTimeout(el._t); el._t = setTimeout(function () { el.className = 'm-toast'; }, 6000);
   }
