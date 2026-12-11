@@ -172,7 +172,7 @@ svg{display:block}
 .rv-bg{position:absolute;top:calc(-1 * var(--gy,0px));bottom:calc(-1 * var(--gy,0px));left:calc(-1 * var(--gx,0px));right:calc(-1 * var(--gx,0px));background:linear-gradient(165deg,#ffffff 0%,#f6f8fc 60%,#eaeff6 100%);overflow:hidden}
 .rv-bg .dots{--dots:rgba(44,76,123,.18);-webkit-mask-image:radial-gradient(40% 60% at 92% 14%,#000 0%,transparent 78%);mask-image:radial-gradient(40% 60% at 92% 14%,#000 0%,transparent 78%)}
 .rs1{width:120px;right:70px;top:56px;opacity:.7;animation:spin 50s linear infinite}
-.rkw{width:170px;right:120px;bottom:120px;opacity:.55;transform:rotate(-8deg)}
+.rkw{width:170px;left:790px;bottom:150px;opacity:.55;transform:rotate(-8deg)}
 .rv-block{position:absolute;top:calc(-12% - var(--gy,0px));bottom:calc(-12% - var(--gy,0px));left:calc(-20% - var(--gx,0px));width:calc(140% + 2 * var(--gx,0px));z-index:1;background:linear-gradient(135deg,#ff6a45 0%,#ff5a3c 40%,#e2452a 100%);
   transform:skewX(-12deg);will-change:transform;transition:transform .8s cubic-bezier(.7,0,.2,1)}
 .rv.go .rv-block{transform:translateX(-1660px) skewX(-12deg)}
