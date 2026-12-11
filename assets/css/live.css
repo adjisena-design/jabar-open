@@ -36,15 +36,9 @@ svg{display:block}
 .lv-bar .sw .one{opacity:.8;font-size:13px;white-space:nowrap}
 .lv-bar .off{background:none;color:var(--blue);font-weight:700}
 .lv-bar .watch{background:var(--ro);color:#fff;font-weight:800}
-.lv-bar .lay{display:flex;align-items:center;gap:4px;font-size:12px}
-.lv-bar .lay span{opacity:.6;margin-right:4px}
-.lv-bar .lay button{font-size:12px;padding:6px 10px}
-.lv-bar .lay button.on,.lv-bar .nav button.on{background:var(--navy);color:#fff;font-weight:800}
-.lv-bar .nav{display:flex;gap:4px}
-.lv-bar .nav button{font-size:12px;padding:6px 11px}
 .lv-bar.tvbar{transform:translateY(-100%);transition:transform .25s}
-.lv-bar.tvbar.show,.lv-bar.tvbar:focus-within{transform:none}
-@media (max-width:1100px){.lv-bar .lay span,.lv-bar .home{display:none}}
+.lv-bar.tvbar.show,.lv-bar.tvbar:focus-within,.lv-bar.tvbar.pin{transform:none}
+@media (max-width:900px){.lv-bar .home{display:none}}
 
 /* tema: putih (bawaan) dan navy (slide alat) lewat variabel */
 .stage{--fg:var(--ink);--fg2:var(--muted);--card:#fff;--cardbd:var(--line);--shadow:0 14px 34px -22px rgba(19,40,74,.42);--tot:var(--navy2);
@@ -416,10 +410,34 @@ body.is-m{min-height:100vh;background:#fff linear-gradient(180deg,#fff 0%,var(--
 .idl-strip{position:absolute;left:0;top:656px;width:1920px;z-index:3;animation:stripIn 1.2s cubic-bezier(.2,.9,.25,1) .2s both}
 @keyframes stripIn{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
 .m-idle-img{display:block;width:100%;max-width:340px;margin:-8px auto 6px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
-/* tombol demo (pameran) */
-.lv-bar .demo{display:flex;align-items:center;gap:4px;font-size:12px}
-.lv-bar .demo:empty{display:none}
-.lv-bar .demo span{font-weight:800;color:var(--ro2);margin-right:4px}
-.lv-bar .demo button{font-size:12px;padding:6px 10px}
-.lv-bar .demo button.on{background:var(--ro);color:#fff;font-weight:800}
-@media (max-width:1500px){.lv-bar .lay span,.lv-bar .demo span{display:none}.lv-bar .nav button{padding:6px 8px}}
+
+/* Menu (satu tombol, panel sederhana) */
+.lv-bar .mn{position:relative}
+.lv-bar .mnb{display:flex;align-items:center;gap:8px;background:var(--navy);color:#fff;font-weight:800}
+.lv-bar .mnb i{width:14px;height:10px;border-top:2px solid #fff;border-bottom:2px solid #fff;position:relative}
+.lv-bar .mnb i::after{content:'';position:absolute;left:0;right:0;top:2px;border-top:2px solid #fff}
+.mnp{position:absolute;right:0;top:calc(100% + 10px);width:360px;max-height:calc(100vh - 70px);overflow:auto;background:#fff;color:var(--ink);border-radius:18px;padding:14px;
+  box-shadow:0 0 0 1px var(--line),0 24px 60px -20px rgba(19,40,74,.45);display:grid;gap:14px;z-index:30}
+.mnp[hidden]{display:none}
+.mnp section{display:grid;gap:8px}
+.mnp section+section{border-top:1px solid var(--line);padding-top:12px}
+.mnp h4{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mnp p{margin:0;font-size:12px;color:var(--muted)}
+.mnp button{font:inherit;color:var(--ink);cursor:pointer;border:0;border-radius:12px;background:var(--mist2);padding:9px 12px;text-align:left}
+.lv-bar .mnp button{white-space:normal}
+.mnp button:focus-visible{outline:3px solid var(--ro);outline-offset:2px}
+.mn-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mn-opt b{display:block;font-size:14px}
+.mn-opt small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.mn-opt.on{background:var(--navy);color:#fff}
+.mn-opt.on small{color:rgba(255,255,255,.75)}
+.mn-row{display:flex;gap:6px;flex-wrap:wrap}
+.mn-row button{flex:1;text-align:center;font-weight:700;font-size:13.5px}
+.mn-row button.on{background:var(--ro);color:#fff}
+.mn-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.mn-sw b{display:block;font-size:14px}
+.mn-sw small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.mn-sw i{flex:none;width:40px;height:24px;border-radius:999px;background:var(--line2);position:relative;transition:background .2s}
+.mn-sw i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.mn-sw.on i{background:var(--ro)}
+.mn-sw.on i::after{transform:translateX(16px)}

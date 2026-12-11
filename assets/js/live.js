@@ -222,8 +222,8 @@
   function shellTV() {
     document.body.className = 'is-tv' + (TV ? ' tvmode' : '');
     app.innerHTML = '<div class="lv-bar' + (TV ? ' tvbar' : '') + '" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>' +
-      '<div class="sw" id="sw"></div><span class="sp"></span><div class="lay" id="lay"></div><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
-      '<div class="demo" id="demo"></div><div class="nav" id="nav"><button type="button" data-n="-1" title="Slide sebelumnya">‹ Sebelumnya</button><button type="button" data-n="0" id="pause" title="Tahan slide ini">Tahan</button><button type="button" data-n="1" title="Slide berikutnya">Berikutnya ›</button></div>' +
+      '<div class="sw" id="sw"></div><span class="sp"></span><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
+      '<div class="mn"><button type="button" id="mnb" class="mnb" aria-expanded="false" aria-controls="mnp"><i></i>Menu</button><div class="mnp" id="mnp" hidden></div></div>' +
       '<a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>' +
       '<div class="lv-wrap ' + (TV ? '' : 'withbar') + '" id="wrap"><div class="stage" id="stage">' +
       '<div class="bg"><span class="glow g1"></span><span class="glow g2"></span><span class="dots"></span>' +
@@ -244,15 +244,43 @@
     var bar = document.getElementById('bar'), h = null;
     var show = function () { bar.classList.add('show'); clearTimeout(h); h = setTimeout(function () { if (!bar.contains(document.activeElement) || !bar.matches(':focus-within')) bar.classList.remove('show'); }, 5000); };
     if (TV) { window.addEventListener('mousemove', show); window.addEventListener('keydown', show); bar.addEventListener('focusin', show); }
-    drawLay();
-    document.querySelectorAll('#nav button').forEach(function (x) { x.onclick = function () { navSlide(Number(x.dataset.n)); }; });
-    drawDemo();
+    var mb = document.getElementById('mnb'), mp = document.getElementById('mnp');
+    var openMenu = function (on) { mp.hidden = !on; mb.setAttribute('aria-expanded', on ? 'true' : 'false'); bar.classList.toggle('pin', on); if (on) { drawMenu(); var f = mp.querySelector('button'); if (f) f.focus(); } };
+    mb.onclick = function (e) { e.stopPropagation(); openMenu(mp.hidden); };
+    mp.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function () { if (!mp.hidden) openMenu(false); });
+    window.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Backspace' && e.target === document.body) && !mp.hidden) openMenu(false); });
+  }
+  // Menu (satu tombol): Tampilan layar, Pindah slide, dan (khusus demo) Demo. Bahasa sederhana + keterangan singkat.
+  function drawMenu() {
+    var el = document.getElementById('mnp'); if (!el) return;
+    var cur = localLay();
+    var opt = function (v, t, d) { return '<button type="button" class="mn-opt' + (cur === v ? ' on' : '') + '" data-l="' + v + '"><b>' + t + '</b><small>' + d + '</small></button>'; };
+    var sw = function (k, on, t, d) { return '<button type="button" class="mn-sw' + (on ? ' on' : '') + '" data-s="' + k + '"><span><b>' + t + '</b><small>' + d + '</small></span><i aria-hidden="true"></i></button>'; };
+    el.innerHTML =
+      '<section><h4>Tampilan layar</h4><div class="mn-opts">' +
+        (DEMO ? '' : opt(0, 'Ikut panitia', 'Diatur dari konsol')) +
+        opt(1, 'Papan nilai', 'Tanpa kamera') + opt(2, 'Papan + kamera', 'Satu siaran di samping') + opt(3, 'Dua kamera', 'Tiga teratas di bawah') +
+      '</div></section>' +
+      '<section><h4>Pindah slide</h4><div class="mn-row">' +
+        '<button type="button" data-n="-1">‹ Sebelumnya</button><button type="button" data-n="0" class="' + (ST.hold ? 'on' : '') + '">' + (ST.hold ? 'Lanjutkan' : 'Jeda') + '</button><button type="button" data-n="1">Berikutnya ›</button>' +
+      '</div><p>Jeda: slide berhenti berganti sampai ditekan lagi.</p></section>' +
+      (DEMO ? '<section><h4>Demo</h4>' +
+        sw('auto', Demo.auto, 'Nilai baru masuk sendiri', 'Tiap 14 detik') +
+        sw('reveal', Demo.reveal, 'Animasi nilai baru', 'Matikan untuk melihat papan saja') +
+        '<div class="mn-row"><button type="button" data-d="normal">+ Nilai baru</button><button type="button" data-d="leader">+ Juara baru</button></div>' +
+        '<p>Juara baru = layar penuh "Pemimpin Baru!".</p></section>' : '');
+    el.querySelectorAll('[data-l]').forEach(function (x) { x.onclick = function () { setLay(Number(x.dataset.l)); }; });
+    el.querySelectorAll('[data-n]').forEach(function (x) { x.onclick = function () { navSlide(Number(x.dataset.n)); drawMenu(); }; });
+    el.querySelectorAll('[data-s]').forEach(function (x) {
+      x.onclick = function () { if (x.dataset.s === 'auto') Demo.setAuto(!Demo.auto); else Demo.setReveal(!Demo.reveal); drawMenu(); };
+    });
+    el.querySelectorAll('[data-d]').forEach(function (x) { x.onclick = function () { Demo.push(x.dataset.d); toast(x.dataset.d === 'leader' ? 'Juara baru masuk' : 'Nilai baru masuk'); }; });
   }
   // navigasi di TV: tahan slide (mis. saat pengumuman/upacara) atau maju/mundur satu slide
   function navSlide(d) {
     if (ST.mode !== 'board' || !ST.slides.length || ST.revealing) return;
-    if (d === 0) { ST.hold = !ST.hold; var pb = document.getElementById('pause'); if (pb) { pb.textContent = ST.hold ? 'Lanjutkan' : 'Tahan'; pb.classList.toggle('on', ST.hold); }
-      toast(ST.hold ? 'Slide ditahan di TV ini' : 'Slide berputar lagi'); schedulePage(); return; }
+    if (d === 0) { ST.hold = !ST.hold; toast(ST.hold ? 'Slide dijeda' : 'Slide berganti lagi'); schedulePage(); return; }
     var sl = ST.slides[ST.si]; var n = pagesOf(ranked(ST.view.boards[sl.b].rows || [], sl).length, effLayout(ST.view.display || {})).length;
     if (d > 0 && ST.pi + 1 < n) { ST.pi++; renderTV('cascade'); schedulePage(); return; }
     if (d < 0 && ST.pi > 0) { ST.pi--; renderTV('cascade'); schedulePage(); return; }
@@ -260,18 +288,10 @@
     turn(d > 0 ? 'right' : 'left', function () { ST.si = nx; ST.pi = 0; renderTV('cascade'); }); schedulePage();
   }
   function toggleFs() { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); }
-  // tombol layout di TV: Konsol / 1 / 2 / 3 (bisa dipilih dengan panah + OK remote, atau tombol angka)
-  function drawLay() {
-    var el = document.getElementById('lay'); if (!el) return;
-    var cur = localLay();
-    var b = function (v, t) { return '<button type="button" data-l="' + v + '" class="' + (cur === v ? 'on' : '') + '">' + t + '</button>'; };
-    el.innerHTML = '<span>Layout</span>' + b(0, 'Ikuti konsol') + b(1, '1 Papan') + b(2, '2 +Kamera') + b(3, '3 Dua kamera');
-    el.querySelectorAll('button').forEach(function (x) { x.onclick = function () { setLay(Number(x.dataset.l)); }; });
-  }
   function setLay(v) {
-    lsSet(LKEY, v ? String(v) : null); URL_LAY = 0; drawLay();
+    lsSet(LKEY, v ? String(v) : null); URL_LAY = 0; drawMenu();
     if (ST.mode === 'board' && ST.view) { ST.pi = 0; renderTV(true); schedulePage(); }
-    toast(v ? 'Layout ' + v + ' di TV ini' : 'Layout mengikuti konsol');
+    toast(v ? ['', 'Papan nilai', 'Papan + kamera', 'Dua kamera'][v] : 'Ikut panitia');
   }
   window.addEventListener('keydown', function (e) {
     if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '') || MOBILE) return;
@@ -935,23 +955,6 @@
       photo: function () { return null; }
     };
   })();
-  // tombol demo di bilah (pameran / analisis): nilai otomatis nyala/mati, picu nilai baru atau pemimpin baru, sorotan nyala/mati
-  function drawDemo() {
-    var el = document.getElementById('demo'); if (!el || !DEMO) return;
-    el.innerHTML = '<span>Demo</span><button type="button" data-d="auto" class="' + (Demo.auto ? 'on' : '') + '">Otomatis: ' + (Demo.auto ? 'nyala' : 'mati') + '</button>' +
-      '<button type="button" data-d="normal">Picu nilai baru</button><button type="button" data-d="leader">Picu pemimpin baru</button>' +
-      '<button type="button" data-d="reveal" class="' + (Demo.reveal ? 'on' : '') + '">Sorotan: ' + (Demo.reveal ? 'nyala' : 'mati') + '</button>';
-    el.querySelectorAll('button').forEach(function (b) {
-      b.onclick = function () {
-        var d = b.dataset.d;
-        if (d === 'auto') { Demo.setAuto(!Demo.auto); toast(Demo.auto ? 'Nilai baru otomatis tiap 14 detik' : 'Nilai baru hanya lewat tombol'); }
-        else if (d === 'reveal') { Demo.setReveal(!Demo.reveal); toast(Demo.reveal ? 'Sorotan nilai baru nyala' : 'Sorotan mati: papan saja'); }
-        else Demo.push(d);
-        drawDemo();
-      };
-    });
-  }
-
   // ---------------- mulai ----------------
   var built = null;
   function build() {
