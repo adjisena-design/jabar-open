@@ -36,6 +36,7 @@
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var IMG = 'assets/img/';
+  var FRESH_MS = 20000;   // berapa lama baris atlet yang baru dinilai berkilau oranye
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg>';
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var lsSet = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
@@ -221,6 +222,7 @@
     document.body.className = 'is-tv' + (TV ? ' tvmode' : '');
     app.innerHTML = '<div class="lv-bar' + (TV ? ' tvbar' : '') + '" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>' +
       '<div class="sw" id="sw"></div><span class="sp"></span><div class="lay" id="lay"></div><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
+      '<div class="nav" id="nav"><button type="button" data-n="-1" title="Slide sebelumnya">‹ Sebelumnya</button><button type="button" data-n="0" id="pause" title="Tahan slide ini">Tahan</button><button type="button" data-n="1" title="Slide berikutnya">Berikutnya ›</button></div>' +
       '<a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>' +
       '<div class="lv-wrap ' + (TV ? '' : 'withbar') + '" id="wrap"><div class="stage" id="stage">' +
       '<div class="bg"><span class="glow g1"></span><span class="glow g2"></span><span class="dots"></span>' +
@@ -242,6 +244,18 @@
     var show = function () { bar.classList.add('show'); clearTimeout(h); h = setTimeout(function () { if (!bar.contains(document.activeElement) || !bar.matches(':focus-within')) bar.classList.remove('show'); }, 5000); };
     if (TV) { window.addEventListener('mousemove', show); window.addEventListener('keydown', show); bar.addEventListener('focusin', show); }
     drawLay();
+    document.querySelectorAll('#nav button').forEach(function (x) { x.onclick = function () { navSlide(Number(x.dataset.n)); }; });
+  }
+  // navigasi di TV: tahan slide (mis. saat pengumuman/upacara) atau maju/mundur satu slide
+  function navSlide(d) {
+    if (ST.mode !== 'board' || !ST.slides.length || ST.revealing) return;
+    if (d === 0) { ST.hold = !ST.hold; var pb = document.getElementById('pause'); if (pb) { pb.textContent = ST.hold ? 'Lanjutkan' : 'Tahan'; pb.classList.toggle('on', ST.hold); }
+      toast(ST.hold ? 'Slide ditahan di TV ini' : 'Slide berputar lagi'); schedulePage(); return; }
+    var sl = ST.slides[ST.si]; var n = pagesOf(ranked(ST.view.boards[sl.b].rows || [], sl).length, effLayout(ST.view.display || {})).length;
+    if (d > 0 && ST.pi + 1 < n) { ST.pi++; renderTV('cascade'); schedulePage(); return; }
+    if (d < 0 && ST.pi > 0) { ST.pi--; renderTV('cascade'); schedulePage(); return; }
+    var nx = (ST.si + d + ST.slides.length) % ST.slides.length;
+    turn(d > 0 ? 'right' : 'left', function () { ST.si = nx; ST.pi = 0; renderTV('cascade'); }); schedulePage();
   }
   function toggleFs() { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); }
   // tombol layout di TV: Konsol / 1 / 2 / 3 (bisa dipilih dengan panah + OK remote, atau tombol angka)
@@ -350,13 +364,13 @@
     cols.style.gridTemplateColumns = tpl; cols.style.fontSize = (narrow ? 15 : 18) + 'px'; cols.innerHTML = head;
     var before = {}; rowsEl.querySelectorAll('.row').forEach(function (r) { before[r.dataset.id] = r.style.transform; });
     rowsEl.innerHTML = L.slice(from, to).map(function (x, i) {
-      return '<div class="row' + (sl.kind !== 'ach' && x.rank === 1 ? ' top1' : '') + (ST.lastScore && ST.lastScore.id === x.id && Date.now() - ST.lastScore.t < 12000 ? ' fresh' : '') + '" data-id="' + x.id + '" style="height:' + (rowH - gap) + 'px;transform:translateY(' + (i * rowH) + 'px)">' +
+      return '<div class="row' + (sl.kind !== 'ach' && x.rank === 1 ? ' top1' : '') + (ST.lastScore && ST.lastScore.id === x.id && Date.now() - ST.lastScore.t < FRESH_MS ? ' fresh' : '') + '" data-id="' + x.id + '" style="height:' + (rowH - gap) + 'px;transform:translateY(' + (i * rowH) + 'px)">' +
         '<div class="ri" style="grid-template-columns:' + tpl + ';animation-delay:' + (animate === 'cascade' ? i * 70 : 0) + 'ms">' + rowHtml(x) + '</div></div>';
     }).join('') || '<div class="empty-b"><span class="ast">' + STAR + '</span>' + ((b.rows || []).length ? 'Menunggu nilai alat ini' : 'Menunggu nilai pertama') + '</div>';
     rowsEl.classList.toggle('cascade', animate === 'cascade');
     // total atlet yang baru dinilai bergulir dari nilai lama ke nilai baru (sekali saja)
     var prevT = ST.prevTot[sk] || {};
-    if (sl.kind !== 'ach' && ST.lastScore && Date.now() - ST.lastScore.t < 12000) {
+    if (sl.kind !== 'ach' && ST.lastScore && Date.now() - ST.lastScore.t < FRESH_MS) {
       var fx = L.find(function (x) { return x.id === ST.lastScore.id; }); var rkey = fx && sk + '|' + fx.id + '|' + fx.total;
       if (fx && !ST.rolled[rkey] && prevT[fx.id] !== fx.total) {
         ST.rolled[rkey] = 1; var tEl = rowsEl.querySelector('.row[data-id="' + fx.id + '"] .sc.tot');
@@ -450,7 +464,7 @@
   // Mengikuti "Page turn" (glass-sweep) di adjisena.com, tetapi ringan: tanpa WebGL & View Transitions (tidak ada di
   // banyak browser Smart TV). Gambar halaman lama (salinan DOM) ditaruh di depan, halaman baru langsung dipasang di
   // belakangnya; gelombang melintas dan memotong halaman lama tepat di belakang punggungnya. Hanya transform.
-  // Warna dari belakang ke depan: navy, biru Jabar Open, merah-oranye, emas, garis krem.
+  // Warna dari belakang ke depan (revisi 11 Des, tanpa navy besar): jejak & badan merah-oranye, emas, garis biru tipis (aksen), garis putih.
   var PT = { W: 1920, H: 1080, bulge: 130, edge: 370, wake: 900, run: 1650 };
   var turning = false;
   function waveSvg() {
@@ -465,13 +479,12 @@
       var a = curve(o1), b = curve(o2).reverse();
       return '<path fill="' + fill + '" d="M' + a.concat(b).map(function (p) { return p[0].toFixed(1) + ' ' + p[1]; }).join(' L') + 'Z"/>';
     };
-    var dots = ''; for (var i = 0; i < 26; i++) { var dy = (i * 97) % H, dx = front - 380 - ((i * 53) % 420); dots += '<circle cx="' + dx + '" cy="' + dy + '" r="' + (2 + (i % 3)) + '" fill="#f1dc9f" opacity="' + (0.35 + (i % 4) * 0.15) + '"/>'; }
+    var dots = ''; for (var i = 0; i < 26; i++) { var dy = (i * 97) % H, dx = front - 380 - ((i * 53) % 420); dots += '<circle cx="' + dx + '" cy="' + dy + '" r="' + (2 + (i % 3)) + '" fill="#fff4d6" opacity="' + (0.35 + (i % 4) * 0.15) + '"/>'; }
     return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><defs>' +
-      '<linearGradient id="ptw" x1="0" x2="1"><stop offset="0" stop-color="#13284a" stop-opacity="0"/><stop offset=".42" stop-color="#13284a" stop-opacity=".9"/><stop offset="1" stop-color="#13284a"/></linearGradient>' +
-      '<linearGradient id="ptb" x1="0" x2="1"><stop offset="0" stop-color="#13284a"/><stop offset="1" stop-color="#2c4c7b"/></linearGradient>' +
-      '<linearGradient id="ptr" x1="0" x2="1"><stop offset="0" stop-color="#e2452a"/><stop offset="1" stop-color="#ff7a52"/></linearGradient>' +
+      '<linearGradient id="ptw" x1="0" x2="1"><stop offset="0" stop-color="#ff7a52" stop-opacity="0"/><stop offset=".42" stop-color="#ff6a45" stop-opacity=".92"/><stop offset="1" stop-color="#ff5a3c"/></linearGradient>' +
+      '<linearGradient id="ptr" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset="1" stop-color="#e2452a"/></linearGradient>' +
       '<linearGradient id="ptg" x1="0" x2="1"><stop offset="0" stop-color="#e4c87d"/><stop offset="1" stop-color="#f6e3a8"/></linearGradient></defs>' +
-      band(330, front, 'url(#ptw)') + band(180, 330, 'url(#ptb)') + band(66, 180, 'url(#ptr)') + band(10, 66, 'url(#ptg)') + band(0, 10, '#fff4d6') + dots + '</svg>';
+      band(300, front, 'url(#ptw)') + band(110, 300, 'url(#ptr)') + band(46, 110, 'url(#ptg)') + band(26, 46, '#2c4c7b') + band(0, 26, '#ffffff') + dots + '</svg>';
   }
   var easeIO = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
   function turn(from, change, done) {
@@ -510,7 +523,7 @@
 
   function schedulePage() {
     clearTimeout(ST.timer);
-    if (ST.mode !== 'board' || MOBILE || ST.revealing) return;
+    if (ST.mode !== 'board' || MOBILE || ST.revealing || ST.hold) return;
     ST.timer = setTimeout(function () {
       var sl = ST.slides[ST.si]; var b = ST.view.boards[sl.b];
       var n = pagesOf(ranked(b.rows || [], sl).length, effLayout(ST.view.display || {})).length;
@@ -540,7 +553,9 @@
       badge = '<div class="rv-rank' + (me && me.rank === 1 ? ' gold' : '') + '"><small>Peringkat ' + esc(appName(b, ev.code)) + '</small><b>' + (me ? me.rank : '–') + '</b>' +
         (meA && (b.apparatus || []).length > 1 ? '<span class="aa">Serba Bisa: #' + meA.rank + ' · ' + f3(meA.total) + '</span>' : '') + '</div>';
     }
-    return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + IMG + 'deco/star-gold.webp" alt=""><img class="deco rs2" src="' + IMG + 'deco/star-red.webp" alt=""><img class="deco rkw" src="' + IMG + 'deco/string-red.webp" alt=""></div>' +
+    return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + IMG + 'deco/star-gold.webp" alt=""><img class="deco rkw" src="' + IMG + 'deco/string-red.webp" alt=""></div>' +
+      '<div class="rv-block"></div><img class="deco rs2" src="' + IMG + 'deco/star-gold.webp" alt="">' +
+      '<div class="rv-intro"><b>Nilai Baru!</b><span>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</span><em>' + esc(appName(b, ev.code)) + '</em></div>' +
       '<div class="rv-tag"><span class="dot"></span>NILAI BARU' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
       '<div class="rv-photo">' + phHtml(r, 'ph', '') + '</div>' +
       '<div class="rv-body"><div class="rv-cat">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</div>' +
@@ -573,7 +588,10 @@
     var quick = ST.reveal.length >= 1;
     var hold = Math.max(3, Math.min(15, Number(D.reveal_secs) || 6)) * 1000;
     turn('left', function () { el.innerHTML = html; el.className = 'rv show'; }, function () {
-      var landAt = playReveal(el, quick);
+      var intro = quick ? 900 : 1500;      // "Nilai Baru!" dulu, supaya penonton siap membaca nama & nilai
+      var landAt = intro + 400;
+      setTimeout(function () { landAt = playReveal(el, quick); }, intro);
+      landAt += quick ? 2600 : 4400;
       setTimeout(function () {
         turn('right', function () { el.className = 'rv'; el.innerHTML = ''; if (!ST.reveal.length) renderTV(true); }, function () {
           if (!revealNext()) { ST.revealing = false; schedulePage(); }
@@ -653,7 +671,7 @@
     document.querySelectorAll('.m-tabs button').forEach(function (x) { x.onclick = function () { M.tab = x.dataset.t; renderM(); }; });
     var sl = M.tab === 'ach' ? { kind: 'ach' } : M.tab === 'aa' ? { kind: 'aa' } : { kind: 'app', code: M.tab.slice(4) };
     var L = ranked(b.rows || [], sl); var nA = c.n_apps || apps.length || 1;
-    var fresh = ST.lastScore && Date.now() - ST.lastScore.t < 15000 ? ST.lastScore.id : null;
+    var fresh = ST.lastScore && Date.now() - ST.lastScore.t < FRESH_MS ? ST.lastScore.id : null;
     var mb = document.getElementById('mbody'); var vk = M.board + '|' + M.tab; mb.classList.toggle('anim', M.vk !== vk); M.vk = vk;
     mb.innerHTML = L.length ? L.map(function (x) {
       if (sl.kind === 'ach') {
