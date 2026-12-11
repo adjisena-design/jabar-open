@@ -197,7 +197,7 @@
           return { text: label + (rk && !ach ? ' · peringkat ' + rk : '') + ' · ' + f3(total), show: { kind: 'solo', interim: true, cat: catOut, entry: r.id,
             items: [{ name: r.name, club: r.club, place: ach ? null : rk, label: label, score: f3(total) }] } };
         };
-        if (c.achievement) { if (r.total != null) opts.push(mk('Achievement', null, r.total, true)); }
+        if (c.achievement) { if (r.total != null) opts.push(mk('Festival', null, r.total, true)); }
         else {
           if (apps.length > 1 && aa[r.id]) opts.push(mk('Serba Bisa', aa[r.id].rank, aa[r.id].total));
           apps.forEach(function (a) { var x = per[a.code][r.id]; if (x) opts.push(mk(a.name || appName(c.discipline, a.code), x.rank, x.total)); });

@@ -26,7 +26,7 @@
   // semua prestasi satu baris hasil, terpenting dulu
   function feats(c, r, appName) {
     var out = [];
-    if (r.ach_medal) out.push({ id: 'ach', medal: r.ach_medal, label: 'Achievement', score: r.ach_score, ach: true, text: 'Achievement · ' + MEDAL[r.ach_medal] });
+    if (r.ach_medal) out.push({ id: 'ach', medal: r.ach_medal, label: 'Festival', score: r.ach_score, ach: true, text: 'Festival · ' + MEDAL[r.ach_medal] });
     if (r.medal || r.award_rank) out.push({ id: 'aa', medal: r.medal || null, place: r.award_rank, label: single(c, appName), score: r.total,
       text: single(c, appName) + ' · ' + (r.medal ? MEDAL[r.medal] : 'Peringkat ' + r.award_rank) });
     Object.keys(r.app_medals || {}).forEach(function (code) {

@@ -350,7 +350,7 @@
     var narrow = g.w < 1300; var sz = Math.round(fs * (narrow ? 0.74 : 0.86));
     var sess = sessLabel(F, c.discipline);
     var t1 = 'Jabar Open 2026 · ' + (DN[c.discipline] || '') + (c.exhibition ? ' · Eksibisi' : '') + (sess ? ' · ' + sess : '');
-    var sub = sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Achievement' : esc(sl.name);
+    var sub = sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Festival' : esc(sl.name);
     setHead(t1, esc(c.name || '') + ' <em>' + sub + '</em>', L.length ? to + '/' + (c.competitors || L.length) : '');
     var cols = document.getElementById('cols'); var rowsEl = document.getElementById('rows');
     var tpl, head, rowHtml;
@@ -603,7 +603,7 @@
   }
   // Aturan (disetujui PM 11 Des 2026): setiap nilai mendapat perlakuan yang SAMA, banner bawah "Nilai Baru!".
   // Layar penuh hanya untuk momen: PEMIMPIN BARU di satu alat (minimal 4 atlet sudah dinilai di alat itu) atau di
-  // serba bisa (minimal 4 atlet punya total). Kategori Achievement (tanpa peringkat) selalu banner.
+  // serba bisa (minimal 4 atlet punya total). Kategori Festival (tanpa peringkat) selalu banner.
   function bigMoment(ev) {
     var b = ST.view.boards[ev.bi]; var c = b.category || {}; if (c.achievement) return false;
     var rows = b.rows || []; var me = rows.find(function (r) { return r.id === ev.id; }); var a = me && me.apps[ev.code]; if (!a) return false;
