@@ -308,7 +308,14 @@
     if (tk.dataset.t !== txt) { tk.dataset.t = txt; tk.textContent = txt + '     ★     ' + txt + '     ★     '; tk.style.setProperty('--tk', Math.max(24, Math.round(txt.length / 3.5)) + 's'); }
   }
   function setHead(t1, t2, pg) {
-    document.getElementById('t1').textContent = t1; document.getElementById('ttl').innerHTML = t2;
+    document.getElementById('t1').textContent = t1;
+    var tl = document.getElementById('ttl');
+    if (tl.getAttribute('data-h') !== t2) {
+      tl.innerHTML = t2; tl.setAttribute('data-h', t2);
+      // judul panjang (nama kategori + jenis slide): kecilkan huruf sampai muat satu baris, minimal 30px
+      tl.style.fontSize = '';
+      for (var fs = 50; fs > 30 && tl.scrollWidth > tl.clientWidth + 1; fs -= 2) tl.style.fontSize = (fs - 2) + 'px';
+    }
     document.getElementById('pg').textContent = pg || '';
   }
   function setWatch(F) {
