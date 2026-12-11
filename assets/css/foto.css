@@ -92,3 +92,11 @@ body.nocur{cursor:none}
 .pick button{text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;font:inherit;font-size:17px;font-weight:700;color:var(--ink);cursor:pointer}
 .pick button:hover,.pick button:focus{outline:0;background:var(--blue);border-color:var(--blue);color:#fff}
 .state{margin:8px 4px 0;color:var(--muted);font-size:14px}.state:empty{display:none}
+
+/* layar penolakan (HP/tablet) & penutupan */
+.gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(244,246,250,.94);padding:24px}
+.gate>div{max-width:520px;background:#fff;border-radius:22px;padding:28px 30px;box-shadow:0 24px 60px -28px rgba(19,40,74,.5);font-size:17px;line-height:1.5}
+.gate b{display:block;font-size:24px;line-height:1.2;margin-bottom:8px}
+.gate p{margin:0 0 14px;color:var(--ink2)}
+.gate a{display:inline-block;background:var(--ro);color:#fff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:12px}
+.stage .gate{position:absolute;font-size:30px}.stage .gate>div{max-width:1000px;padding:50px 60px;font-size:30px}.stage .gate b{font-size:56px}
