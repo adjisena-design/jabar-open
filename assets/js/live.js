@@ -32,10 +32,11 @@
   var DS = { MAG: 'MAG', WAG: 'WAG', RG: 'Ritmik', AER: 'Aerobik' };
   var DORD = ['WAG', 'MAG', 'RG', 'AER'];
   var DUMMY_TXT = 'SIMULASI PANITIA — BUKAN NILAI RESMI';
-  var UNOFF = 'Nilai sementara, belum resmi sampai dikonfirmasi TD · Hasil resmi: gimnastikjabaropen2026.com/hasil.html';
+  var UNOFF = 'Nilai sementara sampai diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html';
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var IMG = 'assets/img/';
+  var img = function (p) { return (window.JO_ASSETS && window.JO_ASSETS[p]) || IMG + p; };
   var FRESH_MS = 20000;   // berapa lama baris atlet yang baru dinilai berkilau oranye
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg>';
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -222,20 +223,20 @@
     document.body.className = 'is-tv' + (TV ? ' tvmode' : '');
     app.innerHTML = '<div class="lv-bar' + (TV ? ' tvbar' : '') + '" id="bar"><a href="index.html" class="home" title="Situs Jabar Open 2026">Jabar Open 2026</a>' +
       '<div class="sw" id="sw"></div><span class="sp"></span><div class="lay" id="lay"></div><a id="watch" class="watch" target="_blank" rel="noopener" hidden></a>' +
-      '<div class="nav" id="nav"><button type="button" data-n="-1" title="Slide sebelumnya">‹ Sebelumnya</button><button type="button" data-n="0" id="pause" title="Tahan slide ini">Tahan</button><button type="button" data-n="1" title="Slide berikutnya">Berikutnya ›</button></div>' +
+      '<div class="demo" id="demo"></div><div class="nav" id="nav"><button type="button" data-n="-1" title="Slide sebelumnya">‹ Sebelumnya</button><button type="button" data-n="0" id="pause" title="Tahan slide ini">Tahan</button><button type="button" data-n="1" title="Slide berikutnya">Berikutnya ›</button></div>' +
       '<a href="hasil.html" class="off">Hasil resmi</a><button type="button" id="fs">Layar penuh</button></div>' +
       '<div class="lv-wrap ' + (TV ? '' : 'withbar') + '" id="wrap"><div class="stage" id="stage">' +
       '<div class="bg"><span class="glow g1"></span><span class="glow g2"></span><span class="dots"></span>' +
-      '<img class="deco st1" src="' + IMG + 'deco/star-red.webp" alt=""></div>' +
-      '<div class="hd"><div class="logos"><img class="lc" src="' + IMG + 'brand/jabar-open.webp" alt="Jabar Open 2026"><img class="lw" src="' + IMG + 'brand/jabar-open-white.webp" alt=""><i></i>' +
-      '<img class="gi lc" src="' + IMG + 'brand/gi-jabar.webp" alt="GI Jawa Barat"><img class="gi lw" src="' + IMG + 'brand/gi-jabar-white.webp" alt=""></div>' +
+      '<img class="deco st1" src="' + img('deco/star-red.webp') + '" alt=""></div>' +
+      '<div class="hd"><div class="logos"><img class="lc" src="' + img('brand/jabar-open.webp') + '" alt="Jabar Open 2026"><img class="lw" src="' + img('brand/jabar-open-white.webp') + '" alt=""><i></i>' +
+      '<img class="gi lc" src="' + img('brand/gi-jabar.webp') + '" alt="GI Jawa Barat"><img class="gi lw" src="' + img('brand/gi-jabar-white.webp') + '" alt=""></div>' +
       '<div class="tt"><div class="t1" id="t1">Jabar Open 2026 · Live Score</div><div class="t2" id="ttl">Public Live View</div></div>' +
-      '<div class="right"><div class="pg" id="pg"></div><div class="unoff" title="Nilai sementara; hasil resmi setelah konfirmasi TD">Belum resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>' +
+      '<div class="right"><div class="pg" id="pg"></div><div class="unoff" title="Nilai sementara sampai diverifikasi panitia">Belum resmi</div><div class="live"><span class="dot" id="dot"></span>LIVE</div></div></div>' +
       '<div class="dmy" id="dmy" hidden>' + DUMMY_TXT + '</div>' +
       '<div id="main"></div>' +
       '<div class="prog" id="prog"></div><div class="unoff-l">' + UNOFF + '</div><div class="foot" id="foot"></div>' +
       '<div class="ticker"><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>' +
-      '<div class="rv" id="rv"></div></div></div>';
+      '<div class="lt" id="lt"></div><div class="rv" id="rv"></div></div></div>';
     var fit = function () { var w = document.getElementById('wrap'); var s = Math.min(w.clientWidth / 1920, w.clientHeight / 1080); document.getElementById('stage').style.transform = 'scale(' + s + ')'; };
     window.addEventListener('resize', fit); fit();
     document.getElementById('fs').onclick = toggleFs;
@@ -245,6 +246,7 @@
     if (TV) { window.addEventListener('mousemove', show); window.addEventListener('keydown', show); bar.addEventListener('focusin', show); }
     drawLay();
     document.querySelectorAll('#nav button').forEach(function (x) { x.onclick = function () { navSlide(Number(x.dataset.n)); }; });
+    drawDemo();
   }
   // navigasi di TV: tahan slide (mis. saat pengumuman/upacara) atau maju/mundur satu slide
   function navSlide(d) {
@@ -316,7 +318,7 @@
     var layout = effLayout(D); var dm = b.mode === 'dummy';
     var stage = document.getElementById('stage');
     stage.classList.toggle('app', sl.kind === 'app' && !sl.single);
-    stage.classList.toggle('ach', sl.kind === 'ach');
+    stage.classList.toggle('ach', sl.kind === 'ach'); stage.classList.remove('idle');
     var g = frameTV(layout, dm);
     setTicker(dm ? F.ticker_dummy : F.ticker);
     var L = ranked(b.rows || [], sl); var P = pagesOf(L.length, layout);
@@ -553,17 +555,17 @@
       badge = '<div class="rv-rank' + (me && me.rank === 1 ? ' gold' : '') + '"><small>Peringkat ' + esc(appName(b, ev.code)) + '</small><b>' + (me ? me.rank : '–') + '</b>' +
         (meA && (b.apparatus || []).length > 1 ? '<span class="aa">Serba Bisa: #' + meA.rank + ' · ' + f3(meA.total) + '</span>' : '') + '</div>';
     }
-    return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + IMG + 'deco/star-gold.webp" alt=""><img class="deco rkw" src="' + IMG + 'deco/string-red.webp" alt=""></div>' +
-      '<div class="rv-block"></div><img class="deco rs2" src="' + IMG + 'deco/star-gold.webp" alt="">' +
-      '<div class="rv-intro"><b>Nilai Baru!</b><span>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</span><em>' + esc(appName(b, ev.code)) + '</em></div>' +
-      '<div class="rv-tag"><span class="dot"></span>NILAI BARU' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
+    return '<div class="rv-bg"><span class="dots"></span><img class="deco rs1" src="' + img('deco/star-gold.webp') + '" alt=""><img class="deco rkw" src="' + img('deco/string-red.webp') + '" alt=""></div>' +
+      '<div class="rv-block"></div><img class="deco rs2" src="' + img('deco/star-gold.webp') + '" alt="">' +
+      '<div class="rv-intro"><b>Pemimpin Baru!</b><span>' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</span><em>' + (ev.big === 'aa' ? 'Serba Bisa' : esc(appName(b, ev.code))) + '</em></div>' +
+      '<div class="rv-tag"><span class="dot"></span>PEMIMPIN BARU' + (b.mode === 'dummy' ? ' · SIMULASI' : '') + '</div>' +
       '<div class="rv-photo">' + phHtml(r, 'ph', '') + '</div>' +
       '<div class="rv-body"><div class="rv-cat">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + '</div>' +
       '<div class="rv-name">' + esc(r.name) + '</div><div class="rv-club">' + esc(r.club || '') + '</div>' +
       '<div class="rv-app">' + esc(appName(b, ev.code)) + '</div>' +
       '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="--i:' + i + '"><small>' + x[0] + '</small><b data-v="' + (x[1] == null ? '' : x[1]) + '">' + (x[1] == null ? '–' : '0.000') + '</b></div>'; }).join('') + '</div>' +
       '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b><span class="ring"></span></div>' + badge + '</div>' +
-      '<div class="rv-unoff">Nilai sementara · belum resmi sampai dikonfirmasi TD</div>' +
+      '<div class="rv-unoff">Nilai sementara sampai diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html</div>' +
       (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<span style="--a:' + (i * 30) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
   }
   // urutan dramatis: D, E, (A), Pen bergulir satu per satu, lalu Total bergulir dari 0 dan "mendarat" (emas + hentakan),
@@ -579,10 +581,64 @@
     }, tStart);
     return tStart + tDur;
   }
+  // Aturan (disetujui PM 11 Des 2026): setiap nilai mendapat perlakuan yang SAMA, banner bawah "Nilai Baru!".
+  // Layar penuh hanya untuk momen: PEMIMPIN BARU di satu alat (minimal 4 atlet sudah dinilai di alat itu) atau di
+  // serba bisa (minimal 4 atlet punya total). Kategori Achievement (tanpa peringkat) selalu banner.
+  function bigMoment(ev) {
+    var b = ST.view.boards[ev.bi]; var c = b.category || {}; if (c.achievement) return false;
+    var rows = b.rows || []; var me = rows.find(function (r) { return r.id === ev.id; }); var a = me && me.apps[ev.code]; if (!a) return false;
+    var others = rows.filter(function (r) { return r.id !== ev.id; });
+    var oa = others.map(function (r) { return r.apps && r.apps[ev.code]; }).filter(Boolean);
+    if (oa.length >= 3 && oa.every(function (x) { return Number(a.total) > Number(x.total); })) return 'app';
+    if ((b.apparatus || []).length > 1) {
+      var ot = others.filter(function (r) { return r.total != null; }).map(function (r) { return Number(r.total); });
+      if (ot.length >= 3) { var mx = Math.max.apply(null, ot); if (Number(me.total) > mx && Number(me.total) - Number(a.total) <= mx) return 'aa'; }
+    }
+    return false;
+  }
+  function bannerHtml(ev) {
+    var b = ST.view.boards[ev.bi]; var c = b.category || {}; var r = (b.rows || []).find(function (x) { return x.id === ev.id; }); if (!r) return '';
+    var a = r.apps[ev.code] || {}; var nA = c.n_apps || (b.apparatus || []).length || 1; var side;
+    if (c.achievement) {
+      var done = r.n >= nA; var scv = r.total != null ? trunc3(r.total / nA) : null; var md = done ? ACH_MED(scv) : null;
+      side = done ? '<div class="lt-rk"><small>Score</small><b>' + f3(scv) + '</b>' + (md ? '<span class="achm ' + md[0] + '">' + md[1] + '</span>' : '') + '</div>' : '<div class="lt-rk"><small>Alat dinilai</small><b>' + r.n + '/' + nA + '</b></div>';
+    } else {
+      var me = ranked(b.rows || [], { kind: 'app', code: ev.code }).find(function (x) { return x.id === ev.id; });
+      side = '<div class="lt-rk' + (me && me.rank <= 3 ? ' r' + me.rank : '') + '"><small>Peringkat ' + esc(appName(b, ev.code)) + '</small><b>' + (me ? me.rank : '–') + '</b></div>';
+    }
+    var chips = [['D', a.d], ['E', a.e]].concat(a.a != null ? [['A', a.a]] : []).concat([['Pen', a.pen ? -a.pen : 0]]);
+    return '<div class="lt-in"><div class="lt-flag"><span><i class="dot"></i>' + (b.mode === 'dummy' ? 'SIMULASI' : 'LIVE') + '</span><b>Nilai Baru!</b></div>' +
+      '<div class="lt-body">' + phHtml(r, 'ph lt-ph', '') +
+      '<div class="lt-info"><div class="lt-meta">' + esc(DN[c.discipline] || '') + ' · ' + esc(c.name || '') + ' · <b>' + esc(appName(b, ev.code)) + '</b></div>' +
+      '<div class="lt-name">' + esc(r.name) + '</div><div class="lt-club">' + esc(r.club || '') + '</div>' +
+      '<div class="lt-chips">' + chips.map(function (x) { return '<span><small>' + x[0] + '</small><b data-v="' + (x[1] == null ? '' : x[1]) + '">' + (x[1] == null ? '–' : '0.000') + '</b></span>'; }).join('') + '</div></div>' +
+      '<div class="lt-tot"><small>Total</small><b>0.000</b></div>' + side + '</div></div>';
+  }
+  function bannerNext(ev, quick) {
+    var el = document.getElementById('lt'); var html = bannerHtml(ev); if (!html) return false;
+    ST.revealing = true; clearTimeout(ST.timer);
+    renderTV(true);                                   // papan langsung memperlihatkan baris baru (berkilau oranye)
+    el.innerHTML = html; el.className = 'lt show';
+    var a = ((ST.view.boards[ev.bi].rows || []).find(function (x) { return x.id === ev.id; }) || { apps: {} }).apps[ev.code] || {};
+    var openAt = quick ? 500 : 800;                    // "Nilai Baru!" tampil dulu, lalu banner terbuka
+    setTimeout(function () {
+      el.classList.add('go');
+      el.querySelectorAll('.lt-chips b[data-v]').forEach(function (b, i) { if (b.dataset.v !== '') setTimeout(function () { rollScore(b, 0, Number(b.dataset.v), 700); }, 250 + i * 180); });
+      setTimeout(function () { rollScore(el.querySelector('.lt-tot b'), 0, Number(a.total || 0), quick ? 1100 : 1700, function () { el.classList.add('landed'); }); }, 500);
+    }, openAt);
+    var hold = Math.max(3, Math.min(15, Number((ST.view.display || {}).reveal_secs) || 6)) * 1000;
+    setTimeout(function () {
+      el.classList.add('out');
+      setTimeout(function () { el.className = 'lt'; el.innerHTML = ''; if (!revealNext()) { ST.revealing = false; renderTV(true); schedulePage(); } }, 600);
+    }, openAt + (quick ? 2600 : Math.max(hold, 4500)));
+    return true;
+  }
   function revealNext() {
     var D = (ST.view && ST.view.display) || {};
     if (!ST.reveal.length || D.reveal === false || MOBILE) { ST.reveal = []; ST.revealing = false; return false; }
     var ev = ST.reveal.shift(); var el = document.getElementById('rv');
+    ev.big = bigMoment(ev);
+    if (!ev.big) return bannerNext(ev, ST.reveal.length >= 1) || revealNext();
     var html = revealHtml(ev); if (!html) return revealNext();
     ST.revealing = true; clearTimeout(ST.timer);
     var quick = ST.reveal.length >= 1;
@@ -605,7 +661,7 @@
   function card(html, cls) {
     clearTimeout(ST.timer); camKey = '';
     if (MOBILE) { var m = document.getElementById('mbody'); if (m) m.innerHTML = '<div class="m-card ' + (cls || '') + '">' + html + '</div>'; var h = document.getElementById('mhead'); if (h) h.innerHTML = ''; return; }
-    var stage = document.getElementById('stage'); stage.classList.remove('app', 'ach');
+    var stage = document.getElementById('stage'); stage.classList.remove('app', 'ach', 'idle');
     document.getElementById('dmy').hidden = true; document.getElementById('foot').textContent = ''; document.getElementById('pg').textContent = '';
     document.getElementById('prog').style.width = '0';
     setHead('Jabar Open 2026 · Live Score', 'Public Live View', '');
@@ -615,10 +671,27 @@
   var fmtDay = function (d) { return HARI[new Date(d + 'T12:00:00+07:00').getUTCDay()] + ', ' + Number(d.slice(8, 10)) + ' ' + BLN[Number(d.slice(5, 7)) - 1]; };
   function idle(F) {
     var n = F.next; var w = watchLink(F);
-    card('<span class="ast big">' + STAR + '</span><h2>Belum ada pertandingan yang sedang dinilai</h2>' +
+    if (!MOBILE) { idleTV(F); return; }
+    card('<img class="m-idle-img" src="' + img('hero/athletes-800.webp') + '" alt="">' + '<span class="ast big">' + STAR + '</span><h2>Belum ada pertandingan yang sedang dinilai</h2>' +
       (n ? '<p class="nx"><small>Berikutnya</small><b>' + esc(DN[n.discipline] || '') + ' · ' + esc(n.name) + '</b>' + (n.title ? '<span>' + esc(n.title) + '</span>' : '') + '<em>' + fmtDay(n.day) + ' · ' + String(n.start_time).slice(0, 5) + ' WIB</em></p>' : '') +
       '<p class="sm">Halaman ini berganti sendiri begitu nilai pertama diverifikasi.</p>' +
       (MOBILE ? '<p class="acts"><a href="startlist.html">Start list & jadwal</a>' + (w ? '<a href="' + esc(w) + '" target="_blank" rel="noopener">' + watchLabel(w) + '</a>' : '') + '</p>' : ''));
+  }
+  // layar menunggu TV: hero beranda (tiga pesenam, pita medali), sesi berikutnya
+  function idleTV(F) {
+    clearTimeout(ST.timer); camKey = '';
+    var n = F.next; var stage = document.getElementById('stage'); stage.classList.remove('app', 'ach'); stage.classList.add('idle');
+    document.getElementById('dmy').hidden = true; document.getElementById('foot').textContent = ''; document.getElementById('pg').textContent = '';
+    document.getElementById('prog').style.width = '0';
+    setHead('Jabar Open 2026 · Live Score', 'Public Live View', '');
+    document.getElementById('main').innerHTML = '<div class="idl">' +
+      '<img class="idl-star" src="' + img('deco/star-red.webp') + '" alt="">' +
+      '<h1 class="idl-t"><span>Satu arena.</span><span><em>Empat disiplin.</em></span><span>Ratusan mimpi.<img src="' + img('deco/star-red.webp') + '" alt=""></span></h1>' +
+      (n ? '<div class="idl-nx"><small>Berikutnya</small><b>' + esc(DN[n.discipline] || '') + ' · ' + esc(n.name) + '</b>' + (n.title ? '<span>' + esc(n.title) + '</span>' : '') + '<em>' + fmtDay(n.day) + ' · ' + String(n.start_time).slice(0, 5) + ' WIB</em></div>'
+         : '<div class="idl-nx"><small>Live score</small><b>Menunggu nilai pertama</b><span>Layar ini berganti sendiri begitu nilai diverifikasi.</span></div>') +
+      '<img class="idl-ath" src="' + img('hero/athletes.webp') + '" alt="">' +
+      '<img class="idl-strip" src="' + img('hero/strip.webp') + '" alt=""></div>';
+    setTicker(ST.feed ? ST.feed.ticker : '');
   }
   var retryT = null;
   function full(F) {
@@ -636,7 +709,7 @@
   var M = { board: null, tab: null, userPicked: false };
   function shellM() {
     document.body.className = 'is-m';
-    app.innerHTML = '<header class="m-top"><a href="index.html" class="m-logo"><img src="' + IMG + 'brand/jabar-open.webp" alt="Jabar Open 2026"><i></i><img src="' + IMG + 'brand/gi-jabar.webp" alt="GI Jawa Barat"></a>' +
+    app.innerHTML = '<header class="m-top"><a href="index.html" class="m-logo"><img src="' + img('brand/jabar-open.webp') + '" alt="Jabar Open 2026"><i></i><img src="' + img('brand/gi-jabar.webp') + '" alt="GI Jawa Barat"></a>' +
       '<span class="m-unoff">Belum resmi</span><span class="m-live"><span class="dot" id="dot"></span>LIVE</span></header>' +
       '<div class="m-dmy" id="dmy" hidden>' + DUMMY_TXT + '</div><div id="mcam"></div><nav class="m-sw" id="sw"></nav><div id="mhead"></div><main id="mbody" class="m-body"></main>' +
       '<footer class="m-foot"><p>' + UNOFF + '</p><p class="acts"><a href="hasil.html">Hasil resmi</a><a href="startlist.html">Start list</a><a id="watch" target="_blank" rel="noopener" hidden></a></p></footer>' +
@@ -666,7 +739,7 @@
     var sess = sessLabel(F, c.discipline);
     document.getElementById('mhead').innerHTML = '<section class="m-hero"><div class="m-eye">' + esc(DN[c.discipline] || '') + (sess ? ' · ' + esc(sess) : '') + (c.exhibition ? ' · Eksibisi' : '') + '</div>' +
       '<h1>' + esc(c.name || '') + '</h1><div class="m-meta"><span>' + (b.rows || []).length + ' dari ' + (c.competitors || '–') + ' atlet dinilai</span></div>' +
-      '<span class="deco"><img src="' + IMG + 'deco/star-gold.webp" alt=""></span></section>' +
+      '<span class="deco"><img src="' + img('deco/star-gold.webp') + '" alt=""></span></section>' +
       (tabs.length > 1 ? '<div class="m-tabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t.k + '" class="' + (t.k === M.tab ? 'on' : '') + '">' + esc(t.t) + '</button>'; }).join('') + '</div>' : '');
     document.querySelectorAll('.m-tabs button').forEach(function (x) { x.onclick = function () { M.tab = x.dataset.t; renderM(); }; });
     var sl = M.tab === 'ach' ? { kind: 'ach' } : M.tab === 'aa' ? { kind: 'aa' } : { kind: 'app', code: M.tab.slice(4) };
@@ -814,22 +887,47 @@
     var clubs = ['Bogor Gymnastics', 'Flexa Gym', 'Bandung Juara GC', 'Cirebon Gymnastic Club', 'Bekasi Star Gym', 'Depok Flip Academy'];
     var apps = [{ code: 'VT', name: 'Vault' }, { code: 'UB', name: 'Uneven Bars' }, { code: 'BB', name: 'Balance Beam' }, { code: 'FX', name: 'Floor Exercise' }];
     var seed = 7; var rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    var rows = names.map(function (n, i) { return { id: i + 1, name: n, club: clubs[i % clubs.length], photo: null, apps: {}, total: null, n: 0, start_order: i + 1 }; });
-    var queue = []; rows.forEach(function (r) { apps.forEach(function (a) { queue.push([r, a.code]); }); });
-    queue.sort(function () { return rnd() - 0.5; });
-    var t = 1000;
-    var score = function (r, code) {
-      var d = +(2 + rnd() * 1.8).toFixed(3), e = +(7.2 + rnd() * 1.9).toFixed(3), pen = rnd() < 0.15 ? 0.1 : 0;
+    var rows, queue, t = 1000;
+    var auto = q.get('auto') !== '0', revealOn = q.get('reveal') !== '0';
+    var lay = Number(q.get('lay')) || window.JO_LIVE_DEMO_LAY || 2;
+    var setScore = function (r, code, d, e, pen) {
       r.apps[code] = { d: d, e: e, a: null, pen: pen, total: +(d + e - pen).toFixed(3), at: ++t };
       r.n = Object.keys(r.apps).length; r.total = +Object.keys(r.apps).reduce(function (s, k) { return s + r.apps[k].total; }, 0).toFixed(3);
     };
-    for (var i = 0; i < 26; i++) { var x = queue.shift(); score(x[0], x[1]); }
-    var lay = Number(q.get('lay')) || window.JO_LIVE_DEMO_LAY || 2;
-    setInterval(function () { if (queue.length) { var x = queue.shift(); score(x[0], x[1]); onTick({}); } }, Number(q.get('every')) * 1000 || 14000);
+    var score = function (r, code) { setScore(r, code, +(2 + rnd() * 1.8).toFixed(3), +(7.2 + rnd() * 1.9).toFixed(3), rnd() < 0.15 ? 0.1 : 0); };
+    // mulai (dan mulai ulang otomatis saat semua alat selesai, supaya pameran berjalan terus)
+    var init = function () {
+      rows = names.map(function (n, i) { return { id: i + 1, name: n, club: clubs[i % clubs.length], photo: null, apps: {}, total: null, n: 0, start_order: i + 1 }; });
+      queue = []; rows.forEach(function (r) { apps.forEach(function (a) { queue.push([r, a.code]); }); });
+      queue.sort(function () { return rnd() - 0.5; });
+      for (var i = 0; i < 26; i++) { var x = queue.shift(); score(x[0], x[1]); }
+    };
+    init();
+    // 'normal' = nilai berikutnya; 'leader' = nilai yang menjadi pemimpin baru di satu alat (layar penuh)
+    var push = function (kind) {
+      if (!queue.length) init();
+      var i = 0;
+      if (kind === 'leader') {
+        i = queue.findIndex(function (x) { return rows.filter(function (r) { return r.apps[x[1]]; }).length >= 3; });
+        if (i < 0) i = 0;
+      }
+      var x = queue.splice(i, 1)[0];
+      if (kind === 'leader') {
+        var mx = Math.max.apply(null, rows.map(function (r) { return r.apps[x[1]] ? r.apps[x[1]].total : 0; }));
+        var d = +(3.4 + rnd() * 0.5).toFixed(3); var e = +Math.min(9.6, mx + 0.15 + rnd() * 0.35 - d).toFixed(3);
+        if (d + e <= mx) d = +(mx - e + 0.2).toFixed(3);
+        setScore(x[0], x[1], d, e, 0);
+      } else score(x[0], x[1]);
+      onTick({});
+    };
+    setInterval(function () { if (auto) push('normal'); }, Number(q.get('every')) * 1000 || 14000);
     return {
+      push: push,
+      get auto() { return auto; }, setAuto: function (v) { auto = v; },
+      get reveal() { return revealOn; }, setReveal: function (v) { revealOn = v; onTick({}); },
       feed: function () {
         var R = JSON.parse(JSON.stringify(rows.filter(function (r) { return r.n; })));
-        return { venue: true, display: { view: 'rotate', layout: lay, cam1: q.get('cam') || '', cam2: q.get('cam') || '', first_n: 6, next_n: 10, page_secs: Number(q.get('secs')) || 9, reveal: true, reveal_secs: 6 },
+        return { venue: true, display: { view: 'rotate', layout: lay, cam1: q.get('cam') || '', cam2: q.get('cam') || '', first_n: 6, next_n: 10, page_secs: Number(q.get('secs')) || 9, reveal: revealOn, reveal_secs: 6 },
           streams: [{ key: 'real:1', mode: 'real', id: 1, name: 'Level 4 · Pre Junior', discipline: 'WAG' }],
           boards: [{ key: 'real:1', mode: 'real', category: { id: 1, name: 'Level 4 · Pre Junior', discipline: 'WAG', competitors: 12, exhibition: false, achievement: false, n_apps: 4 }, apparatus: apps, rows: R }],
           sessions_now: [{ name: 'Sesi 2', discipline: 'WAG' }], ticker: 'CONTOH TAMPILAN (DEMO) · Nama dan nilai fiktif · Jabar Open 2026 · Gymnasium Arcamanik, Bandung · 12–20 Desember 2026', ticker_dummy: '' };
@@ -837,6 +935,22 @@
       photo: function () { return null; }
     };
   })();
+  // tombol demo di bilah (pameran / analisis): nilai otomatis nyala/mati, picu nilai baru atau pemimpin baru, sorotan nyala/mati
+  function drawDemo() {
+    var el = document.getElementById('demo'); if (!el || !DEMO) return;
+    el.innerHTML = '<span>Demo</span><button type="button" data-d="auto" class="' + (Demo.auto ? 'on' : '') + '">Otomatis: ' + (Demo.auto ? 'nyala' : 'mati') + '</button>' +
+      '<button type="button" data-d="normal">Picu nilai baru</button><button type="button" data-d="leader">Picu pemimpin baru</button>' +
+      '<button type="button" data-d="reveal" class="' + (Demo.reveal ? 'on' : '') + '">Sorotan: ' + (Demo.reveal ? 'nyala' : 'mati') + '</button>';
+    el.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        var d = b.dataset.d;
+        if (d === 'auto') { Demo.setAuto(!Demo.auto); toast(Demo.auto ? 'Nilai baru otomatis tiap 14 detik' : 'Nilai baru hanya lewat tombol'); }
+        else if (d === 'reveal') { Demo.setReveal(!Demo.reveal); toast(Demo.reveal ? 'Sorotan nilai baru nyala' : 'Sorotan mati: papan saja'); }
+        else Demo.push(d);
+        drawDemo();
+      };
+    });
+  }
 
   // ---------------- mulai ----------------
   var built = null;
