@@ -4,10 +4,13 @@
    pilih → (bila punya beberapa prestasi) pilih yang ditampilkan → tampil layar penuh. Tanpa login.
    Data:
    - Hasil RESMI: public_results (kategori yang sudah dipublikasikan TD). Medali, peringkat, nilai.
-   - Nilai SEMENTARA: public_live_feed (kategori yang sedang tampil di live score, belum resmi).
-     Tampil dengan label "Nilai sementara · belum resmi", peringkat & nilai saja, tanpa medali.
-   - Pas foto: sama seperti live score (kebijakan "jo: live baca pas foto"): hanya atlet di kategori
-     yang sedang tampil di live score. Di luar itu inisial nama.
+   - Nilai SEMENTARA + pas foto: public_foto_feed (kategori yang sudah ada nilai terverifikasi tetapi belum
+     dipublikasikan). Tampil dengan label "Nilai sementara · belum resmi", peringkat & nilai saja, tanpa medali.
+   - Pas foto (keputusan PM 11 Des): atlet di bawah 10 tahun hanya pada hari tampilnya sampai 23.59 WIB;
+     10 tahun ke atas sejak tampil sampai akhir 20 Des 2026. Di luar itu inisial nama. Aturan dijaga
+     database (kebijakan "jo: mode foto baca pas foto"); halaman ini hanya meminta.
+   - Hanya untuk laptop/komputer dan TV: HP dan tablet ditolak (pemeriksaan peramban; bukan pengaman
+     utama, pengaman utamanya aturan waktu di database). Tutup setelah 20 Des 2026.
    Teks penting di bagian atas layar: atlet berdiri di depan TV menutupi bagian bawah.
    Kontrol (kotak cari) tersembunyi 3 detik setelah tampil; gerakkan tetikus / tekan tombol untuk
    memunculkan lagi. Esc = kembali ke layar kosong. ?demo=solo | podium | blank | sementara.
@@ -88,14 +91,25 @@
     return;
   }
 
+  // HP & tablet ditolak (TV & laptop/komputer saja)
+  var touchSmall = function () {
+    var ua = navigator.userAgent || '';
+    if (/SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|HbbTV|CrKey|Roku|VIDAA/i.test(ua)) return false;
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    if (/iPhone|iPod|iPad|Android|Mobi|Silk|Kindle|PlayBook|BlackBerry|Opera Mini|IEMobile/i.test(ua)) return true;
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;   // iPad yang mengaku Mac
+    return false;
+  };
+  if (touchSmall()) {
+    render();
+    document.body.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto hanya untuk layar di venue</b><p>Buka halaman ini di laptop/komputer yang tersambung ke TV, atau di peramban TV. Tidak bisa dibuka di HP atau tablet.</p><a href="live.html">Lihat live score</a></div></div>');
+    return;
+  }
+
   var C = window.JO_CONFIG, F = window.JO_FOTO;
   if (!C || !window.supabase || !F) { render(); stage.insertAdjacentHTML('beforeend', '<p class="warn">Mode foto tidak bisa dimuat. Muat ulang halaman.</p>'); return; }
   var sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  var CID = (function () { var k = 'jo_foto_cid', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) { /* abaikan */ } if (!v) { v = 'foto-' + Math.random().toString(36).slice(2, 12); try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } } return v; })();
   var rpc = function (fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); };
-  window.addEventListener('pagehide', function () {
-    try { fetch(C.supabaseUrl + '/rest/v1/rpc/public_live_leave', { method: 'POST', keepalive: true, headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_client: CID }) }); } catch (e) { /* abaikan */ }
-  });
 
   document.body.insertAdjacentHTML('beforeend',
     '<div class="ui" id="ui"><div class="bar"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Ketik nama atlet atau klub…">' +
@@ -122,18 +136,24 @@
     return Promise.all([
       rpc('public_results', { p_discipline: null }).catch(function () { return null; }),
       rpc('public_config').catch(function () { return {}; }),
-      rpc('public_live_feed', { p_key: null, p_client: CID, p_cat: null, p_mode: 'real', p_disc: null }).catch(function () { return null; })
+      rpc('public_foto_feed').catch(function () { return null; })
     ]).then(function (x) {
+      if (x[2] && x[2].closed) { closed(); return; }
       if (x[0]) official = x[0];
       cfg = x[1] || cfg;
-      live = x[2] && x[2].boards ? x[2].boards.filter(function (b) { return b && b.mode === 'real' && b.category; }) : (x[2] && (x[2].paused || x[2].full) ? live : []);
+      if (x[2]) { live = (x[2].boards || []).filter(function (b) { return b && b.category; }); photoPath = x[2].photos || {}; }
       loadedAt = Date.now();
       index();
       state.textContent = items.length ? '' : 'Belum ada nilai. Atlet muncul di sini setelah nilainya masuk.';
     });
   };
-  // pas foto: path dari live feed (per entri), ditandatangani seperti live score
+  // pas foto: path per entri dari public_foto_feed (hanya yang boleh tampil), ditandatangani seperti live score
   var photoPath = {};
+  var isClosed = false;
+  var closed = function () {
+    isClosed = true; render(); ui.style.display = 'none';
+    stage.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto sudah ditutup</b><p>Terima kasih telah berpartisipasi di Jabar Open 2026. Hasil resmi ada di gimnastikjabaropen2026.com/hasil.html.</p></div></div>');
+  };
   var signPhotos = function (paths) {
     var now = Date.now();
     var need = paths.filter(function (p, i) { return p && paths.indexOf(p) === i && (!photos[p] || photos[p].exp < now); });
@@ -155,8 +175,6 @@
   function index() {
     var appName = F.appNamer(cfg);
     var pub = {};
-    photoPath = {};
-    live.forEach(function (b) { (b.rows || []).forEach(function (r) { if (r.photo) photoPath[r.id] = r.photo; }); });
     items = [];
     official.forEach(function (c) {
       pub[c.category_id] = true;
@@ -243,5 +261,5 @@
   render();
   qi.focus();
   load().catch(function () { state.textContent = 'Data belum bisa dimuat. Periksa internet, lalu muat ulang.'; });
-  setInterval(function () { if (!UI.showing) load().catch(function () { /* coba lagi */ }); }, 60000);
+  setInterval(function () { if (!UI.showing && !isClosed) load().catch(function () { /* coba lagi */ }); }, 60000);
 })();

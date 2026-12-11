@@ -18,7 +18,7 @@
           <li>Pilih atletnya. Bila punya beberapa prestasi, pilih yang ditampilkan (bisa juga foto podium kategori itu).</li>
           <li>Layar tampil penuh; kotak cari hilang sendiri. Gerakkan tetikus atau mulai mengetik untuk mencari lagi. <b>Esc</b> = kembali ke layar logo.</li>
         </ol>
-        <p class="small muted" style="margin:12px 0 0">Hasil resmi tampil dengan medali. Nilai yang belum dikonfirmasi TD tampil dengan label <b>Nilai sementara · belum resmi</b> (peringkat dan nilai, tanpa medali). Pas foto tampil selama kategori atlet sedang tayang di live score; di luar itu inisial nama.</p>
+        <p class="small muted" style="margin:12px 0 0">Hasil resmi tampil dengan medali. Nilai yang belum dikonfirmasi TD tampil dengan label <b>Nilai sementara · belum resmi</b> (peringkat dan nilai, tanpa medali). Pas foto: atlet di bawah 10 tahun hanya pada hari tampilnya (sampai 23.59 WIB), 10 tahun ke atas sampai akhir 20 Desember; di luar itu inisial nama. Hanya bisa dibuka di laptop/komputer dan TV, tidak di HP atau tablet.</p>
       </section>`;
   }
   window.JO_MOD = window.JO_MOD || {};
