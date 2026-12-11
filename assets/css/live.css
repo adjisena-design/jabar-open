@@ -405,9 +405,9 @@ body.is-m{min-height:100vh;background:#fff linear-gradient(180deg,#fff 0%,var(--
 .idl-nx span{font-size:22px;color:var(--muted)}
 .idl-nx em{font-style:normal;font-size:26px;font-weight:800;color:var(--blue);flex-basis:100%}
 .idl-star{position:absolute;left:960px;top:96px;width:110px;z-index:2;animation:spin 40s linear infinite}
-.idl-ath{position:absolute;left:862px;top:120px;width:1177px;z-index:1;animation:athIn 1.1s cubic-bezier(.2,.9,.25,1) both}
+.idl-ath{position:absolute;left:862px;top:200px;width:1177px;z-index:1;animation:athIn 1.1s cubic-bezier(.2,.9,.25,1) both}
 @keyframes athIn{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
-.idl-strip{position:absolute;left:0;top:656px;width:1920px;z-index:3;animation:stripIn 1.2s cubic-bezier(.2,.9,.25,1) .2s both}
+.idl-strip{position:absolute;left:0;top:680px;width:1920px;z-index:3;animation:stripIn 1.2s cubic-bezier(.2,.9,.25,1) .2s both}
 @keyframes stripIn{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
 .m-idle-img{display:block;width:100%;max-width:340px;margin:-8px auto 6px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 
