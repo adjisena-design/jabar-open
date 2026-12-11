@@ -4,4 +4,4 @@
 -- 2) Verifikator mencocokkan kertas vs konsol; bila beda, verifikator memperbaiki langsung (verify dengan nilai diubah wajib alasan, tercatat).
 -- 3) Verifikator boleh konfirmasi final (console_td_confirm: publish) dan menarik hasil resmi (revoke), selain owner/superadmin/td.
 -- 4) Hasil resmi di situs tetap hanya kategori yang sudah final (results_published); final mensyaratkan semua nilai terverifikasi.
--- Migrasi: alur_penilaian_live_asjur_final_verifikator, live_waktu_kirim_asjur.
+-- Migrasi: alur_penilaian_live_asjur_final_verifikator, live_waktu_kirim_asjur, live_foto_ikut_kiriman_asjur (pas foto live ikut nilai terkirim).
