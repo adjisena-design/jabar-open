@@ -251,7 +251,7 @@
   if ('IntersectionObserver' in window) {
     const map = {};
     links.querySelectorAll('a[href^="#"]').forEach((a) => { map[a.getAttribute('href').slice(1)] = a; });
-    const order = ['jadwal', 'kenangan', 'biaya', 'merch', 'faq', 'mitra', 'kontak'];
+    const order = ['jadwal', 'kenangan', 'biaya', 'faq', 'mitra', 'kontak'];
     const seen = new Set();
     const secObs = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) seen.add(en.target.id); else seen.delete(en.target.id); });
