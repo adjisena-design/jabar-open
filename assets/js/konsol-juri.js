@@ -176,6 +176,64 @@
     return Object.entries(groups).map(([d, list]) => `<optgroup label="${discs[d] || d}">${list.map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}${c.paid ? ` (${c.paid})` : ' (0)'}${c.pending ? ` · ${c.pending} menunggu` : ''}</option>`).join('')}</optgroup>`).join('');
   }
   const modeBanner = () => '';
+  // ---------- tombol async & geser-untuk-konfirmasi (motion lab adjisena.com, 12 Des 2026) ----------
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const SPIN = '<i class="spin"></i>';
+  const TICK = '<svg class="tick" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3L13 4.5"/></svg>';
+  const rollHtml = (label) => `<span class="roll"><span>${label}</span></span>`;
+  function roll(btn, html) {
+    const box = btn.querySelector('.roll'); if (!box) { btn.innerHTML = html; return; }
+    const old = box.lastElementChild;
+    const nu = document.createElement('span'); nu.innerHTML = html; nu.className = 'in'; box.append(nu);
+    void nu.offsetWidth; nu.className = ''; old.className = 'out'; setTimeout(() => old.remove(), 520);
+  }
+  // umpan balik tombol async: kerja, selesai, gagal di tombol itu sendiri
+  function asyncFx(btn, words) {
+    const w = Object.assign({ idle: 'Kirim', busy: 'Mengirim', ok: 'Terkirim', fail: 'Gagal. Coba lagi' }, words || {});
+    return {
+      busy: () => { btn.setAttribute('aria-busy', 'true'); btn.style.pointerEvents = 'none'; roll(btn, SPIN + w.busy); },
+      ok: async () => { btn.classList.add('as-ok'); roll(btn, TICK + w.ok); await wait(900); },
+      fail: async () => { btn.removeAttribute('aria-busy'); btn.classList.add('as-fail'); roll(btn, w.fail);
+        setTimeout(() => { btn.classList.remove('as-fail'); btn.style.pointerEvents = ''; roll(btn, w.idle); }, 1800); },
+    };
+  }
+  const slideHtml = (act, label, done) => `<div class="sl" data-act="${act}"><span class="sl-fill"></span><span class="sl-label">${label}</span><span class="sl-done">${TICK}${done}</span>
+    <button type="button" class="sl-thumb" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 16 16" width="16" height="16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+  // geser sampai ujung (atau fokus lalu Enter / panah kanan) = konfirmasi; lepas lebih awal = kembali
+  function bindSlide(sl, onConfirm) {
+    const th = sl.querySelector('.sl-thumb'); let p = 0, drag = null, lock = false;
+    const max = () => Math.max(0, sl.clientWidth - 48);
+    const set = (v) => { p = Math.max(0, Math.min(1, v)); sl.style.setProperty('--p', p); sl.style.setProperty('--max', max() + 'px'); th.setAttribute('aria-valuenow', Math.round(p * 100)); };
+    const reset = () => { sl.classList.remove('busy', 'ok'); sl.classList.add('back'); set(0); lock = false; };
+    const finish = async () => {
+      if (lock) return; lock = true; sl.classList.add('back', 'busy'); set(1);
+      const markOk = () => { sl.classList.remove('busy'); sl.classList.add('ok'); th.setAttribute('aria-valuetext', 'Terverifikasi'); };
+      let r = false; try { r = await onConfirm(markOk); } catch (e) { r = false; }
+      if (r === true) { sl.classList.remove('busy'); sl.classList.add('ok'); return; }
+      if (r === false && sl.isConnected) { sl.classList.remove('fail'); void sl.offsetWidth; sl.classList.add('fail'); }
+      if (sl.isConnected) reset();
+    };
+    const release = () => { if (lock) return; if (p > 0.88) finish(); else { sl.classList.add('back'); set(0); } };
+    th.addEventListener('pointerdown', (e) => { if (lock) return; sl.classList.remove('back'); drag = { x: e.clientX, p }; th.setPointerCapture(e.pointerId); });
+    th.addEventListener('pointermove', (e) => { if (drag) set(drag.p + (e.clientX - drag.x) / (max() || 1)); });
+    ['pointerup', 'pointercancel'].forEach((ev) => th.addEventListener(ev, () => { if (drag) { drag = null; release(); } }));
+    th.addEventListener('keydown', (e) => { if (lock) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); sl.classList.add('back'); set(p + 0.25); if (p >= 1) finish(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); sl.classList.add('back'); set(p - 0.25); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); } });
+    set(0); requestAnimationFrame(() => set(p));
+    return { focus: () => th.focus(), finish };
+  }
+  // sketsa layout layar live (16:9)
+  const _rows = (x, y, w, n, h) => Array.from({ length: n }, (_, k) => `<rect x="${x}" y="${y + k * (h + 3)}" width="${w}" height="${h}" rx="1.5" fill="${k === 0 ? '#e9543c' : '#e6d6cf'}" opacity="${k === 0 ? 0.85 : 1}"/>`).join('');
+  const _cam = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#4a3732"/><path d="M${x + w / 2 - 4} ${y + h / 2 - 5}l9 5-9 5z" fill="#fff" opacity=".9"/>`;
+  const LAY_SVG = {
+    1: `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="7" fill="#fbf5f3"/><rect x="8" y="8" width="144" height="74" rx="5" fill="#fff" stroke="#f1e2dc"/><rect x="14" y="13" width="54" height="5" rx="2" fill="#7d2614"/>${_rows(14, 24, 132, 6, 6)}</svg>`,
+    2: `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="7" fill="#fbf5f3"/><rect x="8" y="8" width="92" height="74" rx="5" fill="#fff" stroke="#f1e2dc"/><rect x="13" y="13" width="40" height="5" rx="2" fill="#7d2614"/>${_rows(13, 24, 82, 6, 6)}${_cam(106, 8, 46, 34)}<rect x="106" y="47" width="46" height="35" rx="5" fill="#fff" stroke="#f1e2dc"/>${_rows(111, 53, 36, 3, 6)}</svg>`,
+    3: `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="7" fill="#fbf5f3"/>${_cam(8, 8, 70, 46)}${_cam(82, 8, 70, 46)}<rect x="8" y="59" width="144" height="23" rx="5" fill="#fff" stroke="#f1e2dc"/><circle cx="20" cy="70.5" r="4" fill="#d4a017"/><rect x="28" y="68" width="28" height="5" rx="2" fill="#e6d6cf"/><circle cx="68" cy="70.5" r="4" fill="#a7b0bc"/><rect x="76" y="68" width="28" height="5" rx="2" fill="#e6d6cf"/><circle cx="116" cy="70.5" r="4" fill="#b8733d"/><rect x="124" y="68" width="22" height="5" rx="2" fill="#e6d6cf"/></svg>`,
+  };
+  const VERIFY_LBL = (st) => (st ? 'Geser untuk verifikasi' : 'Geser: isi & verifikasi');
+  const VERIFY_DONE = 'Terverifikasi';
   // ---------- sesi (revisi 12 Des): urut waktu, label Putra/Putri, sesi hari lain terkunci ----------
   const GEN_D = { MAG: 'Putra', WAG: 'Putri' };
   const sessStart = (x) => (x && x.day && x.start_time ? new Date(`${x.day}T${x.start_time.slice(0, 5)}:00+07:00`) : null);
@@ -323,20 +381,22 @@
       const st = sc ? sc.status : null;
       const role = ctx.ME.role;
       const sup = role === 'owner' || role === 'superadmin';
-      const canEnter = (kind === 'asjur' || sup) && (!st || st === 'draft' || st === 'returned');
-      const canVer = (kind === 'verif' || sup) && kind !== 'pantau';
+      // 12 Des 2026: Penilaian = tombol asjur saja (Kirim); verifikasi hanya di halaman verifikasi
+      const canEnter = kind === 'asjur' && (!st || st === 'draft' || st === 'returned');
+      const canVer = kind === 'verif';
       const editable = kind !== 'pantau' && (canEnter || (canVer));
       const appName = (D.apparatus.find((a) => a.code === S.app) || {}).id || S.app;
       const dlg = document.getElementById('dlg');
       const btns = [];
       if (kind !== 'pantau') {
-        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim (tampil di live)', 'btn-primary']); }
-        if ((kind === 'asjur' || sup) && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
-        if (canVer && st !== 'verified') { if (st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']); btns.push(['verify', st ? 'Simpan & verifikasi' : 'Isi & verifikasi', 'btn-ok']); }
+        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph']); }
+        if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
+        if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
+        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'slide']);
       }
-      if (canDns) btns.unshift(['dns', 'Tidak tampil (DNS)', 'btn-ghost']);
+      if (canDns) btns.unshift(['dns', 'Tidak tampil (DNS)', 'btn-bad']);
       const cur = draft || (sc ? sc.slots : {});
       const rs = (D.roster && e.session_id && D.roster[e.session_id]) || {};
       const nm = rs[S.app] || {};
@@ -352,16 +412,17 @@
           ${formHtml(panel, cur, editable, esc, nm)}
           <div data-err></div>
         </div>
-        <div class="dlg-foot jfoot"><button type="button" class="btn btn-ghost" data-x>Tutup</button>${btns.map(([a, l, c]) => `<button type="button" class="btn ${c}" data-act="${a}">${l}</button>`).join('')}</div></form>`;
+        <div class="dlg-foot jfoot"><button type="button" class="btn btn-ghost" data-x>Tutup</button>${btns.map(([a, l, c]) => c === 'slide' ? slideHtml(a, l, VERIFY_DONE) : `<button type="button" class="btn ${c}" data-act="${a}">${a === 'submit' ? rollHtml(l) : l}</button>`).join('')}</div></form>`;
       dlg.showModal();
-      const F = bindForm(dlg, panel, { esc, onEnterLast: () => { const def = dlg.querySelector('[data-act=submit]') || dlg.querySelector('[data-act=verify]') || dlg.querySelector('[data-act=correct]'); if (def) def.click(); } });
+      let SL = null;
+      const F = bindForm(dlg, panel, { esc, onEnterLast: () => { const def = dlg.querySelector('button[data-act=submit]') || dlg.querySelector('button[data-act=correct]'); if (def) def.click(); else if (SL) SL.focus(); } });
       const read = F.read;
       const firstEmpty = F.nav.find((i) => !i.value) || F.nav[0];
       if (firstEmpty && editable) setTimeout(() => { firstEmpty.focus(); }, 30);
       dlg.querySelector('[data-x]').onclick = () => dlg.close();
-      dlg.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
-        const act = b.dataset.act; let note = null; let closed = false;
-        if (act === 'dns') { dlg.close(); await new Promise((r) => setTimeout(r, 40)); return setDns(e, true); }
+      const handle = async (act, fx) => {
+        let note = null; let closed = false;
+        if (act === 'dns') { dlg.close(); await new Promise((r) => setTimeout(r, 40)); setDns(e, true); return 'cancel'; }
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
@@ -372,7 +433,7 @@
             dlg.close(); await new Promise((r) => setTimeout(r, 40));
             const ok = await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim' : 'Tetap verifikasi',
               body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD di konsol juri (tidak tampil di live view, situs, atau PDF resmi).</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` });
-            if (!ok) return openEditor(e, slots);
+            if (!ok) { openEditor(e, slots); return 'cancel'; }
             closed = true;
           }
         }
@@ -380,13 +441,15 @@
           dlg.close(); closed = true; await new Promise((r) => setTimeout(r, 40));
           note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
             fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
-          if (note == null) return openEditor(e, slots || undefined);
+          if (note == null) { openEditor(e, slots || undefined); return 'cancel'; }
         } else if (!closed) {
-          dlg.querySelectorAll('[data-act]').forEach((x) => { x.disabled = true; });
+          dlg.querySelectorAll('button[data-act]').forEach((x) => { x.disabled = true; });
+          if (fx) { const fb = dlg.querySelector(`button[data-act=${act}]`); if (fb) fb.disabled = false; fx.busy(); }
         }
         try {
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
+          if (fx && !closed && dlg.open) await fx.ok();
           ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           if (dlg.open) dlg.close();
           drawApps(); drawSheet();
@@ -396,12 +459,18 @@
             const nx = D.entries.slice(idx + 1).find((x) => x.status === 'aktif' && (!x.scores[S.app] || ['draft', 'returned'].includes(x.scores[S.app].status)));
             if (nx) openEditor(nx);
           }
+          return true;
         } catch (err) {
-          if (closed) { ctx.toast(err.message, 'bad'); return openEditor(e, slots || undefined); }
+          if (closed) { ctx.toast(err.message, 'bad'); openEditor(e, slots || undefined); return 'cancel'; }
           dlg.querySelector('[data-err]').innerHTML = `<p class="note bad" style="margin-top:12px">${esc(err.message)}</p>`;
-          dlg.querySelectorAll('[data-act]').forEach((x) => { x.disabled = false; });
+          dlg.querySelectorAll('button[data-act]').forEach((x) => { x.disabled = false; });
+          if (fx) await fx.fail();
+          return false;
         }
-      });
+      };
+      dlg.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => handle(b.dataset.act, b.dataset.act === 'submit' ? asyncFx(b) : null));
+      const slEl = dlg.querySelector('.sl[data-act]');
+      if (slEl) SL = bindSlide(slEl, (markOk) => handle(slEl.dataset.act, { busy: () => {}, ok: async () => { markOk(); await wait(650); }, fail: () => {} }));
     };
 
     // ---------- halaman per atlet ----------
@@ -428,19 +497,21 @@
       const sc = e.scores[S.app] || null; const st = sc ? sc.status : null;
       const sup = role0 === 'owner' || role0 === 'superadmin';
       const dns = e.status !== 'aktif';
-      const canEnter = !dns && (kind === 'asjur' || sup) && (!st || st === 'draft' || st === 'returned');
-      const canVer = !dns && (kind === 'verif' || sup) && kind !== 'pantau';
+      void sup;
+      const canEnter = !dns && kind === 'asjur' && (!st || st === 'draft' || st === 'returned');
+      const canVer = !dns && kind === 'verif';
       const editable = kind !== 'pantau' && (canEnter || canVer);
       const btns = [];
+      if (canDns && e.status === 'aktif') btns.push(['dns', 'Tidak tampil (DNS)', 'btn-bad jp-dns']);
       if (kind !== 'pantau' && !dns) {
-        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim (tampil di live)', 'btn-primary']); }
-        if ((kind === 'asjur' || sup) && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
-        if (canVer && st !== 'verified') { if (st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']); btns.push(['verify', st ? 'Simpan & verifikasi' : 'Isi & verifikasi', 'btn-ok']); }
-        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
+        if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
+        if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
+        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
+        if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph jp-send']); }
+        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'slide']);
       }
       if (canDns && e.status === 'dns') btns.push(['undns', 'Batalkan DNS', 'btn-primary']);
-      else if (canDns && e.status === 'aktif') btns.push(['dns', 'Tidak tampil (DNS)', 'btn-ghost jp-dns']);
       const appName = (D.apparatus.find((a) => a.code === S.app) || {}).id || S.app;
       const rs = (D.roster && e.session_id && D.roster[e.session_id]) || {}; const nm = rs[S.app] || {};
       const crew = [['KETUA', 'Ketua panel'], ['ASJUR', 'Asisten juri'], ['VERIF', 'Verifikator']].filter(([k]) => nm[k]).map(([k, l]) => `${l}: ${esc(nm[k].name)}`);
@@ -467,12 +538,13 @@
           ${crew.length ? `<p class="small muted" style="margin:0 0 4px">${crew.join(' · ')}</p>` : ''}
           <div class="jp-form">${formHtml(panel, sc ? sc.slots || {} : {}, editable, esc, nm)}</div>
           <div data-err></div>
-          ${btns.length ? `<div class="jp-acts">${btns.map(([a, l, c]) => `<button type="button" class="btn ${c}" data-act="${a}">${l}</button>`).join('')}</div>` : ''}
+          ${btns.length ? `<div class="jp-acts">${btns.map(([a, l, c]) => c === 'slide' ? slideHtml(a, l, VERIFY_DONE) : `<button type="button" class="btn ${c}" data-act="${a}">${a === 'submit' ? rollHtml(l) : l}</button>`).join('')}</div>` : ''}
           <div class="jp-nav"><button type="button" class="btn btn-ghost" data-nav="-1" ${i === 0 ? 'disabled' : ''}>&larr; Sebelumnya</button>
             <button type="button" class="btn btn-ghost" data-nav="1" ${i === rows.length - 1 ? 'disabled' : ''}>Berikutnya &rarr;</button></div>
         </section></div>`;
       const main = sheetBox.querySelector('.jp-main');
-      const F = bindForm(main, panel, { esc, onEnterLast: () => { const def = main.querySelector('[data-act=submit]') || main.querySelector('[data-act=verify]') || main.querySelector('[data-act=correct]'); if (def) def.click(); } });
+      let SL = null;
+      const F = bindForm(main, panel, { esc, onEnterLast: () => { const def = main.querySelector('button[data-act=submit]') || main.querySelector('button[data-act=correct]'); if (def) def.click(); else if (SL) SL.focus(); } });
       const snap = JSON.stringify(F.read());
       PG = { name: e.name, dirty: () => editable && JSON.stringify(F.read()) !== snap };
       const cl = sheetBox.querySelector('.jp-list [aria-current=true]'); if (cl) cl.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -480,28 +552,29 @@
       sheetBox.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
       sheetBox.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => { const r = rows[i + Number(b.dataset.nav)]; if (r) go(r.entry_id); });
       if (editable && !('ontouchstart' in window)) { const fe = F.nav.find((x) => !x.value) || F.nav[0]; if (fe) setTimeout(() => fe.focus({ preventScroll: true }), 30); }
-      const setBusy = (on) => main.querySelectorAll('[data-act],[data-nav]').forEach((x) => { x.disabled = on || (x.dataset.nav === '-1' && i === 0) || (x.dataset.nav === '1' && i === rows.length - 1); });
-      main.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
-        const act = b.dataset.act; let note = null;
-        if (act === 'dns' || act === 'undns') return setDns(e, act === 'dns');
+      const setBusy = (on, keep) => main.querySelectorAll('button[data-act],[data-nav]').forEach((x) => { if (x === keep) return; x.disabled = on || (x.dataset.nav === '-1' && i === 0) || (x.dataset.nav === '1' && i === rows.length - 1); });
+      const runAct = async (act, fx, keep) => {
+        let note = null;
+        if (act === 'dns' || act === 'undns') { setDns(e, act === 'dns'); return 'cancel'; }
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
-        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
+        if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return 'cancel';
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length && !(await ctx.dialog({ title: 'Ada nilai yang diubah manual', ok: act === 'submit' ? 'Tetap kirim' : 'Tetap verifikasi',
-            body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD.</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` }))) return;
+            body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD.</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` }))) return 'cancel';
         }
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
         if (fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
           note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
             fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
-          if (note == null) return;
+          if (note == null) return 'cancel';
         }
-        setBusy(true); main.querySelector('[data-err]').innerHTML = '';
+        setBusy(true, keep); main.querySelector('[data-err]').innerHTML = ''; if (fx) fx.busy();
         try {
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
-          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          if (fx) await fx.ok();
+          if (act !== 'submit') ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           PG = null;
           if (act === 'submit' || (act === 'verify' && !st)) {
             const nx = rows.slice(i + 1).find((x) => x.status === 'aktif' && !done(x)) || rows[i + 1];
@@ -509,10 +582,16 @@
           }
           drawApps(); drawSheet();
           if (S.cur !== e.entry_id) window.scrollTo({ top: Math.max(0, sheetBox.getBoundingClientRect().top + window.scrollY - 90), behavior: 'smooth' });
+          return true;
         } catch (err) {
-          main.querySelector('[data-err]').innerHTML = `<p class="note bad" style="margin-top:12px">${esc(err.message)}</p>`; setBusy(false);
+          main.querySelector('[data-err]').innerHTML = `<p class="note bad" style="margin-top:12px">${esc(err.message)}</p>`; setBusy(false, keep);
+          if (fx) await fx.fail();
+          return false;
         }
-      });
+      };
+      main.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => runAct(b.dataset.act, b.dataset.act === 'submit' ? asyncFx(b) : null, b.dataset.act === 'submit' ? b : null));
+      const slEl = main.querySelector('.sl[data-act]');
+      if (slEl) SL = bindSlide(slEl, (markOk) => runAct(slEl.dataset.act, { busy: () => {}, ok: async () => { markOk(); await wait(650); }, fail: () => {} }));
       loadPhotos(rows);
     };
     const jc = v.querySelector('#jc');
@@ -550,7 +629,7 @@
           ${q.status === 'returned' ? `<p class="small" style="color:var(--bad);margin:6px 0 0">Catatan: ${esc(q.note || '')}</p>` : ''}
           ${formHtml(p, q.slots || {}, q.status !== 'returned', esc)}<div data-chg></div>
           <footer><span class="tiny muted">${q.entered_by ? 'Diisi ' + esc(q.entered_by) + ' · ' : ''}${ctx.dt(q.submitted_at || q.updated_at)}</span>
-            ${q.status === 'submitted' ? '<span class="acts"><button class="btn btn-ghost btn-sm" data-a="return">Kembalikan</button><button class="btn btn-ok btn-sm" data-a="verify">Verifikasi</button></span>' : ''}</footer>
+            ${q.status === 'submitted' ? `<span class="acts"><button class="btn btn-ghost btn-sm" data-a="return">Kembalikan</button>${slideHtml('verify', 'Geser untuk verifikasi', VERIFY_DONE)}</span>` : ''}</footer>
         </article>`; }).join('')}</div>`;
       vb.querySelectorAll('.jq-card').forEach((card) => {
         const q = Q[Number(card.dataset.i)]; const p = q.panel || { slots: [] };
@@ -560,17 +639,21 @@
         const read = F.read;
         F.inputs.forEach((i) => { i.addEventListener('focus', () => { busy = true; }); i.addEventListener('blur', () => { busy = false; }); });
         F.update();
-        card.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
+        const act = async (a, markOk) => {
           let note = null;
-          if (b.dataset.a === 'verify' && !F.guard()) return;
-          if (b.dataset.a === 'return') { note = await ctx.askReason('Kembalikan ke asisten juri', 'Catatan (mis. E2 salah ketik)', { min: 2 }); if (note == null) return; }
-          card.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+          if (a === 'verify' && !F.guard()) return 'cancel';
+          if (a === 'return') { note = await ctx.askReason('Kembalikan ke asisten juri', 'Catatan (mis. E2 salah ketik)', { min: 2 }); if (note == null) return 'cancel'; }
+          busy = true; card.querySelectorAll('button.btn').forEach((x) => { x.disabled = true; });
           try {
-            await api('console_j_save', { p_entry: q.entry_id, p_apparatus: q.apparatus, p_slots: b.dataset.a === 'verify' ? read() : null, p_action: b.dataset.a, p_note: note });
-            ctx.toast(b.dataset.a === 'verify' ? `${q.name}: ${f3(calc(p, read()).total)} terverifikasi, tampil di live.` : 'Dikembalikan ke asisten juri.');
-            busy = false; await refresh();
-          } catch (e) { ctx.toast(e.message, 'bad'); card.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
-        });
+            await api('console_j_save', { p_entry: q.entry_id, p_apparatus: q.apparatus, p_slots: a === 'verify' ? read() : null, p_action: a, p_note: note });
+            ctx.toast(a === 'verify' ? `${q.name}: ${f3(calc(p, read()).total)} terverifikasi.` : 'Dikembalikan ke asisten juri.');
+            if (a === 'verify') { if (markOk) markOk(); await wait(750); }
+            busy = false; await refresh(); return true;
+          } catch (e) { ctx.toast(e.message, 'bad'); busy = false; card.querySelectorAll('button.btn').forEach((x) => { x.disabled = false; }); return false; }
+        };
+        card.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => act(b.dataset.a));
+        const slq = card.querySelector('.sl[data-act]');
+        if (slq) { bindSlide(slq, (markOk) => act('verify', markOk)); const th = slq.querySelector('.sl-thumb'); th.addEventListener('pointerdown', () => { busy = true; }); th.addEventListener('pointerup', () => { setTimeout(() => { if (!slq.classList.contains('busy')) busy = false; }, 50); }); }
       });
     };
     const refresh = async () => { if (tab !== 'q') return; Q = await api('console_j_queue'); drawQ(); };
@@ -863,7 +946,7 @@
       const venue = (extra) => `${site}live.html?k=${encodeURIComponent(L.venue_key || '')}&tv=1${extra || ''}`;
       const link = (u, label) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><span style="min-width:190px">${label}</span><code class="tiny" style="flex:1;min-width:200px;word-break:break-all">${esc(u)}</code>
           <button class="btn btn-ghost btn-sm" data-cp="${esc(u)}">Salin</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(u)}">Buka</a></div>`;
-      v.innerHTML = `<h1>Layar live</h1><p class="muted">Cukup buka <b>live.html</b>: halaman menayangkan sendiri semua yang sedang dinilai (nilai terverifikasi), resmi maupun simulasi. Tidak perlu membuat layar.</p>${modeBanner(ctx)}
+      v.innerHTML = `<h1>Layar live</h1><p class="muted">Cukup buka <b>live.html</b>: halaman menayangkan sendiri semua yang sedang dinilai. Tidak perlu membuat layar.</p>${modeBanner(ctx)}
         <section class="card"><h2 style="margin-top:0">Sedang tayang</h2>
           ${L.streams.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${L.streams.map((s) => `<a class="pill ${s.mode === 'dummy' ? 'bad' : 'ok'}" target="_blank" rel="noopener" href="${esc(site)}live.html?kat=${s.id}&m=${s.mode}">${esc(DNM[s.discipline] || s.discipline)} · ${esc(s.name)}${s.mode === 'dummy' ? ' · SIMULASI' : ''}</a>`).join('')}</div>`
             : `<p class="small muted" style="margin:0">Belum ada. Kategori tayang otomatis saat sesinya berjalan (jadwal start list) atau begitu ada nilai terverifikasi${L.mode === 'dummy' ? '. Di mode simulasi: verifikasi satu nilai dan pastikan simulasi ditayangkan' : ''}.</p>`}
@@ -871,10 +954,10 @@
           <p class="small" style="margin:10px 0 0">Halaman publik: <a href="${esc(site)}live.html" target="_blank" rel="noopener">${esc(site)}live.html</a> · beberapa kategori paralel = tombol pilihan di bilah atas + "Bergantian semua".</p></section>
         <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
           <div><h2 style="margin:0">Tayangan publik</h2>
-            <p class="small" style="margin:6px 0 0">${L.public_on ? '<span class="pill ok">Publik: tayang</span>' : '<span class="pill warn">Publik: dijeda</span>'} ${L.dummy_on ? '<span class="pill bad">Simulasi tayang di situs</span>' : '<span class="pill">Simulasi tidak tayang</span>'}
+            <p class="small" style="margin:6px 0 0">${L.public_on ? '<span class="pill ok">Publik: tayang</span>' : '<span class="pill warn">Publik: dijeda</span>'} ${L.dummy_on ? '<span class="pill bad">Simulasi tayang di situs</span>' : ''}
             <span class="pill" id="vw">Penonton online: ${L.viewers}/${L.cap} perangkat</span></p></div>
           <div class="acts-l">
-            ${L.mode === 'dummy' || sup ? `<button class="btn btn-sm ${L.dummy_on ? 'btn-bad' : 'btn-dark'}" id="dmy">${L.dummy_on ? 'Sembunyikan simulasi dari publik' : 'Tayangkan simulasi (DUMMY) ke publik'}</button>` : ''}
+            ${(L.mode === 'dummy' || sup) && (ctx.ME.sim_enabled || L.dummy_on) ? `<button class="btn btn-sm ${L.dummy_on ? 'btn-bad' : 'btn-dark'}" id="dmy">${L.dummy_on ? 'Sembunyikan simulasi dari publik' : 'Tayangkan simulasi (DUMMY) ke publik'}</button>` : ''}
             ${L.can_public ? `<button class="btn btn-sm ${L.public_on ? 'btn-ghost' : 'btn-primary'}" id="pub">${L.public_on ? 'Jeda tayangan publik (TV venue tetap jalan)' : 'Buka lagi tayangan publik'}</button>` : ''}
           </div></div>
           ${L.can_public ? `<div class="row" style="gap:8px;margin-top:12px;align-items:flex-end"><div class="field" style="margin:0"><label class="f">Batas penonton online (perangkat bersamaan)</label><input id="cap" type="number" min="1" max="200" value="${L.cap}" style="width:140px"></div>
@@ -898,7 +981,7 @@
           <div class="grid-2"><div class="field"><label class="f">Tampilan</label><select id="dv">
             <option value="rotate" ${D.view !== 'aa' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option>
             <option value="aa" ${D.view === 'aa' ? 'selected' : ''}>Serba bisa saja (total semua alat)</option></select></div>
-          <div class="field"><span class="f">Layout</span><div class="seg">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${n === 1 ? '1 · papan penuh' : n === 2 ? '2 · papan + 1 kamera' : '3 · 2 kamera + 3 teratas'}</label>`).join('')}</div></div></div>
+          <div class="field"><span class="f">Layout</span><div class="laypick" role="radiogroup" aria-label="Layout">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${LAY_SVG[n]}<span><b>${['', 'Papan penuh', 'Papan + 1 kamera', '2 kamera + 3 teratas'][n]}</b><small>${['', 'Hanya papan nilai', 'Papan, kamera, nilai terakhir', 'Dua kamera, tiga teratas'][n]}</small></span><i class="lp-ok" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></label>`).join('')}</div></div></div>
           <div class="grid-2"><div class="field"><label class="f">Kamera 1</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div>
           <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div></div>
           <p class="small muted" style="margin:-4px 0 10px">Paling aman: <b>ID kanal YouTube</b> (diawali UC…, dari YouTube Studio → Setelan → Kanal → Setelan lanjutan) — otomatis mengikuti siaran yang sedang live walau siaran terputus dan dimulai ulang. Tautan satu siaran (youtube.com/live/…) juga bisa, tetapi harus diganti bila siaran dimulai ulang. Instagram tidak bisa disematkan: isi <b>@akun</b> untuk menampilkan ajakan menonton. Kosongkan kamera = TV otomatis kembali ke papan penuh.</p>

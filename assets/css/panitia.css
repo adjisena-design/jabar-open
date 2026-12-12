@@ -517,7 +517,6 @@ body[data-console="juri"] .side nav a[aria-current="page"],
 body[data-console="juri"] .btn-primary,body[data-console="juri"] .btn-dark,
 body[data-console="juri"] .jtabs button[aria-selected=true],
 body[data-console="juri"] .jgrp button[aria-selected=true],
-body[data-console="juri"] .seg label:has(input:checked),
 body[data-console="juri"] .chat-rooms a.on,
 body[data-console="juri"] .topline button.avatar:hover{background:#e9543c;border-color:#e9543c;color:#fff}
 body[data-console="juri"] .btn-primary:hover,body[data-console="juri"] .btn-dark:hover{background:#c63f28;color:#fff}
@@ -528,7 +527,6 @@ body[data-console="juri"] .slot input:focus{border-color:#e9543c;box-shadow:0 0 
 body[data-console="juri"] .calc .tot b{color:#c63f28}
 body[data-console="juri"] .side{background:radial-gradient(rgba(233,84,60,.07) 1.2px,transparent 1.6px) 0 0/20px 20px,#fff}
 body[data-console="juri"] .sim-band{background:#7d2614}
-=======
 .bc-mode{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0 12px}
 .bc-mode label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
 .bc-mode input{margin-top:4px}
@@ -792,3 +790,78 @@ body[data-console="juri"] .jp-list button[aria-current=true]{box-shadow:inset 3p
   background:repeating-linear-gradient(135deg,#ffd24d 0 16px,#ffe08a 16px 32px);border-bottom:1px solid #d9a400}
 .simbar b{letter-spacing:.1em;font-size:.8rem;background:#3d2a00;color:#ffd24d;padding:3px 8px;border-radius:4px}
 @media (max-width:760px){.simtg span{display:none}.simbar{padding:8px 14px;font-size:.82rem}}
+
+/* =====================================================================
+   12 Des 2026: overhaul visual konsol (select split, segmen, layout, tombol)
+   ===================================================================== */
+body[data-page="panitia"] select:not([multiple]):not([size]){padding-right:46px;background-position:right 12px center,right 36px center}
+.tbl select:not([multiple]):not([size]){padding-right:40px;background-position:right 10px center,right 32px center}
+body[data-console="juri"] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%237d2614' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),linear-gradient(var(--line-2),var(--line-2))}
+.ms-sheet select:not([multiple]):not([size]){padding-right:24px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%235b6b88' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:10px 10px;background-position:right 7px center}
+body[data-console="juri"] .seg{background:#f8ece7;border-color:#f1e2dc}
+body[data-console="juri"] .seg label:has(input:checked){background:#fff;color:#c63f28;box-shadow:0 1px 2px rgba(125,38,20,.10),0 2px 8px -3px rgba(125,38,20,.22),0 0 0 1px rgba(125,38,20,.05)}
+
+/* Daftar atlet (per atlet): atlet terpilih = kartu terangkat + cincin foto, bukan garis tipis */
+.jp-list button[aria-current=true],body[data-console="juri"] .jp-list button[aria-current=true]{background:#fff;box-shadow:0 0 0 1.5px var(--blue),0 8px 18px -12px rgba(125,38,20,.55)}
+.jp-list button[aria-current=true] .jl-n{color:var(--blue-d)}
+.jp-list button[aria-current=true] .jl-pic{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
+.jp-list button[aria-current=true] .jl-nm{color:var(--ink)}
+.jp-list button{transition:background-color .2s,box-shadow .25s cubic-bezier(.16,1,.3,1)}
+.jp-list ol{gap:4px}
+
+/* Pilihan layout layar live: kartu dengan sketsa layout */
+.laypick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.laypick label{position:relative;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line-2);border-radius:14px;background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .25s cubic-bezier(.16,1,.3,1),transform .2s}
+.laypick label:hover{border-color:var(--ink-2)}
+.laypick input{position:absolute;opacity:0;pointer-events:none}
+.laypick label>svg{width:100%;height:auto;display:block;border-radius:7px}
+.laypick .lp-ok svg{width:12px;height:12px;display:block}
+.laypick b{font-size:.86rem;font-weight:700;color:var(--ink);line-height:1.2}
+.laypick small{display:block;font-size:.74rem;font-weight:500;color:var(--muted)}
+.laypick label:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 1.5px var(--blue),0 10px 22px -14px rgba(125,38,20,.6)}
+.laypick label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.laypick .lp-ok{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .2s,transform .35s cubic-bezier(.16,1,.3,1)}
+.laypick label:has(input:checked) .lp-ok{opacity:1;transform:none}
+@media (max-width:560px){.laypick{grid-template-columns:1fr}.laypick label{flex-direction:row;align-items:center}.laypick label>svg{width:96px;flex:none}}
+
+/* Tombol async (dari motion lab adjisena.com): kerja, selesai, gagal di tombol itu sendiri */
+.roll{display:inline-grid;overflow:hidden;height:1.3em;line-height:1.3em}
+.roll>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .3s}
+.roll>span.out{transform:translateY(-110%);opacity:0}
+.roll>span.in{transform:translateY(110%);opacity:0}
+.morph{transition:width .5s cubic-bezier(.16,1,.3,1),background-color .3s,border-color .3s,color .3s,transform .2s cubic-bezier(.16,1,.3,1)}
+.morph:active{transform:scale(.97)}
+.jp-send{min-width:150px}
+.btn.as-ok,.btn.as-ok:hover,body[data-console="juri"] .btn.as-ok,body[data-console="juri"] .btn.as-ok:hover{background:var(--ok);border-color:var(--ok);color:#fff;box-shadow:0 6px 16px -8px rgba(27,127,71,.6)}
+.btn.as-fail{animation:as-shake .45s;background:#fff!important;color:var(--bad)!important;border-color:var(--bad)!important;box-shadow:none}
+.btn[aria-busy=true]{cursor:progress}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:as-spin .7s linear infinite;flex:none}
+.tick{width:16px;height:16px;flex:none}
+.tick path{stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:16;animation:as-tick .4s .05s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes as-spin{to{transform:rotate(360deg)}}
+@keyframes as-tick{to{stroke-dashoffset:0}}
+@keyframes as-shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* Geser untuk verifikasi (dari motion lab adjisena.com) */
+.sl{position:relative;width:300px;max-width:100%;height:48px;border-radius:999px;background:#e9f2ec;box-shadow:inset 0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px rgba(27,127,71,.18);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.sl-fill{position:absolute;inset:0;background:var(--ok);border-radius:inherit;clip-path:inset(0 calc(100% - (var(--p,0) * (100% - 48px) + 48px)) 0 0 round 999px)}
+.sl-label{position:absolute;inset:0;display:grid;place-items:center;padding-left:40px;font-size:.92rem;font-weight:650;opacity:calc(1 - var(--p,0) * 2.2);background:linear-gradient(100deg,#5f8a70 40%,#0f5c33 50%,#5f8a70 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sl-sheen 2.6s linear infinite;pointer-events:none}
+@keyframes sl-sheen{from{background-position:120% 0}to{background-position:-30% 0}}
+.sl-thumb{position:absolute;top:4px;left:4px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:var(--ok);display:grid;place-items:center;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.22);transform:translateX(calc(var(--p,0) * var(--max,0px)));padding:0;min-height:0}
+.sl-thumb:active{cursor:grabbing}
+.sl-thumb:focus-visible{outline:2px solid var(--ok);outline-offset:3px}
+.sl.back .sl-thumb,.sl.back .sl-fill{transition:transform .6s cubic-bezier(.3,1.4,.4,1),clip-path .6s cubic-bezier(.16,1,.3,1)}
+.sl-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:.92rem;font-weight:650;opacity:0;transition:opacity .3s;pointer-events:none}
+.sl.ok .sl-done{opacity:1}.sl.ok .sl-thumb{cursor:default;opacity:0}
+.sl.busy .sl-thumb{cursor:progress}
+.sl.fail{animation:as-shake .45s}
+.sl[aria-disabled=true]{opacity:.5;pointer-events:none}
+.jp-acts{align-items:center}
+.jp-acts .sl,.jfoot .sl{margin-left:auto}
+.jq-card .acts{align-items:center;gap:10px;justify-content:flex-end;flex:1 1 360px}
+.jq-card .acts .sl{flex:0 1 300px}
+@media (max-width:600px){.jq-card .acts{flex-wrap:wrap}.jq-card .acts .sl{flex:1 1 100%}}
+.jq-card footer{flex-wrap:wrap}
+.jp-acts .jp-dns{margin-right:auto}
+.btn-bad{color:var(--bad);border-color:#e7a29a;font-weight:650}
+.btn-bad:hover{border-color:var(--bad);background:var(--bad-lt);color:var(--bad)}
