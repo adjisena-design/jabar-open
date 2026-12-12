@@ -9,7 +9,7 @@
   const ST_LBL = { draft: 'Draf', submitted: 'Menunggu verifikasi', returned: 'Dikembalikan', verified: 'Terverifikasi' };
   const ST_CLS = { draft: '', submitted: 'warn', returned: 'bad', verified: 'ok' };
   const COMP_LBL = { D: 'D', E: 'E', A: 'A', PEN: 'Pen' };
-  const S = { cat: '', app: '', sess: '', grp: '', view: '', cur: '' };   // pilihan bertahan antarhalaman
+  const S = { cat: '', app: '', sess: null, grp: '', view: '', cur: '' };   // pilihan bertahan antarhalaman
   const PH = new Map();                        // foto atlet (konsol juri), id -> data URL atau ''
   let JC = null;                               // console_j_categories
 
@@ -175,7 +175,30 @@
     JC.categories.filter(filter || (() => true)).forEach((c) => { (groups[c.discipline] = groups[c.discipline] || []).push(c); });
     return Object.entries(groups).map(([d, list]) => `<optgroup label="${discs[d] || d}">${list.map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}${c.paid ? ` (${c.paid})` : ' (0)'}${c.pending ? ` · ${c.pending} menunggu` : ''}</option>`).join('')}</optgroup>`).join('');
   }
-  const modeBanner = () => '';   // 05/12/2026: digantikan pita bergaris di atas setiap halaman (panitia.js .simbar)
+  const modeBanner = () => '';
+  // ---------- sesi (revisi 12 Des): urut waktu, label Putra/Putri, sesi hari lain terkunci ----------
+  const GEN_D = { MAG: 'Putra', WAG: 'Putri' };
+  const sessStart = (x) => (x && x.day && x.start_time ? new Date(`${x.day}T${x.start_time.slice(0, 5)}:00+07:00`) : null);
+  const sessLive = (x) => { const t = sessStart(x); if (!t) return false; const now = Date.now(); const end = new Date(`${x.day}T00:00:00+07:00`).getTime() + 864e5; return now >= t.getTime() - 30 * 6e4 && now < end; };
+  const hhmm = (x) => (x.start_time ? x.start_time.slice(0, 5).replace(':', '.') : '');
+  const sessName = (x) => [x.name, JC && (JC.disciplines || []).length > 1 ? GEN_D[x.discipline] || '' : ''].filter(Boolean).join(' ');
+  const sessLabel2 = (x) => [sessName(x), hhmm(x)].filter(Boolean).join(' · ');
+  // sesi aktif: sesi hari ini yang terakhir sudah dimulai (30 menit sebelum jam mulai), selain itu sesi hari ini berikutnya
+  function currentSess(list) {
+    const open = list.filter((x) => !x.locked);
+    if (!open.length) return '';
+    const now = Date.now();
+    const started = open.filter((x) => sessStart(x) && sessStart(x).getTime() - 30 * 6e4 <= now);
+    const pick = started.length ? started[started.length - 1] : open[0];
+    return String(pick.id);
+  }
+  function sessOptions(list, sel, allowAll) {
+    const days = [];
+    list.forEach((x) => { let d = days.find((y) => y.day === x.day); if (!d) { d = { day: x.day, items: [] }; days.push(d); } d.items.push(x); });
+    const dayLbl = (d) => (d ? JO.fmtDate(d, { weekday: 'long', day: 'numeric', month: 'short' }) : 'Tanpa tanggal');
+    return days.map((d) => `<optgroup label="${dayLbl(d.day)}${d.items.every((x) => x.locked) ? ' (terkunci)' : ''}">${d.items.map((x) => `<option value="${x.id}" ${x.locked ? 'disabled' : ''} ${String(sel) === String(x.id) ? 'selected' : ''}>${JO.esc ? JO.esc(sessLabel2(x)) : sessLabel2(x)}${x.locked ? ' · terkunci' : ''}</option>`).join('')}</optgroup>`).join('')
+      + (allowAll ? `<option value="" ${sel === '' ? 'selected' : ''}>${JC && JC.full ? 'Semua sesi' : 'Semua sesi hari ini'}</option>` : '');
+  }   // 05/12/2026: digantikan pita bergaris di atas setiap halaman (panitia.js .simbar)
 
   // =====================================================================
   //  LEMBAR NILAI (asisten juri, verifikator, TD/pemantau)
@@ -193,11 +216,19 @@
     const pageOnly = kind === 'asjur' && role0 === 'asjur';
     if (pageOnly) S.view = 'page'; else if (!S.view) S.view = 'table';
     const sessions = JC.sessions || [];
-    if (S.sess && !sessions.some((x) => String(x.id) === String(S.sess))) S.sess = '';
+    const allowAll = kind !== 'asjur' || role0 !== 'asjur';
+    if (S.sess && !sessions.some((x) => String(x.id) === String(S.sess) && !x.locked)) S.sess = null;
+    if (S.sess === '' && !allowAll) S.sess = null;
+    if (S.sess == null || S.sess === undefined) S.sess = currentSess(sessions);
     const inSess = (c) => !S.sess || (c.session_ids || []).map(String).includes(String(S.sess));
-    const sessLabel = (x) => [x.name, x.day ? JO.fmtDate(x.day, { weekday: 'short', day: 'numeric', month: 'short' }) : '', x.start_time ? x.start_time.slice(0, 5).replace(':', '.') : ''].filter(Boolean).join(' · ');
+    if (S.cat && !JC.categories.some((c) => String(c.id) === String(S.cat) && inSess(c))) { const f = JC.categories.find((c) => inSess(c) && c.paid > 0) || JC.categories.find(inSess); S.cat = f ? String(f.id) : ''; }
+    if (!JC.categories.length) {
+      v.innerHTML = `<h1>${title}</h1><p class="note info">${JC.full ? 'Belum ada kategori.' : `Tidak ada sesi ${esc(ctx.DGN[ctx.ME.group] || '')} hari ini. Sesi hari lain terkunci dan baru terbuka pada harinya.`}</p>`;
+      return;
+    }
     v.innerHTML = `<h1>${title}</h1><p class="muted">${pageOnly ? 'Satu halaman per atlet. Isi nilai, kirim ke verifikator, lalu lanjut ke atlet berikutnya. Enter pindah ke isian berikutnya; Enter di isian terakhir langsung mengirim.' : lead}</p>${modeBanner(ctx)}
-      <div class="bar">${sessions.length ? `<div class="field" style="min-width:200px"><label class="f" for="js">Sesi</label><select id="js"><option value="">Semua sesi</option>${sessions.map((x) => `<option value="${x.id}" ${String(S.sess) === String(x.id) ? 'selected' : ''}>${esc(sessLabel(x))}</option>`).join('')}</select></div>` : ''}
+      <div id="practice"></div>
+      <div class="bar">${sessions.length ? `<div class="field" style="min-width:220px"><label class="f" for="js">Sesi</label><select id="js">${sessOptions(sessions, S.sess, allowAll)}</select></div>` : ''}
         <div class="field" style="flex:1;min-width:240px"><label class="f" for="jc">Kategori</label><select id="jc">${catOptions(S.cat, inSess)}</select></div>
         ${pageOnly ? '' : `<div class="field"><span class="f">Tampilan</span><div class="seg jview"><label><input type="radio" name="jv" value="table" ${S.view === 'table' ? 'checked' : ''}>Tabel</label><label><input type="radio" name="jv" value="page" ${S.view === 'page' ? 'checked' : ''}>Per atlet</label></div></div>`}</div>
       <div id="apps" class="jtabs" role="tablist"></div><div id="grps"></div><div id="sheet"></div>`;
@@ -208,7 +239,15 @@
       if (!quiet) ctx.loading(sheetBox);
       D = await api('console_j_sheet', { p_category: Number(S.cat) });
       if (!D.apparatus.some((a) => a.code === S.app)) S.app = D.apparatus[0] ? D.apparatus[0].code : '';
-      drawApps(); drawSheet();
+      drawPractice(); drawApps(); drawSheet();
+    };
+    // latihan: di luar jam sesi nilai dari selain owner tidak tampil di live dan terhapus 10 menit setelah tidak ada aktivitas
+    const drawPractice = () => {
+      const box = v.querySelector('#practice'); if (!box) return;
+      const sx = sessions.find((x) => String(x.id) === String(S.sess));
+      const list = sx ? [sx] : sessions.filter((x) => !x.locked);
+      const pr = !JC.full && kind !== 'pantau' && list.length && !list.some(sessLive);
+      box.innerHTML = pr ? `<div class="note warn" style="margin:0 0 14px"><b>Mode latihan.</b> ${sx ? esc(sessLabel2(sx)) + ' belum dimulai.' : 'Sesi hari ini belum dimulai.'} Nilai yang diisi sekarang tidak tampil di live, tidak masuk hasil, dan terhapus otomatis 10 menit setelah tidak ada aktivitas. Mulai ${sx ? esc(hhmm({ start_time: new Date(sessStart(sx).getTime() - 30 * 6e4).toTimeString().slice(0, 5) })) : '30 menit sebelum sesi'} semua nilai resmi dan permanen.</div>` : '';
     };
     const drawApps = () => {
       const box = v.querySelector('#apps');
@@ -233,6 +272,15 @@
       box.querySelectorAll('[data-g]').forEach((b) => b.onclick = async () => { if (!(await leaveOk())) return; S.grp = b.dataset.g; S.cur = ''; drawGroups(); drawSheet(); });
     };
     let PG = null;                             // formulir halaman per atlet yang sedang terbuka
+    const canDns = kind !== 'pantau' && ['asjur', 'verifikator', 'owner', 'superadmin'].includes(role0);
+    const setDns = async (e, on) => {
+      const ok = await ctx.dialog(on ? { title: 'Tandai tidak tampil (DNS)?', ok: 'Tandai DNS', okClass: 'btn-bad',
+          body: `<p><b>${esc(e.name)}</b> ditandai <b>DNS</b> untuk seluruh kategori ini (semua alat). Atlet tidak tampil di live dan tercatat DNS di hasil. Bisa dibatalkan kapan saja sebelum hasil resmi.</p><p class="small muted">Bila atlet hanya melewatkan satu alat, jangan pakai DNS: isi nilai 0 di alat itu.</p>` }
+        : { title: 'Batalkan DNS?', ok: 'Batalkan DNS', body: `<p><b>${esc(e.name)}</b> kembali aktif dan bisa dinilai.</p>` });
+      if (!ok) return;
+      try { await api('console_j_dns', { p_entry: e.entry_id, p_dns: on }); ctx.toast(on ? 'Ditandai DNS.' : 'DNS dibatalkan.'); PG = null; await load(true); }
+      catch (err) { ctx.toast(err.message, 'bad'); }
+    };
     const leaveOk = async () => {
       if (!PG || !PG.dirty()) return true;
       return !!(await ctx.dialog({ title: 'Nilai belum dikirim', ok: 'Tinggalkan tanpa menyimpan', okClass: 'btn-bad', cancel: 'Kembali ke atlet ini',
@@ -251,18 +299,19 @@
           ${rg ? '<th class="r">DB</th><th class="r">DA</th><th class="r">A</th><th class="r">E</th><th class="r">Penalty</th><th class="r">Total score</th>'
             : `<th class="r">D</th><th class="r">${art ? 'Rerata E' : fest ? 'E (pengurangan)' : 'E'}</th>${withA ? '<th class="r">A</th>' : ''}<th class="r">${fest ? 'Penalti' : 'Pen'}</th><th class="r">${runs > 1 ? 'Average' : art || fest ? 'Nilai Akhir' : 'Total'}</th>`}<th>Status</th></tr></thead><tbody>
         ${rows.map((e, i) => { const sc = e.scores[S.app]; const cr = sc ? calc(panel, sc.slots || {}) : null; const fl = sc && sc.flags && sc.flags.length;
-          return `<tr class="${e.status === 'aktif' ? 'click' : 'muted'}" data-e="${e.entry_id}">
+          return `<tr class="${e.status === 'aktif' || (e.status === 'dns' && canDns) ? 'click' : 'muted'}" data-e="${e.entry_id}">
             <td class="c">${e.start_order || i + 1}</td>
             <td><strong>${esc(e.name)}</strong>${e.status === 'dns' ? ' <span class="pill bad">DNS</span>' : ''}<br><span class="tiny muted">${esc(e.club || '')}</span></td>
             ${runs > 1 ? Array.from({ length: runs }, (_, k) => `<td class="r num">${cr && cr.runs[k] && cr.runs[k].akhir != null ? f3(cr.runs[k].akhir) : ''}</td>`).join('') : ''}
             ${rg ? `<td class="r num">${sc ? f3(sv(sc.slots, 'DB')) : ''}</td><td class="r num">${sc ? f3(sv(sc.slots, 'DA')) : ''}</td><td class="r num">${sc ? f3(sc.a) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>`
               : `<td class="r num">${sc ? f3(sc.d) : ''}</td><td class="r num">${sc ? (fest ? fE(sc.e) : f3(sc.e)) : ''}</td>${withA ? `<td class="r num">${sc ? f3(sc.a) : ''}</td>` : ''}`}
             <td class="r num">${sc && Number(sc.pen) ? '-' + f3(sc.pen) : ''}</td><td class="r num"><strong>${sc ? f3(sc.total) : ''}</strong></td>
-            <td>${pill(sc && sc.status)}${fl ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}${sc && sc.status === 'returned' && sc.note ? `<br><span class="tiny" style="color:var(--bad)">${esc(sc.note)}</span>` : ''}</td></tr>`; }).join('')}
+            <td>${pill(sc && sc.status)}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${fl ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}${sc && sc.status === 'returned' && sc.note ? `<br><span class="tiny" style="color:var(--bad)">${esc(sc.note)}</span>` : ''}</td></tr>`; }).join('')}
         </tbody></table></div>
         <p class="tiny muted" style="margin-top:8px">Panel ${esc(S.app)}: ${panel.slots.map((x) => esc(x.label)).join(', ')}${runs > 1 ? ` · ${runs} lompatan, nilai alat = rata-rata Nilai Akhir` : ''}. ${rg ? 'D = DB + DA; Total score = DB + DA + A + E − Penalty' : fest ? 'Festival: D = 10 (otomatis); Nilai Akhir = D − E (pengurangan) − Penalti.' : `${art ? 'Rerata' : 'D, E, A'} = rata-rata isian (4 isian atau lebih: tertinggi dan terendah dibuang)${panel.e_mode === 'deduction' ? `; E = ${panel.e_base} − rata-rata pengurangan` : ''}; Pen = jumlah.`}</p>`;
       sheetBox.querySelectorAll('tr[data-e]').forEach((tr) => tr.onclick = () => {
         const e = D.entries.find((x) => x.entry_id === tr.dataset.e);
+        if (e.status === 'dns') { if (canDns) setDns(e, false); return; }
         if (e.status !== 'aktif') return;
         openEditor(e);
       });
@@ -287,6 +336,7 @@
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
       }
+      if (canDns) btns.unshift(['dns', 'Tidak tampil (DNS)', 'btn-ghost']);
       const cur = draft || (sc ? sc.slots : {});
       const rs = (D.roster && e.session_id && D.roster[e.session_id]) || {};
       const nm = rs[S.app] || {};
@@ -311,6 +361,7 @@
       dlg.querySelector('[data-x]').onclick = () => dlg.close();
       dlg.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null; let closed = false;
+        if (act === 'dns') { dlg.close(); await new Promise((r) => setTimeout(r, 40)); return setDns(e, true); }
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
@@ -388,6 +439,8 @@
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
       }
+      if (canDns && e.status === 'dns') btns.push(['undns', 'Batalkan DNS', 'btn-primary']);
+      else if (canDns && e.status === 'aktif') btns.push(['dns', 'Tidak tampil (DNS)', 'btn-ghost jp-dns']);
       const appName = (D.apparatus.find((a) => a.code === S.app) || {}).id || S.app;
       const rs = (D.roster && e.session_id && D.roster[e.session_id]) || {}; const nm = rs[S.app] || {};
       const crew = [['KETUA', 'Ketua panel'], ['ASJUR', 'Asisten juri'], ['VERIF', 'Verifikator']].filter(([k]) => nm[k]).map(([k, l]) => `${l}: ${esc(nm[k].name)}`);
@@ -404,7 +457,7 @@
         <aside class="jp-list" aria-label="Daftar atlet"><ol>${rows.map((x, k) => `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
             <span class="jl-n">${x.start_order || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`).join('')}</ol></aside>
         <section class="card jp-main">
-          <div class="jp-top"><span class="jp-count">Atlet <b>${i + 1}</b> dari ${rows.length}</span><span>${pill(st)}${dns ? ' <span class="pill bad">DNS, tidak tampil</span>' : ''}</span></div>
+          <div class="jp-top"><span class="jp-count">Atlet <b>${i + 1}</b> dari ${rows.length}</span><span>${pill(st)}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${dns ? ' <span class="pill bad">DNS, tidak tampil</span>' : ''}</span></div>
           ${ath.map(idBlock).join('')}
           ${solo ? '' : `<p class="jp-club" style="margin:6px 0 0">${esc(e.club || '')}</p>`}
           <div class="jp-cat"><span>${esc(D.category.name)}</span>${where ? `<span>${esc(where)}</span>` : ''}</div>
@@ -430,6 +483,7 @@
       const setBusy = (on) => main.querySelectorAll('[data-act],[data-nav]').forEach((x) => { x.disabled = on || (x.dataset.nav === '-1' && i === 0) || (x.dataset.nav === '1' && i === rows.length - 1); });
       main.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
         const act = b.dataset.act; let note = null;
+        if (act === 'dns' || act === 'undns') return setDns(e, act === 'dns');
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         if (['submit', 'verify'].includes(act) && slots) {
@@ -466,7 +520,7 @@
     const js = v.querySelector('#js');
     if (js) js.onchange = async (ev) => {
       if (!(await leaveOk())) { ev.target.value = S.sess; return; }
-      S.sess = ev.target.value; S.cur = ''; S.grp = '';
+      S.sess = ev.target.value; S.cur = ''; S.grp = ''; drawPractice();
       jc.innerHTML = catOptions(S.cat, inSess);
       if (!JC.categories.some((c) => String(c.id) === String(S.cat) && inSess(c))) { const f = JC.categories.find((c) => inSess(c) && c.paid > 0) || JC.categories.find(inSess); S.cat = f ? String(f.id) : ''; jc.value = S.cat; }
       load();
@@ -669,6 +723,17 @@
       if (ach) { x += 22; doc.text(r.ach_score != null ? f3(r.ach_score) : '', x, y); x += 18; doc.setFont('helvetica', 'bold'); doc.text(r.ach_medal ? MED[r.ach_medal] : '', x, y); doc.setFont('helvetica', 'normal'); }
       y += 7.6;
     });
+    // atlet DNS (tidak tampil) di akhir tabel
+    (R.dns || []).forEach((r, i) => {
+      if (y > 192) { doc.addPage(); y = 14; head(); }
+      if ((R.results.length + i) % 2) { doc.setFillColor(244, 246, 250); doc.rect(M, y - 3.6, W - 2 * M, 7.6, 'F'); }
+      let x = M + 1; doc.setFontSize(8); doc.setFont('helvetica', 'bold'); doc.text('DNS', x, y); x += cols[0][1];
+      doc.text(doc.splitTextToSize(r.athletes.map((a) => a.name).join(' & '), cols[1][1] - 2)[0], x, y); doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5); doc.text(r.athletes.map((a) => a.athlete_no || '').join(' '), x, y + 3); doc.setFontSize(8); x += cols[1][1];
+      doc.text(doc.splitTextToSize(r.club || '', cols[2][1] - 2)[0], x, y); doc.setFontSize(6.5); doc.text(doc.splitTextToSize(r.region || '', cols[2][1] - 2)[0], x, y + 3); doc.setFontSize(8); x += cols[2][1];
+      x += apps.length * (appW || 30); doc.text('DNS', x, y);
+      y += 7.6;
+    });
     // panel juri & petugas per sesi + alat (dari menu Petugas & panel juri)
     const ses = R.sessions || []; const ro = R.roster || {};
     const lines = [];
@@ -692,15 +757,22 @@
     return doc;
   }
 
-  async function tdPage(v, ctx) {
+  async function tdPage(v, ctx, o) {
     const { esc, api } = ctx;
     await loadCats(ctx, true);
     const ME = ctx.ME;
+    const embedded = o && o.embedded;
+    if (S.cat && !JC.categories.some((c) => String(c.id) === String(S.cat))) S.cat = '';
     if (!S.cat) { const first = JC.categories.find((c) => c.verified > 0) || JC.categories[0]; S.cat = first ? String(first.id) : ''; }
-    v.innerHTML = `<h1>Konfirmasi hasil (TD)</h1>
-      <p class="muted">Live view tidak resmi. Hasil resmi: 1) unduh dan periksa PDF hasil, 2) konfirmasi TD, lalu medali dan hasil tampil di halaman Hasil situs.</p>
+    const sessions = (JC.sessions || []).filter((x) => !x.locked && JC.categories.some((c) => (c.session_ids || []).map(String).includes(String(x.id))));
+    const sessPdf = S.pdfSess && sessions.some((x) => String(x.id) === String(S.pdfSess)) ? S.pdfSess : currentSess(sessions);
+    v.innerHTML = `${embedded ? '' : '<h1>Hasil & medali</h1>'}
+      <p class="muted" style="margin-top:${embedded ? '14px' : '0'}">Setiap kategori: 1) unduh PDF hasil, 2) TD tanda tangan di kertas, 3) Konfirmasi, lalu hasil & medali tampil di situs.</p>
+      ${sessions.length ? `<section class="card" style="margin:0 0 16px"><div class="bar" style="margin:0"><div class="field" style="min-width:220px"><label class="f" for="ps">PDF hasil per sesi</label><select id="ps">${sessOptions(sessions, sessPdf, false)}</select></div>
+        <button class="btn btn-dark btn-sm" id="sesspdf" style="align-self:end">Unduh PDF sesi</button></div>
+        <p class="tiny muted" style="margin:6px 0 0">Semua kategori di sesi itu dalam satu PDF, berisi nilai terverifikasi saat diunduh.</p></section>` : ''}
       <div class="bar"><div class="field" style="flex:1;min-width:240px"><label class="f" for="jc">Kategori</label><select id="jc">${catOptions(S.cat)}</select></div>
-        <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori ${esc(ctx.DGN[ME.group] || '')}</button></div><div id="tr"></div>`;
+        <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori${JC.full ? ' ' + esc(ctx.DGN[ME.group] || '') : ' hari ini'}</button></div><div id="tr"></div>`;
     const box = v.querySelector('#tr');
     const load = async () => {
       if (!S.cat) { box.innerHTML = '<p class="empty">Pilih kategori.</p>'; return; }
@@ -718,7 +790,8 @@
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}<br><span class="tiny muted">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th><th>${achT ? 'Medali serba bisa' : 'Medali'}</th>${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
         ${R.results.map((r) => `<tr><td class="c"><span class="rank">${r.rank || '–'}</span></td><td>${r.athletes.map((a) => esc(a.name)).join('<br>')}</td><td class="small">${esc(r.club)}<br><span class="muted">${esc(r.region || '')}</span></td>
           ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; return `<td class="r num">${f3(r.scores[a.code])}${a.code === 'VT' && r.vt1 != null ? `<br><span class="tiny">Serba bisa: L1 ${f3(r.vt1)}</span>` : ''}${d ? `<br><span class="tiny muted">${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? ` <span class="pill warn">${ST_LBL[d.status]}</span>` : ''}${d.flags && d.flags.length ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}` : ''}</td>`; }).join('')}
-          <td class="r num"><strong>${f3(r.total)}</strong></td><td>${r.medal ? `<span class="medal ${r.medal}"></span>` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>${achT ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td>${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+          <td class="r num"><strong>${f3(r.total)}</strong></td><td>${r.medal ? `<span class="medal ${r.medal}"></span>` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>${achT ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td>${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
+        ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td>${r.athletes.map((a) => esc(a.name)).join('<br>')}</td><td class="small">${esc(r.club)}<br><span class="muted">${esc(r.region || '')}</span></td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td>${achT ? '<td></td><td></td>' : ''}</tr>`).join('')}</tbody></table></div>
         ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}
         <ol class="td-steps">
           <li class="${c.td_pdf_at ? 'done' : ''}"><b>PDF hasil lengkap</b> <span class="small muted">${c.td_pdf_at ? 'dibuat ' + ctx.dt(c.td_pdf_at) : 'belum dibuat'}</span><br><button class="btn btn-dark btn-sm" id="pdf">Unduh PDF hasil</button></li>
@@ -726,7 +799,7 @@
             ${c.td_confirmed_at ? (sup || ME.role === 'verifikator' ? '<button class="btn btn-bad btn-sm" id="revoke">Tarik hasil resmi</button>' : '<span class="small">Sudah resmi.</span>')
               : `<button class="btn btn-primary btn-sm" id="conf" ${!c.td_pdf_at || R.pending ? 'disabled' : ''}>Konfirmasi hasil & publikasikan medali</button>`}</li></ol></section>`;
       box.querySelector('#pdf').onclick = async () => {
-        try { resultsPdf(null, R).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
+        try { if (window.__joVendors) await window.__joVendors; resultsPdf(null, R).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
         catch (e) { ctx.toast(e.message, 'bad'); }
       };
       const conf = box.querySelector('#conf');
@@ -742,9 +815,27 @@
       };
     };
     v.querySelector('#jc').onchange = (ev) => { S.cat = ev.target.value; load(); };
+    const ps = v.querySelector('#ps'); if (ps) ps.onchange = (ev) => { S.pdfSess = ev.target.value; };
+    const sp = v.querySelector('#sesspdf');
+    if (sp) sp.onclick = async (ev) => {
+      const b = ev.currentTarget; const sid = ps.value; const sx = sessions.find((x) => String(x.id) === String(sid));
+      b.disabled = true; const t = b.textContent; b.textContent = 'Membuat PDF…';
+      try {
+        if (window.__joVendors) await window.__joVendors;
+        let doc = null;
+        for (const c of JC.categories.filter((x) => (x.session_ids || []).map(String).includes(String(sid)))) {
+          const R = await api('console_td_results', { p_category: c.id });
+          if (!R.results.some((r) => r.total != null) && !(R.dns || []).length) continue;
+          doc = resultsPdf(doc, R, { newPage: !!doc });
+        }
+        if (doc) doc.save(`hasil-${(sx ? sessName(sx) : 'sesi').toLowerCase().replace(/\s+/g, '-')}-${sx ? sx.day : ''}.pdf`); else ctx.toast('Belum ada nilai terverifikasi di sesi ini.', 'bad');
+      } catch (e) { ctx.toast(e.message, 'bad'); }
+      finally { b.disabled = false; b.textContent = t; }
+    };
     v.querySelector('#alldisc').onclick = async (ev) => {
       const b = ev.currentTarget; b.disabled = true; const t = b.textContent; b.textContent = 'Membuat PDF…';
       try {
+        if (window.__joVendors) await window.__joVendors;
         let doc = null;
         for (const c of JC.categories.filter((x) => x.verified > 0)) {
           const R = await api('console_td_results', { p_category: c.id });
@@ -791,13 +882,13 @@
             <p class="small muted" style="margin:6px 0 0">Penonton di atas batas melihat halaman tunggu (dicoba ulang otomatis) dengan tautan ke Hasil dan Start list. TV venue tidak dihitung. Tab yang disembunyikan 2 menit melepas kursinya.</p>` : ''}</section>
         ${L.venue_key ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">TV venue</h2>
           <p class="small muted" style="margin:0 0 6px">Tautan berkunci: tidak dihitung batas penonton dan tetap jalan saat publik dijeda. Jangan dibagikan ke publik. Klik dua kali layar untuk layar penuh; gerakkan mouse untuk memunculkan tombol pilihan kategori.</p>
-          ${link(venue('&slot=1'), '<b>TV 1</b>')}
-          ${link(venue('&slot=2'), '<b>TV 2</b>')}
-          <p class="small muted" style="margin:4px 0 8px">TV 1 dan TV 2 mengatur diri sendiri: bila Putri dan Putra bertanding bersamaan, TV 1 = Artistik Putri, TV 2 = Artistik Putra; bila hanya satu disiplin, keduanya menayangkan semuanya (TV 2 mulai dari slide berbeda). Layout tiap TV bisa diganti dari remote: tekan panah/OK atau gerakkan pointer untuk memunculkan tombol <b>Layout</b> (Ikuti konsol · 1 · 2 · 3).</p>
+          ${link(site + 'tv-a', '<b>TV A</b> (ketik di TV)')}
+          ${link(site + 'tv-b', '<b>TV B</b> (ketik di TV)')}
+          <p class="small muted" style="margin:4px 0 8px">TV A dan TV B mengatur diri sendiri: bila Putri dan Putra bertanding bersamaan, TV A = Artistik Putri, TV B = Artistik Putra; bila hanya satu disiplin, keduanya menayangkan semuanya (TV B mulai dari slide berbeda). Layout tiap TV bisa diganti dari remote: tekan panah/OK atau gerakkan pointer untuk memunculkan tombol <b>Layout</b> (Ikuti konsol · 1 · 2 · 3).</p>
           ${link(venue(), 'Semua (bergantian)')}
           <details style="margin-top:6px"><summary class="small">Tautan per disiplin (dikunci satu disiplin)</summary>
             ${['WAG', 'MAG', 'ART', 'RG', 'AER'].map((d) => link(venue('&d=' + d), esc(DNM[d]))).join('')}</details>
-          ${sup ? '<div class="acts-l" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="rk">Ganti kunci venue</button></div>' : ''}</section>` : ''}
+          </section>` : ''}
         <section class="card" style="margin-top:14px"><h2 style="margin-top:0">Demo tampilan (data contoh)</h2>
           <p class="small muted" style="margin:0 0 6px">Nama dan nilai fiktif, tidak memakai server dan tidak dihitung penonton. Untuk presentasi kamera & siaran: tambahkan <code>&amp;cam=</code> + tautan YouTube.</p>
           ${link(site + 'live.html?demo=1&tv=1&lay=1&every=12', 'Demo papan penuh')}
@@ -1127,7 +1218,7 @@
     pantau: (v, ctx) => sheetPage(v, ctx, 'pantau'),
     panel: (v, ctx) => panelPage(v, ctx),
     simstart: (v, ctx) => simStartPage(v, ctx),
-    td: (v, ctx) => tdPage(v, ctx),
+    td: (v, ctx, o) => tdPage(v, ctx, o),
     layar: (v, ctx) => layarPage(v, ctx),
     log: (v, ctx) => logPage(v, ctx),
     petugas: (v, ctx) => petugasPage(v, ctx),

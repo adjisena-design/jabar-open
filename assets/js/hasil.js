@@ -94,6 +94,10 @@
             ${apps.length > 1 ? apps.map((a) => `<td class="r num">${r.scores && r.scores[a] != null ? Number(r.scores[a]).toFixed(3) : '–'}${a === 'VT' && r.vt1 != null ? `<br><span class="tiny muted">${JO.lang === 'en' ? 'AA: V1' : 'SB: L1'} ${Number(r.vt1).toFixed(3)}</span>` : ''}${r.app_medals && r.app_medals[a] ? ` <span class="medal ${r.app_medals[a]}" title="${esc(t('medal_' + r.app_medals[a]))} ${esc(appName(a))}"></span>` : ''}</td>`).join('') : ''}
             <td class="r num"><strong>${r.total != null ? Number(r.total).toFixed(3) : '–'}</strong></td>
             ${anyPri ? `<td class="c">${r.priangan_rank ? `<span class="num">${r.priangan_rank}</span>${r.priangan_medal ? ` <span class="medal ${r.priangan_medal}"></span>` : ''}` : ''}</td>` : ''}</tr>`).join('')}
+          ${(c.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td>
+            <td>${r.athletes.map((a) => `${esc(a.name)} <span class="tiny muted">${esc(a.athlete_no || '')}</span>`).join('<br>')}</td>
+            <td>${esc(r.club)}<br><span class="tiny muted">${esc(r.region || '')}</span></td>
+            ${apps.length > 1 ? apps.map(() => '<td class="r">–</td>').join('') : ''}<td class="r"><strong>DNS</strong></td>${anyPri ? '<td></td>' : ''}</tr>`).join('')}
         </tbody></table></div>${ach ? achTable(c, apps) : ''}</section>`;
     }).join('') + teams.map(teamSection).join('');
   }

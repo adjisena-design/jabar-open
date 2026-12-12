@@ -348,6 +348,7 @@ async function rpcGuarded(fn, args, retried) {
 
   // Athlete Identification Card (AIC) — kartu digital, ditunjukkan di venue (tidak perlu dicetak)
   async function ticketPdf(t_, docIn) {
+    if (window.__joVendors) await window.__joVendors;
     const { jsPDF } = window.jspdf;
     const doc = docIn || new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
     if (docIn) doc.addPage('a5', 'portrait');
@@ -435,6 +436,7 @@ async function rpcGuarded(fn, args, retried) {
   }
 
   async function certificatePdf(c, docIn) {
+    if (window.__joVendors) await window.__joVendors;
     const { jsPDF } = window.jspdf;
     const doc = docIn || new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
     if (docIn) doc.addPage('a4', 'landscape');

@@ -19,12 +19,17 @@
 <dialog id="dlg"></dialog>
 <script src="../assets/js/config.js"></script>
 <script src="../assets/vendor/supabase-2.117.2.js"></script>
-<script src="../assets/vendor/qrcode-2.0.4.js"></script>
-<script src="../assets/vendor/jspdf-4.2.1.umd.min.js"></script>
-<script src="../assets/vendor/xlsx-0.18.5.full.min.js"></script>
-<script src="../assets/vendor/papaparse-5.5.3.min.js"></script>
+<script>
+// 12 Des 2026: pustaka PDF/Excel (±1,4 MB) dimuat setelah konsol tampil agar pembukaan pertama cepat.
+// Fungsi PDF/Excel menunggu window.__joVendors sebelum dipakai.
+window.__joVendors = new Promise(function (res) {
+  var list = ['../assets/vendor/jspdf-4.2.1.umd.min.js', '../assets/vendor/qrcode-2.0.4.js', '../assets/vendor/xlsx-0.18.5.full.min.js', '../assets/vendor/papaparse-5.5.3.min.js'];
+  function go() { var n = 0; list.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { if (++n === list.length) res(); }; document.head.appendChild(s); }); }
+  if (document.readyState === 'complete') setTimeout(go, 800); else window.addEventListener('load', function () { setTimeout(go, 800); });
+});
+</script>
 <script src="../assets/js/faq-widget.js?v=2610rb"></script>
-<script src="../assets/js/common.js?v=1811b"></script>
-<script src="../assets/js/panitia.js?v=1112g"></script>
+<script src="../assets/js/common.js?v=1212a"></script>
+<script src="../assets/js/panitia.js?v=1212a"></script>
 </body>
 </html>

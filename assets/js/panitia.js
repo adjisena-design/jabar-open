@@ -352,7 +352,7 @@
         <input id="code" class="codein" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JO-XXXX-XXXX" required>
         <button class="btn btn-primary" style="width:100%;margin-top:12px" type="submit">Masuk konsol ${esc(GROUPS[grp].name)}</button></form>
       <div id="lmsg" style="margin-top:12px"></div>
-      <p class="tiny muted" style="margin-top:18px">Kode dibuat owner atau superadmin di konsol panitia. Kode dummy untuk simulasi: semua yang diisi tidak masuk nilai resmi.</p></div>
+      <p class="tiny muted" style="margin-top:18px">Kode dibuat owner atau superadmin di konsol panitia. Di luar jam sesi, nilai yang diisi hanya latihan: tidak tampil di live dan terhapus otomatis.</p></div>
       <a class="lg-public" href="../live.html">Lihat Public Live View</a></section></div>`;
     const f = root.querySelector('#lf');
     root.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => {
@@ -480,7 +480,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1112g';
+  const MOD_V = '1212a';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -538,12 +538,12 @@
     ['nilai', 'Penilaian', () => isAsjur() || isSuper(), jmod('penilaian'), 'pen', 'Penilaian'],
     ['verifikasi', 'Verifikasi nilai', () => isVerif() || isSuper(), jmod('verifikasi'), 'check', 'Penilaian'],
     ['pantau', 'Pantau nilai', () => isTD(), jmod('pantau'), 'log', 'Penilaian'],
-    ['panel', 'Panel juri', () => (isVerif() || isSuper() || ME.role === 'td') && !isDummy(), jmod('panel'), 'gear', 'Penilaian'],
+    // revisi 12 Des 2026: panel juri hanya owner (diatur dari luar konsol); start list simulasi & petugas dihapus;
+    // konfirmasi hasil (final) digabung ke Hasil & medali
+    ['panel', 'Panel juri', () => isOwner(), jmod('panel'), 'gear', 'Penilaian'],
     ['startlist', 'Start list', () => !isDummy() && (isSuper() || isTD()), pageStartlist, 'list', 'Pertandingan'],
-    ['sim-startlist', 'Start list simulasi', () => isDummy() || isSuper(), jmod('simstart'), 'list', 'Pertandingan'],
-    ['petugas', 'Petugas & panel juri', () => !isDummy(), jmod('petugas'), 'whistle', 'Pertandingan'],
-    ['hasil-resmi', 'Konfirmasi hasil (final)', () => !isDummy() && (isSuper() || ME.role === 'td' || isVerif()), jmod('td'), 'trophy', 'Pertandingan'],
-    ['hasil', 'Hasil & medali', () => !isDummy() && (isSuper() || isTD()), pageResults, 'trophy', 'Pertandingan'],
+    ['sim-startlist', 'Start list simulasi', () => isOwner() && !!ME.sim_enabled, jmod('simstart'), 'list', 'Pertandingan'],
+    ['hasil', 'Hasil & medali', () => !isDummy() && (isSuper() || ME.role === 'td' || isTD() || isVerif()), pageJuriResults, 'trophy', 'Pertandingan'],
     ['layar', 'Layar live', () => true, jmod('layar'), 'tv', 'Live'],
     ['log', 'Log', () => isSuper() && !isDummy(), jmod('log'), 'log', 'Admin'],
     ['tutorial', 'Judging Flow System - Tutorial', () => true, jmod('tutorial'), 'help', 'Bantuan'],
@@ -551,7 +551,8 @@
   async function startApp() {
     if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator')) { location.href = '../juri/'; return; }
     if (JURI) { const T = PAGES.length; PAGES.splice(0, T, ...JPAGES); }
-    if (isBendahara()) CATS = CATS || []; else await refreshCats();   // bendahara tidak membuka halaman pertandingan
+    // konsol juri tidak memuat semua kategori saat dibuka (12 Des 2026: agar cepat); halaman yang perlu memuat sendiri
+    if (isBendahara() || JURI) CATS = CATS || { disciplines: [], categories: [] }; else await refreshCats();
     let grp = '';
     const nav = PAGES.filter((p) => p[2]()).map(([k, l, , , ic, g]) => {
       const head = g !== grp ? `<div class="grp">${esc(g)}</div>` : ''; grp = g;
@@ -567,8 +568,8 @@
         <header class="topline">
           <button type="button" class="btn btn-ghost btn-sm menu-tg" id="menu-tg" aria-label="Menu">${icon('menu')}</button>
           <img class="tl-logo" src="../assets/img/brand/jabar-open.webp" alt="Jabar Open 2026" width="360" height="246"><div class="ttl"><b>Gymnasium Arcamanik</b><small>12–20 Desember 2026</small></div>
-          ${JURI ? `<button type="button" class="simtg${isDummy() ? ' on' : ''}" id="simtg" role="switch" aria-checked="${!!isDummy()}" ${ME.sim_fixed ? 'disabled title="Kode simulasi: selalu dalam mode simulasi"' : 'title="Nyalakan atau matikan mode simulasi (data dummy)"'}><i aria-hidden="true"></i><span>Mode simulasi</span><b>${isDummy() ? 'ON' : 'OFF'}</b></button>` : ''}
-          ${JURI && canSwitch() ? `<div class="dsw" role="group" aria-label="Ganti disiplin">${Object.entries(GROUPS).map(([k, g]) => `<button type="button" data-sw="${k}" aria-pressed="${ME.group === k}">${esc(g.name)}</button>`).join('')}</div>` : ''}
+          ${JURI && ME.sim_enabled ? `<button type="button" class="simtg${isDummy() ? ' on' : ''}" id="simtg" role="switch" aria-checked="${!!isDummy()}" ${ME.sim_fixed ? 'disabled title="Kode simulasi: selalu dalam mode simulasi"' : 'title="Nyalakan atau matikan mode simulasi (data dummy)"'}><i aria-hidden="true"></i><span>Mode simulasi</span><b>${isDummy() ? 'ON' : 'OFF'}</b></button>` : ''}
+          ${JURI && canSwitch() ? `<div class="dsw" role="group" aria-label="Ganti disiplin">${Object.entries(GROUPS).map(([k, g]) => { const off = !ME.full && ME.groups_today && !ME.groups_today.includes(k) && ME.group !== k; return `<button type="button" data-sw="${k}" aria-pressed="${ME.group === k}" ${off ? 'disabled title="Tidak ada sesi hari ini"' : ''}>${esc(g.name)}</button>`; }).join('')}</div>` : ''}
           <div class="me"><button type="button" class="avatar" id="mebtn" title="Nomor WhatsApp saya">${esc(initials)}</button><span class="who"><b>${esc(ME.name)}</b><small>${ROLE[ME.role]}${JURI && ME.group ? ' · ' + DGN[ME.group] : ME.discipline ? ' ' + DN[ME.discipline] : ''}${isDummy() ? ' · DUMMY' : ''}</small></span>
             <button class="btn btn-ghost btn-sm" id="logout" type="button" title="Keluar">${icon('out')}<span>Keluar</span></button></div>
         </header>
@@ -2796,15 +2797,21 @@
   //  HASIL & MEDALI
   // =====================================================================
   const reState = { disc: '', cat: '' };
-  async function pageResults(v) {
-    await refreshCats();
+  // Konsol juri: Hasil & medali = konfirmasi hasil (final) + PDF per sesi; beregu & tabel medali untuk TD/superadmin
+  async function pageJuriResults(v) {
+    if (!(isSuper() || isTD())) return jmod('td')(v);
+    return pageResults(v, { catFn: (box) => jmod('td')(box, { embedded: true }) });
+  }
+  async function pageResults(v, opts) {
+    opts = opts || {};
+    if (!opts.catFn || !CATS.categories.length) await refreshCats();
     if (!reState.disc) reState.disc = myDiscs()[0];
     const hp = hashParams(); if (hp.get('c')) { reState.cat = hp.get('c'); const c = CATS.categories.find((x) => x.id === Number(reState.cat)); if (c) reState.disc = c.discipline; }
-    v.innerHTML = `<h1>Hasil & medali</h1><p class="muted">${isTD() ? roMode() + ': hanya baca. ' : ''}Publikasi mengunci nilai.</p>
-      <div class="tabs"><button data-t="cat" aria-selected="true">Hasil kategori</button>${teamDiscs().length ? '<button data-t="team" aria-selected="false">Beregu</button>' : ''}<button data-t="medal" aria-selected="false">Tabel medali</button></div><div id="rbox"></div>`;
+    v.innerHTML = `<h1>Hasil & medali</h1>${opts.catFn ? '' : `<p class="muted">${isTD() ? roMode() + ': hanya baca. ' : ''}Publikasi mengunci nilai.</p>`}
+      <div class="tabs"><button data-t="cat" aria-selected="true">${opts.catFn ? 'Konfirmasi hasil' : 'Hasil kategori'}</button>${teamDiscs().length ? '<button data-t="team" aria-selected="false">Beregu</button>' : ''}<button data-t="medal" aria-selected="false">Tabel medali</button></div><div id="rbox"></div>`;
     const rbox = v.querySelector('#rbox');
     v.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { v.querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); b.dataset.t === 'cat' ? catView() : b.dataset.t === 'team' ? teamView(rbox) : medalView(); });
-    const catView = () => {
+    const catView = opts.catFn ? () => opts.catFn(rbox) : () => {
       rbox.innerHTML = `<div class="bar"><div class="field"><label class="f" for="rd">Disiplin</label><select id="rd">${myDiscs().map((d) => `<option value="${d}" ${reState.disc === d ? 'selected' : ''}>${DN[d]}</option>`).join('')}</select></div>
         <div id="catslot" style="flex:1;display:flex"></div></div><div id="res"></div>`;
       const drawCat = () => { rbox.querySelector('#catslot').innerHTML = catSelect('rc', reState.disc, reState.cat, (c) => c.paid > 0); rbox.querySelector('#rc').onchange = (e) => { reState.cat = e.target.value; loadRes(); }; };
@@ -2878,7 +2885,8 @@
       };
       rbox.querySelectorAll('input[name=mk]').forEach((r) => r.onchange = draw);
       rbox.querySelector('#mu').onchange = draw;
-      rbox.querySelector('#mx').onclick = () => {
+      rbox.querySelector('#mx').onclick = async () => {
+        if (window.__joVendors) await window.__joVendors;
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.by_region), 'Per kab-kota');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.by_club), 'Per klub');
@@ -2999,6 +3007,7 @@
   }
 
   async function medalOrderReport() {
+    if (window.__joVendors) await window.__joVendors;
     await refreshCats();
     const cats = CATS.categories.filter((c) => c.active);
     const teamLv = (CATS.team_levels || { WAG: ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6'] });
@@ -3779,8 +3788,7 @@
         <option value="pemantau">Pemantau (hanya lihat: kategori, start list, nilai, hasil)</option>
         <option value="asjur">Asisten Juri (konsol juri: ketik nilai dari lembar juri)</option>
         <option value="verifikator">Verifikator Nilai (konsol juri: verifikasi nilai, tayang live)</option>
-        <option value="asjur-dummy">DUMMY Asisten Juri (simulasi, tidak tercatat)</option>
-        <option value="verifikator-dummy">DUMMY Verifikator Nilai (simulasi, tidak tercatat)</option>
+
         <option value="bendahara">Bendahara (hanya lihat & unduh: Gantt, RAB, Pendapatan)</option>
         ${ME.role === 'owner' ? '<option value="superadmin">Superadmin (semua, termasuk ledger)</option>' : ''}</select></div>`}
       <div class="field" id="sdw" ${s && (s.role === 'asjur' || s.role === 'verifikator') ? 'hidden' : ''}><label class="f">Disiplin</label><select id="sd"><option value="">Semua disiplin</option>${DISCS.map((d) => `<option value="${d}" ${s && s.discipline === d ? 'selected' : ''}>${DN[d]}</option>`).join('')}</select></div>
