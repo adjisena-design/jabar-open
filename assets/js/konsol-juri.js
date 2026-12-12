@@ -114,20 +114,43 @@
     };
     inputs.forEach((el) => {
       const dec = Number(el.dataset.dec); const max = dec === 3 ? 5 : 4;
-      const set = (dg) => { el.dataset.dg = dg.replace(/^0+(?=\d)/, '').slice(0, max); if (el.dataset.dg === '0' && !dg.length) el.dataset.dg = ''; el.value = fmtDg(el.dataset.dg, dec); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} update(); };
+      // 12 Des 2026: mengetik/menghapus mengikuti posisi kursor (panah kiri/kanan, klik), bukan selalu digit terakhir
+      const digitsBefore = (str, pos) => str.slice(0, pos).replace(/\D/g, '').length;
+      const set = (dg, keepAfter) => {
+        el.dataset.dg = dg.replace(/^0+(?=\d)/, '').slice(0, max); if (el.dataset.dg === '0' && !dg.length) el.dataset.dg = '';
+        el.value = fmtDg(el.dataset.dg, dec);
+        // letakkan kursor sehingga jumlah digit di kanannya sama seperti sebelum diedit
+        let pos = el.value.length;
+        if (keepAfter > 0) { let n = 0; for (pos = el.value.length; pos > 0 && n < keepAfter; pos--) { if (/\d/.test(el.value[pos - 1])) n++; } if (n < keepAfter) pos = 0; }
+        try { el.setSelectionRange(pos, pos); } catch (e) {}
+        update();
+      };
       el.addEventListener('beforeinput', (ev) => {
-        ev.preventDefault();
-        const all = el.value && el.selectionStart === 0 && el.selectionEnd === el.value.length;
-        let dg = all ? '' : (el.dataset.dg || '');
         const t = ev.inputType || '';
+        if (!t.startsWith('insert') && !t.startsWith('delete')) return;
+        ev.preventDefault();
+        const v = el.value || '';
+        const disp = v.replace(/\D/g, '');                       // digit yang terlihat (termasuk 0 di depan)
+        let a = digitsBefore(v, el.selectionStart == null ? v.length : el.selectionStart);
+        let b = digitsBefore(v, el.selectionEnd == null ? v.length : el.selectionEnd);
         if (t.startsWith('insert')) {
           const txt = ev.data != null ? ev.data : ev.dataTransfer ? ev.dataTransfer.getData('text') : '';
+          if (t === 'insertFromPaste' && /[.,]/.test(txt)) { const n = num(txt); if (n != null && !Number.isNaN(n)) return set(toDg(n, dec), 0); }
           const add = String(txt || '').replace(/\D/g, '');
-          if (t === 'insertFromPaste' && /[.,]/.test(txt)) { const n = num(txt); if (n != null && !Number.isNaN(n)) return set(toDg(n, dec)); }
           if (!add) return;
-          if (dg.length >= max && !all) return;
-          set(dg + add);
-        } else if (t.startsWith('delete')) set(all ? '' : dg.slice(0, -1));
+          const nd = disp.slice(0, a) + add + disp.slice(b);
+          if (nd.replace(/^0+(?=\d)/, '').length > max) return;
+          set(nd, disp.length - b);
+        } else {
+          if (a === b) {
+            if (t === 'deleteContentForward') { if (b >= disp.length) return; b += 1; }
+            else if (t === 'deleteWordBackward' || t === 'deleteSoftLineBackward' || t === 'deleteHardLineBackward') a = 0;
+            else if (t === 'deleteWordForward') b = disp.length;
+            else { if (a === 0) return; a -= 1; }
+          }
+          const nd = disp.slice(0, a) + disp.slice(b);
+          set(/^0*$/.test(nd) ? '' : nd, disp.length - b);
+        }
       });
       el.addEventListener('focus', () => { if (el.value) setTimeout(() => el.select(), 0); });
       el.addEventListener('keydown', (ev) => {
