@@ -956,3 +956,13 @@ body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{bac
 @media (max-width:600px){.tm-h{flex-wrap:wrap}.tm-tot{width:100%;justify-content:flex-end}}
 .cn-card{border-left:4px solid var(--warn)!important;margin-bottom:16px}
 .cn-list{margin:0;padding-left:18px;display:grid;gap:8px}
+/* Serba bisa (lihat saja), 12 Des 2026 */
+.aa-card{padding:0!important;overflow:hidden}
+.aa-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,var(--paper))}
+.aa-h h2{margin:0!important;padding:0!important;background:none!important;border:0!important;font-size:1.05rem}
+.aa-h small{color:var(--muted);font-size:.8rem}
+.aa-tbl{margin:0;border:0;border-radius:0}
+.aa-rk{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;font-weight:800;background:var(--paper);color:var(--ink)}
+.aa-rk.r1{background:#f3d36b;color:#5a4300}.aa-rk.r2{background:#dfe3ea;color:#39424f}.aa-rk.r3{background:#e7b48a;color:#5a2f10}
+.aa-tot{font-size:1.02rem;color:var(--ink)}
+.aa-tbl tr.aa-top td{background:#fffaf6}

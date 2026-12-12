@@ -1351,6 +1351,51 @@
     ctx.setPageTimer(async () => { if (!v.isConnected) return; try { await load(); } catch (e) {} }, 15000);
   }
 
+  // =====================================================================
+  //  SERBA BISA: peringkat all-around per kategori (lihat saja, semua kode), 12 Des 2026
+  // =====================================================================
+  async function aaPage(v, ctx) {
+    const { esc, api } = ctx;
+    await loadCats(ctx, true);
+    const sessions = (JC.sessions || []).filter((x) => !x.locked);
+    if (S.aaSess == null || (S.aaSess && !sessions.some((x) => String(x.id) === String(S.aaSess)))) S.aaSess = currentSess(sessions);
+    const inSess = (c) => !S.aaSess || (c.session_ids || []).map(String).includes(String(S.aaSess));
+    const pickCat = () => { if (!S.aaCat || !JC.categories.some((c) => String(c.id) === String(S.aaCat) && inSess(c))) { const f = JC.categories.find((c) => inSess(c) && c.paid > 0) || JC.categories.find(inSess); S.aaCat = f ? String(f.id) : ''; } };
+    pickCat();
+    if (!JC.categories.length) { v.innerHTML = '<h1>Serba bisa</h1><p class="note info">Tidak ada kategori hari ini.</p>'; return; }
+    v.innerHTML = `<h1>Serba bisa</h1><p class="muted">Lihat saja. Peringkat serba bisa (jumlah semua alat) dari nilai yang sudah diverifikasi, dengan pemisah nilai seri dan batas klub yang sama seperti hasil resmi. Diperbarui otomatis.</p>
+      <div class="bar">${sessions.length ? `<div class="field" style="min-width:220px"><label class="f" for="as">Sesi</label><select id="as">${sessOptions(sessions, S.aaSess, true)}</select></div>` : ''}
+        <div class="field" style="flex:1;min-width:240px"><label class="f" for="ac">Kategori</label><select id="ac">${catOptions(S.aaCat, inSess)}</select></div></div><div id="aab"></div>`;
+    const box = v.querySelector('#aab');
+    const MED = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
+    const load = async (quiet) => {
+      if (!S.aaCat) { box.innerHTML = '<p class="empty">Pilih kategori.</p>'; return; }
+      if (!quiet) ctx.loading(box);
+      const R = await api('console_td_results', { p_category: Number(S.aaCat) });
+      if (!v.isConnected) return;
+      const apps = R.apparatus; const res = R.results.filter((r) => !r.team_only);
+      const ach = res.some((r) => r.ach_medal);
+      const scored = res.filter((r) => r.n_scored > 0).length;
+      box.innerHTML = `<section class="card aa-card"><header class="aa-h"><div><h2>${esc(R.category.name_id)}</h2><small>${scored} dari ${res.length} atlet punya nilai terverifikasi${R.pending ? ` · ${R.pending} nilai menunggu verifikasi` : ''}</small></div>
+          ${R.category.td_confirmed_at ? '<span class="pill ok">Resmi</span>' : '<span class="pill">Belum resmi</span>'}</header>
+        <div class="tbl-wrap"><table class="tbl aa-tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}</th>`).join('')}<th class="r">Serba bisa</th><th>${ach ? 'Medali SB' : 'Medali'}</th>${ach ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
+          ${res.map((r) => `<tr class="${r.rank && r.rank <= 3 ? 'aa-top' : ''}"><td class="c"><span class="aa-rk${r.rank && r.rank <= 3 ? ' r' + r.rank : ''}">${r.rank || '–'}</span></td>
+            <td><strong>${r.athletes.map((a) => esc(a.name)).join(' / ')}</strong>${r.athletes[0] && r.athletes[0].athlete_no ? ` <span class="tiny muted">${esc(r.athletes[0].athlete_no)}</span>` : ''}</td>
+            <td class="small">${esc(r.club)}${r.capped ? ' <span class="pill warn" title="Batas pesenam per klub">batas klub</span>' : ''}</td>
+            ${apps.map((a) => `<td class="r num">${f3(r.scores ? r.scores[a.code] : null)}${a.code === 'VT' && r.vt1 != null ? `<br><span class="tiny muted">SB: L1 ${f3(r.vt1)}</span>` : ''}</td>`).join('')}
+            <td class="r num"><strong class="aa-tot">${f3(r.total)}</strong></td>
+            <td>${r.medal ? `<span class="medal ${r.medal}"></span> ${MED[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>
+            ${ach ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td>${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${MED[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
+          ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td>${r.athletes.map((a) => esc(a.name)).join(' / ')}</td><td class="small">${esc(r.club)}</td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td>${ach ? '<td></td><td></td>' : ''}</tr>`).join('')}
+        </tbody></table></div></section>`;
+    };
+    v.querySelector('#ac').onchange = (ev) => { S.aaCat = ev.target.value; load(); };
+    const as = v.querySelector('#as');
+    if (as) as.onchange = (ev) => { S.aaSess = ev.target.value; const jc = v.querySelector('#ac'); pickCat(); jc.innerHTML = catOptions(S.aaCat, inSess); jc.value = S.aaCat; load(); };
+    await load();
+    ctx.setPageTimer(async () => { if (!v.isConnected) return; try { await load(true); } catch (e) {} }, 15000);
+  }
+
   // catatan klub yang perlu dikonfirmasi (ditampilkan di atas Start list konsol juri)
   async function clubNotes(box, ctx) {
     const { esc, api } = ctx;
@@ -1374,6 +1419,7 @@
     petugas: (v, ctx) => petugasPage(v, ctx),
     tutorial: (v, ctx) => tutorialPage(v, ctx),
     beregu: (v, ctx) => bereguPage(v, ctx),
+    serbabisa: (v, ctx) => aaPage(v, ctx),
     clubnotes: (box, ctx) => clubNotes(box, ctx),
   };
 })();
