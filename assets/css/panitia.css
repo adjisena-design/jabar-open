@@ -865,3 +865,73 @@ body[data-console="juri"] .seg label:has(input:checked){background:#fff;color:#c
 .jp-acts .jp-dns{margin-right:auto}
 .btn-bad{color:var(--bad);border-color:#e7a29a;font-weight:650}
 .btn-bad:hover{border-color:var(--bad);background:var(--bad-lt);color:var(--bad)}
+
+/* Ringkasan nilai: komponen = chip kecil, Total = kotak tersendiri (12 Des 2026) */
+.calc{gap:8px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;align-items:center}
+.calc>span:not(.tot){display:inline-flex;align-items:baseline;gap:6px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:.86rem;color:var(--muted)}
+.calc>span:not(.tot) b{color:var(--ink);font-size:.98rem}
+.calc .tot{margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:150px;padding:8px 16px;border-radius:11px;
+  background:var(--ink);color:rgba(255,255,255,.72);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.1;box-shadow:0 8px 18px -12px rgba(19,40,74,.7)}
+.calc .tot b,body[data-console="juri"] .calc .tot b{color:#fff;font-size:1.65rem;font-weight:800;letter-spacing:-.01em;text-transform:none;line-height:1.05}
+body[data-console="juri"] .calc .tot{background:linear-gradient(135deg,#e9543c,#c63f28);color:#ffe1d6;box-shadow:0 10px 22px -12px rgba(198,63,40,.8)}
+@media (max-width:600px){.calc .tot{margin-left:0;flex:1 1 100%;flex-direction:row;justify-content:space-between;align-items:center}}
+
+/* =====================================================================
+   12 Des 2026 malam: hierarki kartu, sub-bagian, segmen dengan jempol bergeser, tinggi kontrol seragam
+   ===================================================================== */
+/* kartu bayangan + jarak antarbagian */
+body[data-page="panitia"] .main .card{box-shadow:0 1px 2px rgba(19,40,74,.05),0 10px 28px -20px rgba(19,40,74,.35)}
+body[data-console="juri"] .main .card{box-shadow:0 1px 2px rgba(125,38,20,.05),0 12px 30px -20px rgba(125,38,20,.35)}
+body[data-page="panitia"] .main .card + .card,body[data-page="panitia"] .main .card.sec{margin-top:20px}
+body[data-page="panitia"] .main .card.sec > h2:first-child{font-size:1.02rem;margin-bottom:0}
+.sec .sub{padding:16px 0;border-top:1px solid var(--line)}
+.sec > h2 + .sub{border-top:0;padding-top:16px}
+.sec .sub:last-child{padding-bottom:0}
+.sub-h{font-size:.7rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.sec .sub .field:last-child,.sec .sub .grid-2 .field,.sec .sub .grid-3 .field{margin-bottom:0}
+.sec .sub .grid-2,.sec .sub .grid-3{row-gap:12px}
+.sec-foot{display:flex;justify-content:flex-end;gap:8px;margin:16px -18px -18px;padding:12px 18px;border-top:1px solid var(--line);background:var(--paper);border-radius:0 0 12px 12px}
+details.more{margin-top:10px}
+details.more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:650;color:var(--blue-d)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .25s cubic-bezier(.16,1,.3,1)}
+details.more[open]>summary::before{transform:rotate(45deg)}
+details.more>p,details.more>div{margin:8px 0 0;font-size:.84rem;color:var(--muted);line-height:1.55}
+details.more>.lk{margin-top:8px}
+/* baris tautan */
+.lk{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:#fff}
+.lk-l{font-size:.88rem;color:var(--ink)}
+.lk-u{font-size:.8rem;word-break:break-all;color:var(--ink-2);background:none;padding:0}
+.lk-a{display:flex;gap:6px}
+@media (max-width:640px){.lk{grid-template-columns:1fr}.lk-a{justify-content:flex-end}}
+
+/* segmen: jempol putih bergeser antara pilihan (seperti theme toggle adjisena.com) */
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;isolation:isolate}
+.seg::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,2));border-radius:10px;background:#fff;
+  box-shadow:0 1px 2px rgba(19,40,74,.10),0 2px 8px -3px rgba(19,40,74,.18),0 0 0 1px rgba(19,40,74,.05);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.3,1.25,.4,1);opacity:0}
+.seg:has(input:checked)::before{opacity:1}
+.seg:has(> label:nth-child(2)){--n:2}.seg:has(> label:nth-child(3)){--n:3}.seg:has(> label:nth-child(4)){--n:4}.seg:has(> label:nth-child(5)){--n:5}
+.seg:has(> label:nth-child(2) input:checked){--i:1}.seg:has(> label:nth-child(3) input:checked){--i:2}.seg:has(> label:nth-child(4) input:checked){--i:3}.seg:has(> label:nth-child(5) input:checked){--i:4}
+.seg label:has(input:checked),body[data-console="juri"] .seg label:has(input:checked){background:transparent;box-shadow:none}
+body[data-console="juri"] .seg::before{box-shadow:0 1px 2px rgba(125,38,20,.10),0 2px 8px -3px rgba(125,38,20,.22),0 0 0 1px rgba(125,38,20,.05)}
+@media (prefers-reduced-motion:reduce){.seg::before{transition:none}}
+/* ukuran huruf: label < isi; segmen setinggi kontrol lain */
+body[data-page="panitia"] .seg{padding:2px;border-radius:10px}
+body[data-page="panitia"] .seg::before{top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / var(--n,2));border-radius:8px}
+body[data-page="panitia"] .seg label{font-size:.84rem;padding:0 14px;min-height:30px;border-radius:8px}
+body[data-page="panitia"] .field .seg{height:36px}
+body[data-page="panitia"] .field .seg label{min-height:0}
+/* tombol sejajar dengan isian di bilah: tinggi sama (36px) */
+body[data-page="panitia"] .bar .btn,body[data-page="panitia"] .bar .btn-sm{min-height:36px;height:36px;padding:0 16px;font-size:.84rem;border-radius:9px;align-self:flex-end}
+body[data-page="panitia"] .bar{align-items:flex-end}
+body[data-page="panitia"] .bar .field{margin-bottom:0}
+/* mode manual konsol juri (owner) */
+.topline .jmode{flex:none}
+.jm-bar.sim{background:repeating-linear-gradient(135deg,#ffe28a 0 14px,#ffd65c 14px 28px)}
+.jm-bar.real{background:#e6f5ec;color:#0f5c33}
+.jm-bar.real b{background:#1b7f47;color:#fff}
+@media (max-width:900px){.topline .jmode label{padding:0 9px;font-size:.78rem}}
+@media (max-width:760px){
+  .topline:has(.jmode){flex-wrap:wrap;row-gap:8px}
+  .topline .jmode{order:10;flex:1 1 100%;width:100%}
+}

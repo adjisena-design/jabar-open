@@ -480,7 +480,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1212b';
+  const MOD_V = '1212c';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -568,11 +568,13 @@
         <header class="topline">
           <button type="button" class="btn btn-ghost btn-sm menu-tg" id="menu-tg" aria-label="Menu">${icon('menu')}</button>
           <img class="tl-logo" src="../assets/img/brand/jabar-open.webp" alt="Jabar Open 2026" width="360" height="246"><div class="ttl"><b>Gymnasium Arcamanik</b><small>12–20 Desember 2026</small></div>
+          ${JURI && ME.role === 'owner' ? `<div class="seg jmode" role="radiogroup" aria-label="Mode konsol juri" title="Mode semua aktivitas konsol juri">${[['auto', 'Otomatis'], ['sim', 'Simulasi'], ['real', 'Resmi']].map(([k, l]) => `<label class="jm-${k}"><input type="radio" name="jm" value="${k}" ${((ME.jmode || {}).mode || 'auto') === k ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}
           ${JURI && ME.sim_enabled ? `<button type="button" class="simtg${isDummy() ? ' on' : ''}" id="simtg" role="switch" aria-checked="${!!isDummy()}" ${ME.sim_fixed ? 'disabled title="Kode simulasi: selalu dalam mode simulasi"' : 'title="Nyalakan atau matikan mode simulasi (data dummy)"'}><i aria-hidden="true"></i><span>Mode simulasi</span><b>${isDummy() ? 'ON' : 'OFF'}</b></button>` : ''}
           ${JURI && canSwitch() ? `<div class="dsw" role="group" aria-label="Ganti disiplin">${Object.entries(GROUPS).map(([k, g]) => { const off = !ME.full && ME.groups_today && !ME.groups_today.includes(k) && ME.group !== k; return `<button type="button" data-sw="${k}" aria-pressed="${ME.group === k}" ${off ? 'disabled title="Tidak ada sesi hari ini"' : ''}>${esc(g.name)}</button>`; }).join('')}</div>` : ''}
           <div class="me"><button type="button" class="avatar" id="mebtn" title="Nomor WhatsApp saya">${esc(initials)}</button><span class="who"><b>${esc(ME.name)}</b><small>${ROLE[ME.role]}${JURI && ME.group ? ' · ' + DGN[ME.group] : ME.discipline ? ' ' + DN[ME.discipline] : ''}${isDummy() ? ' · DUMMY' : ''}</small></span>
             <button class="btn btn-ghost btn-sm" id="logout" type="button" title="Keluar">${icon('out')}<span>Keluar</span></button></div>
         </header>
+        ${JURI && ME.jmode && ME.jmode.mode !== 'auto' ? `<div class="simbar jm-bar ${ME.jmode.mode}" role="status"><b>${ME.jmode.mode === 'sim' ? 'MODE SIMULASI' : 'MODE RESMI'}</b><span>${ME.jmode.mode === 'sim' ? 'Semua nilai di konsol juri adalah latihan: tidak tampil di live, tidak masuk hasil, terhapus 10 menit setelah tidak ada aktivitas.' : 'Semua nilai di konsol juri resmi dan langsung tampil di live, di luar jam sesi sekalipun.'}${ME.jmode.until ? ` Kembali otomatis ${JO.fmtDateTime(ME.jmode.until)}.` : ''}</span></div>` : ''}
         ${JURI && isDummy() ? `<div class="simbar" role="status"><b>MODE SIMULASI</b><span>Atlet, nilai dan start list di sini data dummy, tidak masuk hasil resmi. Terhapus otomatis setelah 2 jam tanpa aktivitas.${ME.sim_fixed ? '' : ' Matikan lewat tombol "Mode simulasi" di atas.'}</span></div>` : ''}
         <main class="main" id="view"></main></div></div>`;
     const side = root.querySelector('#side');
@@ -602,6 +604,16 @@
       }
       clearInterval(window.__joUnread); clearInterval(pageTimer); try { await rpc('console_logout'); } catch (e) {} ME = null; location.hash = ''; showLogin('Anda sudah keluar.'); };
     root.querySelector('#mebtn').onclick = () => (JURI ? null : editMyPhone());
+    root.querySelectorAll('input[name=jm]').forEach((r) => r.onchange = async () => {
+      const m = r.value; const prev = (ME.jmode || {}).mode || 'auto';
+      const txt = { auto: '<p>Konsol juri kembali mengikuti jam sesi: di luar jam sesi nilai = latihan, mulai 30 menit sebelum sesi nilai = resmi.</p>',
+        sim: '<p>Semua aktivitas konsol juri (semua pemegang kode, termasuk Anda) menjadi <b>latihan</b>: tidak tampil di live, tidak masuk hasil, dan terhapus 10 menit setelah tidak ada aktivitas.</p><p class="small muted">Pengaman: kembali otomatis ke Otomatis 30 menit sebelum sesi berikutnya, agar nilai pertandingan tidak ikut terhapus.</p>',
+        real: '<p>Semua nilai di konsol juri menjadi <b>resmi</b> dan langsung tampil di live, walau di luar jam sesi.</p><p class="small muted">Pengaman: kembali otomatis ke Otomatis pukul 00.00 WIB.</p>' }[m];
+      const ok = await dialog({ title: { auto: 'Kembali ke mode otomatis?', sim: 'Nyalakan mode simulasi?', real: 'Paksa mode resmi?' }[m], ok: 'Ya, ganti mode', okClass: m === 'real' ? 'btn-bad' : 'btn-primary', body: txt });
+      if (!ok) { const pr = root.querySelector(`input[name=jm][value=${prev}]`); if (pr) pr.checked = true; return; }
+      try { ME.jmode = await rpc('console_j_mode_set', { p_mode: m }); JO.toast('Mode konsol juri: ' + { auto: 'Otomatis', sim: 'Simulasi', real: 'Resmi' }[m] + '.'); setTimeout(() => location.reload(), 300); }
+      catch (e) { JO.toast(e.message, 'bad'); const pr = root.querySelector(`input[name=jm][value=${prev}]`); if (pr) pr.checked = true; }
+    });
     const simtg = root.querySelector('#simtg');
     if (simtg && !ME.sim_fixed) simtg.onclick = async () => {
       const on = !isDummy();

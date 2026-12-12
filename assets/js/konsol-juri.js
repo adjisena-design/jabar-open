@@ -304,6 +304,8 @@
       const box = v.querySelector('#practice'); if (!box) return;
       const sx = sessions.find((x) => String(x.id) === String(S.sess));
       const list = sx ? [sx] : sessions.filter((x) => !x.locked);
+      const jm = (JC.jmode || {}).mode || 'auto';
+      if (jm !== 'auto') { box.innerHTML = ''; return; }   // mode manual owner: pita di atas konsol
       const pr = !JC.full && kind !== 'pantau' && list.length && !list.some(sessLive);
       box.innerHTML = pr ? `<div class="note warn" style="margin:0 0 14px"><b>Mode latihan.</b> ${sx ? esc(sessLabel2(sx)) + ' belum dimulai.' : 'Sesi hari ini belum dimulai.'} Nilai yang diisi sekarang tidak tampil di live, tidak masuk hasil, dan terhapus otomatis 10 menit setelah tidak ada aktivitas. Mulai ${sx ? esc(hhmm({ start_time: new Date(sessStart(sx).getTime() - 30 * 6e4).toTimeString().slice(0, 5) })) : '30 menit sebelum sesi'} semua nilai resmi dan permanen.</div>` : '';
     };
@@ -944,57 +946,59 @@
     const draw = () => {
       const D = L.display || {};
       const venue = (extra) => `${site}live.html?k=${encodeURIComponent(L.venue_key || '')}&tv=1${extra || ''}`;
-      const link = (u, label) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><span style="min-width:190px">${label}</span><code class="tiny" style="flex:1;min-width:200px;word-break:break-all">${esc(u)}</code>
-          <button class="btn btn-ghost btn-sm" data-cp="${esc(u)}">Salin</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(u)}">Buka</a></div>`;
-      v.innerHTML = `<h1>Layar live</h1><p class="muted">Cukup buka <b>live.html</b>: halaman menayangkan sendiri semua yang sedang dinilai. Tidak perlu membuat layar.</p>${modeBanner(ctx)}
-        <section class="card"><h2 style="margin-top:0">Sedang tayang</h2>
-          ${L.streams.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${L.streams.map((s) => `<a class="pill ${s.mode === 'dummy' ? 'bad' : 'ok'}" target="_blank" rel="noopener" href="${esc(site)}live.html?kat=${s.id}&m=${s.mode}">${esc(DNM[s.discipline] || s.discipline)} · ${esc(s.name)}${s.mode === 'dummy' ? ' · SIMULASI' : ''}</a>`).join('')}</div>`
-            : `<p class="small muted" style="margin:0">Belum ada. Kategori tayang otomatis saat sesinya berjalan (jadwal start list) atau begitu ada nilai terverifikasi${L.mode === 'dummy' ? '. Di mode simulasi: verifikasi satu nilai dan pastikan simulasi ditayangkan' : ''}.</p>`}
-          ${L.sessions_now.length ? `<p class="small" style="margin:10px 0 0">Sesi berjalan: ${L.sessions_now.map((x) => `${esc(x.name)} ${esc(DNM[x.discipline] || '')}`).join(' · ')}</p>` : ''}
-          <p class="small" style="margin:10px 0 0">Halaman publik: <a href="${esc(site)}live.html" target="_blank" rel="noopener">${esc(site)}live.html</a> · beberapa kategori paralel = tombol pilihan di bilah atas + "Bergantian semua".</p></section>
-        <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><h2 style="margin:0">Tayangan publik</h2>
-            <p class="small" style="margin:6px 0 0">${L.public_on ? '<span class="pill ok">Publik: tayang</span>' : '<span class="pill warn">Publik: dijeda</span>'} ${L.dummy_on ? '<span class="pill bad">Simulasi tayang di situs</span>' : ''}
-            <span class="pill" id="vw">Penonton online: ${L.viewers}/${L.cap} perangkat</span></p></div>
-          <div class="acts-l">
-            ${(L.mode === 'dummy' || sup) && (ctx.ME.sim_enabled || L.dummy_on) ? `<button class="btn btn-sm ${L.dummy_on ? 'btn-bad' : 'btn-dark'}" id="dmy">${L.dummy_on ? 'Sembunyikan simulasi dari publik' : 'Tayangkan simulasi (DUMMY) ke publik'}</button>` : ''}
-            ${L.can_public ? `<button class="btn btn-sm ${L.public_on ? 'btn-ghost' : 'btn-primary'}" id="pub">${L.public_on ? 'Jeda tayangan publik (TV venue tetap jalan)' : 'Buka lagi tayangan publik'}</button>` : ''}
-          </div></div>
-          ${L.can_public ? `<div class="row" style="gap:8px;margin-top:12px;align-items:flex-end"><div class="field" style="margin:0"><label class="f">Batas penonton online (perangkat bersamaan)</label><input id="cap" type="number" min="1" max="200" value="${L.cap}" style="width:140px"></div>
-            <button class="btn btn-dark btn-sm" id="caps">Simpan batas</button></div>
-            <p class="small muted" style="margin:6px 0 0">Penonton di atas batas melihat halaman tunggu (dicoba ulang otomatis) dengan tautan ke Hasil dan Start list. TV venue tidak dihitung. Tab yang disembunyikan 2 menit melepas kursinya.</p>` : ''}</section>
-        ${L.venue_key ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">TV venue</h2>
-          <p class="small muted" style="margin:0 0 6px">Tautan berkunci: tidak dihitung batas penonton dan tetap jalan saat publik dijeda. Jangan dibagikan ke publik. Klik dua kali layar untuk layar penuh; gerakkan mouse untuk memunculkan tombol pilihan kategori.</p>
-          ${link(site + 'tv-a', '<b>TV A</b> (ketik di TV)')}
-          ${link(site + 'tv-b', '<b>TV B</b> (ketik di TV)')}
-          <p class="small muted" style="margin:4px 0 8px">TV A dan TV B mengatur diri sendiri: bila Putri dan Putra bertanding bersamaan, TV A = Artistik Putri, TV B = Artistik Putra; bila hanya satu disiplin, keduanya menayangkan semuanya (TV B mulai dari slide berbeda). Layout tiap TV bisa diganti dari remote: tekan panah/OK atau gerakkan pointer untuk memunculkan tombol <b>Layout</b> (Ikuti konsol · 1 · 2 · 3).</p>
-          ${link(venue(), 'Semua (bergantian)')}
-          <details style="margin-top:6px"><summary class="small">Tautan per disiplin (dikunci satu disiplin)</summary>
-            ${['WAG', 'MAG', 'ART', 'RG', 'AER'].map((d) => link(venue('&d=' + d), esc(DNM[d]))).join('')}</details>
-          </section>` : ''}
-        <section class="card" style="margin-top:14px"><h2 style="margin-top:0">Demo tampilan (data contoh)</h2>
-          <p class="small muted" style="margin:0 0 6px">Nama dan nilai fiktif, tidak memakai server dan tidak dihitung penonton. Untuk presentasi kamera & siaran: tambahkan <code>&amp;cam=</code> + tautan YouTube.</p>
-          ${link(site + 'live.html?demo=1&tv=1&lay=1&every=12', 'Demo papan penuh')}
-          ${link(site + 'live.html?demo=1&tv=1&lay=2&every=12', 'Demo papan + 1 kamera')}
-          ${link(site + 'live.html?demo=1&tv=1&lay=3&every=12', 'Demo 2 kamera + 3 teratas')}</section>
-        ${L.can_display ? `<section class="card" style="margin-top:14px"><h2 style="margin-top:0">Tampilan layar</h2>
-          <div class="grid-2"><div class="field"><label class="f">Tampilan</label><select id="dv">
-            <option value="rotate" ${D.view !== 'aa' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option>
-            <option value="aa" ${D.view === 'aa' ? 'selected' : ''}>Serba bisa saja (total semua alat)</option></select></div>
-          <div class="field"><span class="f">Layout</span><div class="laypick" role="radiogroup" aria-label="Layout">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${LAY_SVG[n]}<span><b>${['', 'Papan penuh', 'Papan + 1 kamera', '2 kamera + 3 teratas'][n]}</b><small>${['', 'Hanya papan nilai', 'Papan, kamera, nilai terakhir', 'Dua kamera, tiga teratas'][n]}</small></span><i class="lp-ok" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></label>`).join('')}</div></div></div>
-          <div class="grid-2"><div class="field"><label class="f">Kamera 1</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div>
-          <div class="field"><label class="f">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div></div>
-          <p class="small muted" style="margin:-4px 0 10px">Paling aman: <b>ID kanal YouTube</b> (diawali UC…, dari YouTube Studio → Setelan → Kanal → Setelan lanjutan) — otomatis mengikuti siaran yang sedang live walau siaran terputus dan dimulai ulang. Tautan satu siaran (youtube.com/live/…) juga bisa, tetapi harus diganti bila siaran dimulai ulang. Instagram tidak bisa disematkan: isi <b>@akun</b> untuk menampilkan ajakan menonton. Kosongkan kamera = TV otomatis kembali ke papan penuh.</p>
-          ${'reveal' in D ? `<div class="grid-3"><div class="field"><label class="f">Sorotan nilai baru</label><select id="rv"><option value="1" ${D.reveal !== false ? 'selected' : ''}>Nyala (layar penuh di TV)</option><option value="0" ${D.reveal === false ? 'selected' : ''}>Mati</option></select></div>
-          <div class="field"><label class="f">Detik sorotan</label><input id="rvs" type="number" min="3" max="15" value="${D.reveal_secs || 6}"></div>
-          <div class="field"><label class="f">Tautan tonton (YouTube / Instagram)</label><input id="wt" value="${esc(D.watch || '')}" placeholder="Kosong = ikut kamera 1"></div></div>` : ''}
-          <div class="grid-3"><div class="field"><label class="f">Atlet di slide 1</label><input id="f1" type="number" min="3" max="14" value="${D.first_n || 6}"></div>
-          <div class="field"><label class="f">Atlet slide berikutnya</label><input id="n1" type="number" min="3" max="14" value="${D.next_n || 10}"></div>
-          <div class="field"><label class="f">Detik per slide</label><input id="ps" type="number" min="4" max="60" value="${D.page_secs || 8}"></div></div>
-          <div class="acts-l"><button class="btn btn-dark btn-sm" id="dsv">Simpan tampilan</button></div></section>` : ''}
-        <section class="card" style="margin-top:14px"><h2 style="margin-top:0">Teks berjalan${L.mode === 'dummy' ? ' (simulasi)' : ''}</h2>
-          <textarea id="tk" rows="2" maxlength="600" placeholder="Mis. Sesi berikutnya: Artistik Putri Level 5 pukul 13.00 WIB · Terima kasih para mitra">${esc(L.mode === 'dummy' ? L.ticker_dummy : L.ticker)}</textarea>
-          <div class="acts-l" style="margin-top:8px"><button class="btn btn-dark btn-sm" id="tks" ${L.can_edit ? '' : 'disabled'}>Simpan teks berjalan</button></div></section>`;
+      const link = (u, label) => `<div class="lk"><span class="lk-l">${label}</span><code class="lk-u">${esc(u)}</code>
+          <span class="lk-a"><button class="btn btn-ghost btn-sm" data-cp="${esc(u)}">Salin</button><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc(u)}">Buka</a></span></div>`;
+      const ok = (t) => `<span class="pill ok">${t}</span>`;
+      v.innerHTML = `<h1>Layar live</h1><p class="muted">live.html menayangkan sendiri semua yang sedang dinilai. Tidak perlu membuat layar.</p>${modeBanner(ctx)}
+        <section class="card sec"><h2>Status tayangan</h2>
+          <div class="sub"><div class="sub-h">Sedang tayang</div>
+            ${L.streams.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${L.streams.map((s) => `<a class="pill ${s.mode === 'dummy' ? 'bad' : 'ok'}" target="_blank" rel="noopener" href="${esc(site)}live.html?kat=${s.id}&m=${s.mode}">${esc(DNM[s.discipline] || s.discipline)} · ${esc(s.name)}${s.mode === 'dummy' ? ' · SIMULASI' : ''}</a>`).join('')}</div>`
+              : '<p class="small muted" style="margin:0">Belum ada. Kategori tayang otomatis saat sesinya berjalan atau begitu ada nilai masuk.</p>'}
+            ${L.sessions_now.length ? `<p class="small" style="margin:8px 0 0">Sesi berjalan: ${L.sessions_now.map((x) => `${esc(x.name)} ${esc(DNM[x.discipline] || '')}`).join(' · ')}</p>` : ''}</div>
+          <div class="sub"><div class="sub-h">Penonton publik</div>
+            <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+              <div class="row" style="gap:6px;flex-wrap:wrap">${L.public_on ? ok('Publik: tayang') : '<span class="pill warn">Publik: dijeda</span>'}${L.dummy_on ? ' <span class="pill bad">Simulasi tayang di situs</span>' : ''}<span class="pill" id="vw">Online: ${L.viewers}/${L.cap} perangkat</span></div>
+              <div class="acts-l">
+                ${(L.mode === 'dummy' || sup) && (ctx.ME.sim_enabled || L.dummy_on) ? `<button class="btn btn-sm ${L.dummy_on ? 'btn-bad' : 'btn-dark'}" id="dmy">${L.dummy_on ? 'Sembunyikan simulasi dari publik' : 'Tayangkan simulasi (DUMMY) ke publik'}</button>` : ''}
+                ${L.can_public ? `<button class="btn btn-sm ${L.public_on ? 'btn-ghost' : 'btn-primary'}" id="pub">${L.public_on ? 'Jeda tayangan publik' : 'Buka lagi tayangan publik'}</button>` : ''}</div></div>
+            ${L.can_public ? `<div class="bar" style="margin:12px 0 0"><div class="field" style="margin:0"><label class="f" for="cap">Batas penonton online</label><input id="cap" type="number" min="1" max="200" value="${L.cap}" style="width:140px"></div>
+              <button class="btn btn-dark btn-sm" id="caps">Simpan batas</button></div>` : ''}
+            <details class="more"><summary>Cara kerja</summary><p>Halaman publik: <a href="${esc(site)}live.html" target="_blank" rel="noopener">${esc(site)}live.html</a>. Kategori yang tayang bersamaan muncul sebagai tombol pilihan di bilah atas, plus "Bergantian semua". Penonton di atas batas melihat halaman tunggu (dicoba ulang otomatis) dengan tautan ke Hasil dan Start list. TV venue tidak dihitung. Tab yang disembunyikan 2 menit melepas kursinya. Jeda tayangan publik tidak menghentikan TV venue.</p></details></div></section>
+        ${L.can_display ? `<section class="card sec"><h2>Tampilan layar</h2>
+          <div class="sub"><div class="sub-h">Isi & layout</div>
+            <div class="grid-2"><div class="field"><label class="f" for="dv">Tampilan</label><select id="dv">
+              <option value="rotate" ${D.view !== 'aa' ? 'selected' : ''}>Bergantian: serba bisa lalu tiap alat</option>
+              <option value="aa" ${D.view === 'aa' ? 'selected' : ''}>Serba bisa saja (total semua alat)</option></select></div>
+            <div class="field"><span class="f">Layout</span><div class="laypick" role="radiogroup" aria-label="Layout">${[1, 2, 3].map((n) => `<label><input type="radio" name="dl" value="${n}" ${(D.layout || 1) === n ? 'checked' : ''}>${LAY_SVG[n]}<span><b>${['', 'Papan penuh', 'Papan + 1 kamera', '2 kamera + 3 teratas'][n]}</b><small>${['', 'Hanya papan nilai', 'Papan, kamera, nilai terakhir', 'Dua kamera, tiga teratas'][n]}</small></span><i class="lp-ok" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></label>`).join('')}</div></div></div></div>
+          <div class="sub"><div class="sub-h">Kamera</div>
+            <div class="grid-2"><div class="field"><label class="f" for="c1">Kamera 1</label><input id="c1" value="${esc(D.cam1 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div>
+            <div class="field"><label class="f" for="c2">Kamera 2</label><input id="c2" value="${esc(D.cam2 || '')}" placeholder="ID kanal UC… atau https://youtube.com/live/..."></div></div>
+            <details class="more"><summary>Isian kamera yang benar</summary><p>Paling aman: <b>ID kanal YouTube</b> (diawali UC…, dari YouTube Studio → Setelan → Kanal → Setelan lanjutan), otomatis mengikuti siaran yang sedang live walau siaran terputus dan dimulai ulang. Tautan satu siaran (youtube.com/live/…) juga bisa, tetapi harus diganti bila siaran dimulai ulang. Instagram tidak bisa disematkan: isi <b>@akun</b> untuk menampilkan ajakan menonton. Kosongkan kamera = TV otomatis kembali ke papan penuh.</p></details></div>
+          ${'reveal' in D ? `<div class="sub"><div class="sub-h">Sorotan nilai baru</div><div class="grid-3"><div class="field"><label class="f" for="rv">Sorotan</label><select id="rv"><option value="1" ${D.reveal !== false ? 'selected' : ''}>Nyala</option><option value="0" ${D.reveal === false ? 'selected' : ''}>Mati</option></select></div>
+            <div class="field"><label class="f" for="rvs">Detik sorotan</label><input id="rvs" type="number" min="3" max="15" value="${D.reveal_secs || 6}"></div>
+            <div class="field"><label class="f" for="wt">Tautan tonton</label><input id="wt" value="${esc(D.watch || '')}" placeholder="Kosong = ikut kamera 1"></div></div></div>` : ''}
+          <div class="sub"><div class="sub-h">Slide</div>
+            <div class="grid-3"><div class="field"><label class="f" for="f1">Atlet di slide 1</label><input id="f1" type="number" min="3" max="14" value="${D.first_n || 6}"></div>
+            <div class="field"><label class="f" for="n1">Atlet slide berikutnya</label><input id="n1" type="number" min="3" max="14" value="${D.next_n || 10}"></div>
+            <div class="field"><label class="f" for="ps">Detik per slide</label><input id="ps" type="number" min="4" max="60" value="${D.page_secs || 8}"></div></div></div>
+          <div class="sec-foot"><button class="btn btn-primary btn-sm" id="dsv">Simpan tampilan</button></div></section>` : ''}
+        <section class="card sec"><h2>Teks berjalan</h2>
+          <div class="sub"><textarea id="tk" rows="2" maxlength="600" placeholder="Mis. Sesi berikutnya: Artistik Putri Level 5 pukul 13.00 WIB · Terima kasih para mitra">${esc(L.mode === 'dummy' ? L.ticker_dummy : L.ticker)}</textarea></div>
+          <div class="sec-foot"><button class="btn btn-primary btn-sm" id="tks" ${L.can_edit ? '' : 'disabled'}>Simpan teks berjalan</button></div></section>
+        ${L.venue_key ? `<section class="card sec"><h2>TV venue</h2>
+          <div class="sub"><p class="small muted" style="margin:0 0 4px">Ketik alamat ini di browser TV. Tidak dihitung batas penonton.</p>
+            ${link(site + 'tv-a', '<b>TV A</b>')}
+            ${link(site + 'tv-b', '<b>TV B</b>')}
+            <details class="more"><summary>Cara kerja TV A & TV B</summary><p>Tautan berkunci: tidak dihitung batas penonton dan tetap jalan saat publik dijeda. Jangan dibagikan ke publik. Bila Putri dan Putra bertanding bersamaan, TV A = Artistik Putri, TV B = Artistik Putra; bila hanya satu disiplin, keduanya menayangkan semuanya (TV B mulai dari slide berbeda). Klik dua kali layar untuk layar penuh. Layout tiap TV bisa diganti dari remote: tekan panah/OK atau gerakkan pointer untuk memunculkan tombol <b>Layout</b> (Ikuti konsol · 1 · 2 · 3).</p></details>
+            <details class="more"><summary>Tautan lain (semua bergantian, per disiplin)</summary>
+              ${link(venue(), 'Semua (bergantian)')}
+              ${['WAG', 'MAG', 'ART', 'RG', 'AER'].map((d) => link(venue('&d=' + d), esc(DNM[d]))).join('')}</details></div></section>` : ''}
+        <section class="card sec"><h2>Demo tampilan</h2>
+          <div class="sub"><p class="small muted" style="margin:0 0 4px">Data contoh untuk presentasi, tanpa server.</p>
+            ${link(site + 'live.html?demo=1&tv=1&lay=1&every=12', 'Papan penuh')}
+            ${link(site + 'live.html?demo=1&tv=1&lay=2&every=12', 'Papan + 1 kamera')}
+            ${link(site + 'live.html?demo=1&tv=1&lay=3&every=12', '2 kamera + 3 teratas')}
+            <details class="more"><summary>Tambahkan kamera ke demo</summary><p>Tambahkan <code>&amp;cam=</code> + tautan YouTube di akhir tautan demo.</p></details></div></section>`;
       const set = async (p, msg) => { try { L = await api('console_live_settings', { p }); ctx.toast(msg); draw(); } catch (e) { ctx.toast(e.message, 'bad'); } };
       const on = (id, fn) => { const el = v.querySelector(id); if (el) el.onclick = fn; };
       on('#dmy', () => set({ dummy_on: !L.dummy_on }, L.dummy_on ? 'Simulasi disembunyikan.' : 'Simulasi tayang di situs publik.'));
