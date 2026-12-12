@@ -935,3 +935,5 @@ body[data-page="panitia"] .bar .field{margin-bottom:0}
   .topline:has(.jmode){flex-wrap:wrap;row-gap:8px}
   .topline .jmode{order:10;flex:1 1 100%;width:100%}
 }
+/* teks keterangan di kepala tabel gelap (mis. D / E / PEN): terang, bukan abu-abu (12 Des 2026) */
+.tbl thead .muted,.tbl thead .tiny.muted,.tbl thead small{color:rgba(255,255,255,.8);opacity:1;font-weight:600}
