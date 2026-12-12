@@ -1321,6 +1321,46 @@
     draw();
   }
 
+  // =====================================================================
+  //  BEREGU: tabel tim per level (lihat saja, semua kode), 12 Des 2026
+  // =====================================================================
+  async function bereguPage(v, ctx) {
+    const { esc, api } = ctx;
+    const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
+    let T = null; let sel = S.teamLv || '';
+    const draw = () => {
+      const lv = T.levels;
+      if (!lv.length) { v.innerHTML = '<h1>Beregu</h1><p class="note info">Belum ada tim beregu di disiplin ini.</p>'; return; }
+      if (!lv.some((x) => x.discipline + '|' + x.level === sel)) sel = lv[0].discipline + '|' + lv[0].level;
+      S.teamLv = sel;
+      const L = lv.find((x) => x.discipline + '|' + x.level === sel);
+      const medal = (r) => (r.rank && r.rank <= 3 ? `<span class="medal ${['emas', 'perak', 'perunggu'][r.rank - 1]}"></span>` : '');
+      v.innerHTML = `<h1>Beregu</h1><p class="muted">Lihat saja. Nilai tim = jumlah ${T.counting} total serba bisa terbaik anggota, dari nilai yang sudah diverifikasi. Diperbarui otomatis.</p>
+        <div class="jtabs" role="tablist">${lv.map((x) => { const k = x.discipline + '|' + x.level; const n = x.results.length; return `<button type="button" role="tab" data-lv="${esc(k)}" aria-selected="${k === sel}">${esc(x.level)}<small>${esc(DNM[x.discipline] || x.discipline)} · ${n} tim</small></button>`; }).join('')}</div>
+        <div class="tm-list">${L.results.map((r) => `<section class="card tm-card">
+            <header class="tm-h"><span class="tm-rank">${r.rank || '–'}</span><div class="tm-t"><b>${esc(r.name)}</b><small>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</small></div>
+              <div class="tm-tot">${medal(r)}<span class="tm-box"><small>Total tim</small><b>${f3(r.total)}</b></span></div></header>
+            <table class="tbl tm-tbl"><thead><tr><th>Anggota</th><th>Kategori</th><th class="r">Serba bisa</th><th class="c">Dihitung</th></tr></thead><tbody>
+              ${r.members.map((m) => `<tr class="${m.counted ? 'tm-on' : ''}"><td><strong>${esc(m.name)}</strong>${m.athlete_no ? ` <span class="tiny muted">${esc(m.athlete_no)}</span>` : ''}${m.team_only ? ' <span class="pill">khusus beregu</span>' : ''}</td><td class="small">${esc(m.category || '')}</td><td class="r num">${f3(m.total)}</td><td class="c">${m.counted ? '<span class="pill ok">Ya</span>' : ''}</td></tr>`).join('')}
+            </tbody></table>
+            <p class="tiny muted" style="margin:8px 0 0">${r.n_scored}/${r.n_members} anggota sudah punya nilai.</p></section>`).join('') || '<p class="empty">Belum ada tim.</p>'}</div>`;
+      v.querySelectorAll('[data-lv]').forEach((b) => b.onclick = () => { sel = b.dataset.lv; draw(); });
+    };
+    const load = async () => { T = await api('console_j_teams'); if (v.isConnected) draw(); };
+    ctx.loading(v); await load();
+    ctx.setPageTimer(async () => { if (!v.isConnected) return; try { await load(); } catch (e) {} }, 15000);
+  }
+
+  // catatan klub yang perlu dikonfirmasi (ditampilkan di atas Start list konsol juri)
+  async function clubNotes(box, ctx) {
+    const { esc, api } = ctx;
+    let N = [];
+    try { N = await api('console_j_club_notes'); } catch (e) { return; }
+    if (!N.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<section class="card cn-card"><h2>Perlu konfirmasi (${N.length})</h2>
+      <ul class="cn-list">${N.map((n) => `<li><b>${esc(n.name)}</b> <span class="small muted">${esc(n.category)} · ${esc(n.session || '')}${n.group ? ' · Grup ' + esc(n.group) : ''} · ${esc(n.club)}</span><br><span class="small">${esc(n.note)}</span></li>`).join('')}</ul></section>`;
+  }
+
   window.JO_MOD = window.JO_MOD || {};
   window.JO_MOD['konsol-juri'] = {
     penilaian: (v, ctx) => sheetPage(v, ctx, 'asjur'),
@@ -1333,5 +1373,7 @@
     log: (v, ctx) => logPage(v, ctx),
     petugas: (v, ctx) => petugasPage(v, ctx),
     tutorial: (v, ctx) => tutorialPage(v, ctx),
+    beregu: (v, ctx) => bereguPage(v, ctx),
+    clubnotes: (box, ctx) => clubNotes(box, ctx),
   };
 })();

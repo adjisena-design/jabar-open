@@ -937,3 +937,22 @@ body[data-page="panitia"] .bar .field{margin-bottom:0}
 }
 /* teks keterangan di kepala tabel gelap (mis. D / E / PEN): terang, bukan abu-abu (12 Des 2026) */
 .tbl thead .muted,.tbl thead .tiny.muted,.tbl thead small{color:rgba(255,255,255,.8);opacity:1;font-weight:600}
+/* Beregu (lihat saja) & catatan konfirmasi klub, 12 Des 2026 */
+.tm-list{display:grid;gap:16px}
+.tm-card{padding:0!important;overflow:hidden}
+.tm-h{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,var(--paper))}
+.tm-rank{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:1.15rem;background:var(--ink);color:#fff}
+.tm-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.tm-t b{color:var(--ink);font-size:1.02rem}
+.tm-t small{color:var(--muted);font-size:.8rem}
+.tm-tot{display:flex;align-items:center;gap:10px}
+.tm-tot .tm-box{display:flex;flex-direction:column;align-items:flex-end;padding:6px 14px;border-radius:10px;background:var(--ink);color:#fff}
+.tm-tot small{font-size:.64rem;letter-spacing:.09em;text-transform:uppercase;opacity:.75;font-weight:700}
+.tm-tot b{font-size:1.3rem;font-weight:800;line-height:1.1}
+body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{background:linear-gradient(135deg,#e9543c,#c63f28)}
+.tm-tbl{margin:0;border:0;border-radius:0}
+.tm-tbl tr.tm-on td{background:#fff8f5}
+.tm-card>p{padding:0 18px 14px}
+@media (max-width:600px){.tm-h{flex-wrap:wrap}.tm-tot{width:100%;justify-content:flex-end}}
+.cn-card{border-left:4px solid var(--warn)!important;margin-bottom:16px}
+.cn-list{margin:0;padding-left:18px;display:grid;gap:8px}
