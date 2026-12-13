@@ -60,13 +60,45 @@ async function listFolder(fid: string) {
   return { files: out };
 }
 
+
+const norm = (x: string) => x.toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").trim();
+const tokens = (name: string) => norm(name).split(" ").filter((t) => t.length >= 3);
+type Job = { entry_id: string; apparatus: string; kind: string; drive_id: string; level?: string; name?: string };
+// Telusuri folder (maks 3 tingkat): berkas audio -> cocokkan nama atlet & alat; subfolder -> cocokkan nama atlet atau kelompok umur.
+async function resolveFolder(fid: string, j: Job, depth: number, path: string): Promise<{ id: string; path: string; auto: boolean } | { err: string; cands?: unknown }> {
+  const f = await listFolder(fid);
+  if ("err" in f) return { err: f.err! };
+  const files = f.files!;
+  const aud = files.filter((x) => AUDIO.test(x.title));
+  const dirs = files.filter((x) => !/\.[a-z0-9]{2,4}$/i.test(x.title));
+  const tk = tokens(j.name || "");
+  const hasName = (t: string) => tk.some((w) => norm(t).includes(w));
+  const hasApp = (t: string) => !!APPKW[j.apparatus]?.test(t);
+  if (aud.length) {
+    let pool = aud;
+    const byName = pool.filter((x) => hasName(x.title)); if (byName.length) pool = byName;
+    if (pool.length > 1) { const byApp = pool.filter((x) => hasApp(x.title)); if (byApp.length) pool = byApp; }
+    if (pool.length === 1 && (aud.length === 1 || byName.length || hasApp(pool[0].title))) return { id: pool[0].id, path: path + pool[0].title, auto: depth > 0 || aud.length > 1 };
+    if (!dirs.length) return { err: `Folder berisi ${aud.length} berkas audio; pilih satu.`, cands: aud };
+  }
+  if (dirs.length && depth < 3) {
+    const lv = norm(j.level || "");
+    let next = dirs.filter((x) => hasName(x.title));
+    if (!next.length && lv) next = dirs.filter((x) => norm(x.title) === lv || norm(x.title).includes(lv));
+    if (!next.length && dirs.length === 1) next = dirs;
+    if (next.length === 1) return resolveFolder(next[0].id, j, depth + 1, path + next[0].title + "/");
+    return { err: `Folder berisi ${dirs.length} subfolder (${dirs.map((x) => x.title).slice(0, 6).join(", ")}); pilih berkasnya.`, cands: files };
+  }
+  return { err: files.length ? `Folder berisi ${files.length} berkas; pilih satu.` : "Folder kosong.", cands: files.length ? files : undefined };
+}
+
 Deno.serve(async (req) => {
   const key = req.headers.get("x-job-key") || "";
   const n = Math.min(5, Math.max(1, Number(new URL(req.url).searchParams.get("n") || 3)));
   const { data: jobs, error } = await sb.rpc("music_job_claim", { p_key: key, p_n: n });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 403 });
   const done: unknown[] = [];
-  for (const j of (jobs || []) as { entry_id: string; apparatus: string; kind: string; drive_id: string }[]) {
+  for (const j of (jobs || []) as Job[]) {
     const save = (o: Record<string, unknown>) =>
       sb.rpc("music_job_save", {
         p_key: key, p_entry: j.entry_id, p_app: j.apparatus, p_status: o.status, p_path: o.path ?? null, p_name: o.name ?? null,
@@ -76,21 +108,9 @@ Deno.serve(async (req) => {
       let fileId = j.drive_id;
       let note: string | null = null;
       if (j.kind === "folder") {
-        const f = await listFolder(j.drive_id);
-        if ("err" in f) { await save({ status: "fail", note: f.err }); done.push([j.entry_id, j.apparatus, "fail"]); continue; }
-        const aud = f.files!.filter((x) => AUDIO.test(x.title));
-        const pool = aud.length ? aud : f.files!;
-        let pick = pool.length === 1 ? pool[0] : null;
-        if (!pick && pool.length > 1) {
-          const kw = pool.filter((x) => APPKW[j.apparatus]?.test(x.title));
-          if (kw.length === 1) { pick = kw[0]; note = `Dipilih otomatis dari folder (${pool.length} berkas) karena namanya cocok dengan alat. Mohon dicek.`; }
-        }
-        if (!pick) {
-          await save({ status: pool.length ? "pick" : "fail", note: pool.length ? `Folder berisi ${pool.length} berkas; pilih satu.` : "Folder kosong.", candidates: pool });
-          done.push([j.entry_id, j.apparatus, pool.length ? "pick" : "fail"]);
-          continue;
-        }
-        fileId = pick.id;
+        const r = await resolveFolder(j.drive_id, j, 0, "");
+        if ("err" in r) { await save({ status: r.cands ? "pick" : "fail", note: r.err, candidates: r.cands ?? null }); done.push([j.entry_id, j.apparatus, r.cands ? "pick" : "fail"]); continue; }
+        fileId = r.id; note = r.auto ? `Dipilih otomatis dari folder: ${r.path}. Mohon dicek.` : null;
       }
       const d = await download(fileId);
       if ("err" in d) { await save({ status: "fail", note: d.err }); done.push([j.entry_id, j.apparatus, "fail"]); continue; }
