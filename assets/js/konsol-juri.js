@@ -381,12 +381,15 @@
       drawGroups();
     };
     // ---------- penyaring sesi & grup ----------
-    const rowsInView = () => D.entries.filter((e) => (!S.sess || String(e.session_id) === String(S.sess)) && (S.grp === '' || gk(e) === S.grp));
+    // 13 Des: Ritmik punya urutan tampil per alat (app_order); bila ada, urutan itu yang dipakai
+    const ON = (e) => (e && e.app_order && e.app_order[S.app]) || (e && e.start_order) || null;
+    const rowsInView = () => { const r = D.entries.filter((e) => (!S.sess || String(e.session_id) === String(S.sess)) && (S.grp === '' || gk(e) === S.grp));
+      return r.some((e) => e.app_order) ? r.slice().sort((p, q) => ((p.session_id || 0) - (q.session_id || 0)) || ((p.group_no || 99) - (q.group_no || 99)) || ((ON(p) || 9999) - (ON(q) || 9999))) : r; };
     function gk(e) { return e.group_label || String(e.group_no || ''); }
     // atlet kategori lain di sesi & grup yang sama (urutan kertas), ketuk untuk pindah kategori
     const othersFor = (rows) => { const ks = new Set(rows.map((e) => e.session_id + '|' + e.group_no)); return (D.others || []).filter((o) => ks.has(o.session_id + '|' + o.group_no)); };
     const withOthers = (rows) => { const all = rows.map((x) => ({ x })).concat(othersFor(rows).map((o) => ({ o })));
-      const ord = (m) => { const r = m.x || m.o; return [r.session_id || 0, r.group_no || 99, r.start_order || 9999]; };
+      const ord = (m) => { const r = m.x || m.o; return [r.session_id || 0, r.group_no || 99, ON(r) || 9999]; };
       const sIdx = {}; rows.forEach((r, k) => { if (!(r.session_id in sIdx)) sIdx[r.session_id] = k; });
       return all.sort((p, q) => { const a1 = ord(p), b1 = ord(q); return ((sIdx[a1[0]] ?? 0) - (sIdx[b1[0]] ?? 0)) || (a1[1] - b1[1]) || (a1[2] - b1[2]); }); };
     const othLbl = (o) => [o.level, o.age_label].filter(Boolean).join(' · ') || o.cat_name;
@@ -453,10 +456,10 @@
           ${runs > 1 ? Array.from({ length: runs }, (_, k) => `<th class="r">Lompatan ${k + 1}</th>`).join('') : ''}
           ${rg ? '<th class="r">DB</th><th class="r">DA</th><th class="r">A</th><th class="r">E</th><th class="r">Penalty</th><th class="r">Total score</th>'
             : `<th class="r">D</th><th class="r">${art ? 'Rerata E' : fest ? 'E (pengurangan)' : 'E'}</th>${withA ? '<th class="r">A</th>' : ''}<th class="r">${fest ? 'Penalti' : 'Pen'}</th><th class="r">${runs > 1 ? 'Average' : art || fest ? 'Nilai Akhir' : 'Total'}</th>`}<th>Status</th></tr></thead><tbody>
-        ${withOthers(rows).map((m) => { if (m.o) { const o = m.o; return `<tr class="click jl-oth-tr" data-xcat="${o.category_id}" data-xid="${o.entry_id}"><td class="c">${o.start_order || ''}</td><td colspan="20"><strong>${esc(o.name)}</strong> <span class="pill">${esc(othLbl(o))}</span><br><span class="tiny muted">Kategori lain, grup yang sama. Ketuk untuk pindah ke ${esc(o.cat_name)}.</span></td></tr>`; }
+        ${withOthers(rows).map((m) => { if (m.o) { const o = m.o; return `<tr class="click jl-oth-tr" data-xcat="${o.category_id}" data-xid="${o.entry_id}"><td class="c">${ON(o) || ''}</td><td colspan="20"><strong>${esc(o.name)}</strong> <span class="pill">${esc(othLbl(o))}</span><br><span class="tiny muted">Kategori lain, grup yang sama. Ketuk untuk pindah ke ${esc(o.cat_name)}.</span></td></tr>`; }
           const e = m.x; const i = rows.indexOf(e); const sc = e.scores[S.app]; const cr = sc ? calc(panel, sc.slots || {}) : null; const fl = sc && sc.flags && sc.flags.length;
           return `<tr class="${e.status === 'aktif' || (e.status === 'dns' && canDns) ? 'click' : 'muted'}" data-e="${e.entry_id}">
-            <td class="c">${e.start_order || i + 1}</td>
+            <td class="c">${ON(e) || i + 1}</td>
             <td><strong>${esc(e.name)}</strong>${e.status === 'dns' ? ' <span class="pill bad">DNS</span>' : ''}<br><span class="tiny muted">${esc(e.club || '')}</span></td>
             ${runs > 1 ? Array.from({ length: runs }, (_, k) => `<td class="r num">${cr && cr.runs[k] && cr.runs[k].akhir != null ? f3(cr.runs[k].akhir) : ''}</td>`).join('') : ''}
             ${rg ? `<td class="r num">${sc ? f3(sv(sc.slots, 'DB')) : ''}</td><td class="r num">${sc ? f3(sv(sc.slots, 'DA')) : ''}</td><td class="r num">${sc ? f3(sc.a) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>`
@@ -621,12 +624,12 @@
           ${a.birth_date ? `<p class="jp-meta">${esc([a.age ? a.age + ' tahun' : '', GEN[a.gender] || ''].filter(Boolean).join(' · '))}<span class="muted"> · lahir ${esc(JO.fmtDate(a.birth_date))}</span></p>` : ''}
           ${solo ? `<p class="jp-club">${esc(e.club || '')}</p>` : ''}
           ${a.kab_kota || a.province ? `<p class="jp-city">${esc([a.kab_kota, a.province].filter(Boolean).join(', '))}</p>` : ''}</div></div>`;
-      const where = [e.session, (e.group_label || e.group_no) ? 'Grup ' + (e.group_label || e.group_no) : '', e.start_order ? 'Urutan ' + e.start_order : ''].filter(Boolean).join(' · ');
+      const where = [e.session, (e.group_label || e.group_no) ? 'Grup ' + (e.group_label || e.group_no) : '', ON(e) ? 'Urutan ' + ON(e) : ''].filter(Boolean).join(' · ');
       sheetBox.innerHTML = `<div class="jp">
         <aside class="jp-list" aria-label="Daftar atlet"><ol>${withOthers(rows).map((m) => { if (m.o) { const o = m.o; return `<li class="jl-oth"><button type="button" data-xcat="${o.category_id}" data-xid="${o.entry_id}" title="Pindah ke ${esc(o.cat_name)}">
-            <span class="jl-n">${o.start_order || ''}</span><span class="jl-pic ini"><b>${esc(ini(o.name))}</b></span><span class="jl-nm">${esc(o.name)}<small><b>${esc(othLbl(o))}</b> · ketuk untuk pindah</small></span><span class="jl-st go">&rsaquo;</span></button></li>`; }
+            <span class="jl-n">${ON(o) || ''}</span><span class="jl-pic ini"><b>${esc(ini(o.name))}</b></span><span class="jl-nm">${esc(o.name)}<small><b>${esc(othLbl(o))}</b> · ketuk untuk pindah</small></span><span class="jl-st go">&rsaquo;</span></button></li>`; }
             const x = m.x; const k = rows.indexOf(x); return `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
-            <span class="jl-n">${x.start_order || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`; }).join('')}</ol></aside>
+            <span class="jl-n">${ON(x) || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`; }).join('')}</ol></aside>
         <section class="card jp-main">
           <div class="jp-top"><span class="jp-count">Atlet <b>${i + 1}</b> dari ${rows.length}</span><span>${pill(st)}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${dns ? ' <span class="pill bad">DNS, tidak tampil</span>' : ''}</span></div>
           ${ath.map(idBlock).join('')}

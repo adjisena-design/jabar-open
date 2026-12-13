@@ -8,7 +8,7 @@
   const DN = { MAG: 'Artistik Putra', WAG: 'Artistik Putri', RG: 'Ritmik', AER: 'Aerobik' };
   const DISCS = ['MAG', 'WAG', 'RG', 'AER'];
   const ROLE_CLUB = { pemilik: 'pemilik klub', admin: 'admin klub', pelatih: 'pelatih', manajer: 'manajer/official', lainnya: 'lainnya', atlet: 'atlet', ortu: 'orang tua/wali' };
-  const ROLE = { owner: 'Owner', superadmin: 'Superadmin', admin: 'Admin', td: 'TD', juri: 'Juri', pemantau: 'Pemantau', bendahara: 'Bendahara', asjur: 'Asisten Juri', verifikator: 'Verifikator Nilai' };
+  const ROLE = { owner: 'Owner', superadmin: 'Superadmin', admin: 'Admin', td: 'TD', juri: 'Juri', pemantau: 'Pemantau', bendahara: 'Bendahara', asjur: 'Asisten Juri', verifikator: 'Verifikator Nilai', operator: 'Operator Musik' };
   // Konsol juri (/juri/): halaman pertandingan saja, masuk per kotak disiplin (ART, RG, AER)
   const JURI = document.body.dataset.console === 'juri';
   const GROUPS = { ART: { name: 'Artistik', discs: ['MAG', 'WAG'] }, RG: { name: 'Ritmik', discs: ['RG'] }, AER: { name: 'Aerobik', discs: ['AER'] } };
@@ -32,6 +32,7 @@
   const myDiscs = () => (ME && ME.discipline ? [ME.discipline] : JURI && ME && ME.group ? GROUPS[ME.group].discs : DISCS);
   const isAsjur = () => ME && ME.role === 'asjur';
   const isVerif = () => ME && ME.role === 'verifikator';
+  const isOp = () => ME && ME.role === 'operator';   // 13 Des: Operator Musik Ritmik, hanya halaman Musik
   const isDummy = () => ME && ME.is_dummy;
   const canSwitch = () => ME && (['owner', 'superadmin', 'td'].includes(ME.role) || ME.is_dummy) && !ME.discipline && !ME.disc_group;   // kode dummy: semua disiplin
   // Tabel di ponsel tampil sebagai kartu: setiap sel diberi label dari judul kolomnya,
@@ -488,7 +489,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1213n';
+  const MOD_V = '1213r';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -543,6 +544,7 @@
   // Konsol juri: halaman pertandingan (start list, penilaian, verifikasi, hasil, layar live)
   const jmod = (fn) => modPage('konsol-juri', fn);
   const JPAGES = [
+    ['musik', 'Musik', () => ME.group === 'RG' && (isOp() || isSuper() || ME.role === 'td'), modPage('operator-musik', 'page'), 'music', 'Musik'],
     ['nilai', 'Penilaian', () => isAsjur() || isSuper(), jmod('penilaian'), 'pen', 'Penilaian'],
     ['verifikasi', 'Verifikasi nilai', () => isVerif() || isSuper(), jmod('verifikasi'), 'check', 'Penilaian'],
     ['pantau', 'Pantau nilai', () => isTD(), jmod('pantau'), 'log', 'Penilaian'],
@@ -550,16 +552,16 @@
     // konfirmasi hasil (final) digabung ke Hasil & medali
     ['panel', 'Panel juri', () => isOwner(), jmod('panel'), 'gear', 'Penilaian'],
     ['startlist', 'Start list', () => !isDummy() && (isSuper() || isTD()), async (v) => { const nb = document.createElement('div'); await pageStartlist(v); const h = v.querySelector('h1'); if (h) h.after(nb); else v.prepend(nb); jmod('clubnotes')(nb); }, 'list', 'Pertandingan'],
-    ['serba-bisa', 'Serba bisa', () => true, jmod('serbabisa'), 'trophy', 'Pertandingan'],
-    ['beregu', 'Beregu', () => true, jmod('beregu'), 'users', 'Pertandingan'],
+    ['serba-bisa', 'Serba bisa', () => !isOp(), jmod('serbabisa'), 'trophy', 'Pertandingan'],
+    ['beregu', 'Beregu', () => !isOp(), jmod('beregu'), 'users', 'Pertandingan'],
     ['sim-startlist', 'Start list simulasi', () => isOwner() && !!ME.sim_enabled, jmod('simstart'), 'list', 'Pertandingan'],
     ['hasil', 'Hasil & medali', () => !isDummy() && (isSuper() || ME.role === 'td' || isTD() || isVerif()), pageJuriResults, 'trophy', 'Pertandingan'],
-    ['layar', 'Layar live', () => true, jmod('layar'), 'tv', 'Live'],
+    ['layar', 'Layar live', () => !isOp(), jmod('layar'), 'tv', 'Live'],
     ['log', 'Log', () => isSuper() && !isDummy(), jmod('log'), 'log', 'Admin'],
-    ['tutorial', 'Judging Flow System - Tutorial', () => true, jmod('tutorial'), 'help', 'Bantuan'],
+    ['tutorial', 'Judging Flow System - Tutorial', () => !isOp(), jmod('tutorial'), 'help', 'Bantuan'],
   ];
   async function startApp() {
-    if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator')) { location.href = '../juri/'; return; }
+    if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator' || ME.role === 'operator')) { location.href = '../juri/'; return; }
     if (JURI) { const T = PAGES.length; PAGES.splice(0, T, ...JPAGES); }
     // konsol juri tidak memuat semua kategori saat dibuka (12 Des 2026: agar cepat); halaman yang perlu memuat sendiri
     if (isBendahara() || JURI) CATS = CATS || { disciplines: [], categories: [] }; else await refreshCats();
@@ -588,6 +590,7 @@
         ${JURI && isDummy() ? `<div class="simbar" role="status"><b>MODE SIMULASI</b><span>Atlet, nilai dan start list di sini data dummy, tidak masuk hasil resmi. Terhapus otomatis setelah 2 jam tanpa aktivitas.${ME.sim_fixed ? '' : ' Matikan lewat tombol "Mode simulasi" di atas.'}</span></div>` : ''}
         <main class="main" id="view"></main></div></div>`;
     const side = root.querySelector('#side');
+    if (JURI && ME.music_flags) { const mb = root.querySelector('[data-badge="musik"]'); if (mb) { mb.hidden = false; mb.textContent = ME.music_flags > 99 ? '99+' : String(ME.music_flags); } }
     // tinggi logo di sidebar mengikuti tinggi baris atas agar garis bawahnya sejajar
     const top = root.querySelector('.topline');
     const syncTop = () => document.documentElement.style.setProperty('--topline-h', top.offsetHeight + 'px');
@@ -649,7 +652,7 @@
     });
     window.onhashchange = route;
     if (!JURI) { pollUnread(); clearInterval(window.__joUnread); window.__joUnread = setInterval(pollUnread, 30000); }
-    if (JURI && (!location.hash || location.hash === '#/' || location.hash === '#')) location.hash = isAsjur() ? '#/nilai' : isVerif() ? '#/verifikasi' : ME.role === 'td' ? '#/pantau' : isTD() ? '#/pantau' : '#/nilai';
+    if (JURI && (!location.hash || location.hash === '#/' || location.hash === '#')) location.hash = isOp() ? '#/musik' : isAsjur() ? '#/nilai' : isVerif() ? '#/verifikasi' : ME.role === 'td' ? '#/pantau' : isTD() ? '#/pantau' : '#/nilai';
     else if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = isAdmin() ? '#/ringkasan' : isBendahara() ? (pmOn() ? '#/gantt' : '#/ringkasan') : isTD() ? '#/kategori' : '#/chat';
     else route();
   }
@@ -3810,6 +3813,7 @@
         <option value="pemantau">Pemantau (hanya lihat: kategori, start list, nilai, hasil)</option>
         <option value="asjur">Asisten Juri (konsol juri: ketik nilai dari lembar juri)</option>
         <option value="verifikator">Verifikator Nilai (konsol juri: verifikasi nilai, tayang live)</option>
+        <option value="operator">Operator Musik (konsol juri Ritmik: hanya putar musik)</option>
 
         <option value="bendahara">Bendahara (hanya lihat & unduh: Gantt, RAB, Pendapatan)</option>
         ${ME.role === 'owner' ? '<option value="superadmin">Superadmin (semua, termasuk ledger)</option>' : ''}</select></div>`}
@@ -3825,7 +3829,7 @@
       is_dummy: d.querySelector('#sr') ? /-dummy$/.test(d.querySelector('#sr').value) : undefined, disc_group: d.querySelector('#sg').value, discipline: d.querySelector('#sd').value,
       components: [...d.querySelectorAll('[data-comp]:checked')].map((x) => x.dataset.comp), apparatus: d.querySelector('#sa').value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean), note: d.querySelector('#snote').value, phone: d.querySelector('#sph').value,
       access_windows: readWindows(d) });
-    const wireRole = () => { const d = document.getElementById('dlg'); const sr = d && d.querySelector('#sr'); if (sr) sr.onchange = () => { d.querySelector('#jopt').hidden = sr.value !== 'juri'; const jr = /^(asjur|verifikator)/.test(sr.value), dm = /-dummy$/.test(sr.value); d.querySelector('#sgw').hidden = !jr || dm; d.querySelector('#sdw').hidden = jr; d.querySelector('#sdum').hidden = !dm; }; };
+    const wireRole = () => { const d = document.getElementById('dlg'); const sr = d && d.querySelector('#sr'); if (sr) sr.onchange = () => { d.querySelector('#jopt').hidden = sr.value !== 'juri'; const jr = /^(asjur|verifikator)/.test(sr.value), dm = /-dummy$/.test(sr.value); d.querySelector('#sgw').hidden = !jr || dm; d.querySelector('#sdw').hidden = jr || sr.value === 'operator'; d.querySelector('#sdum').hidden = !dm; }; };
     const showCode = (name, code, juri) => dialog({ title: 'Kode akses untuk ' + name, ok: null, cancel: 'Selesai',
       body: `<div class="codebox">${esc(code)}</div><p class="small" style="margin-top:12px">Salin dan kirim secara pribadi. Kode ini tidak bisa ditampilkan lagi.</p>
         <div class="actions"><button type="button" class="btn btn-dark btn-sm" id="cp">Salin kode</button>
@@ -3834,7 +3838,7 @@
     v.querySelector('#new').onclick = async () => {
       const pr = dialog({ title: 'Buat kode baru', ok: 'Buat kode', body: form(null), onOk: async (d) => api('console_staff_create', { p: collect(d) }) });
       wireRole(); const r = await pr;
-      if (r) showCode(r.staff.name, r.code, ['asjur', 'verifikator', 'td'].includes(r.staff.role));
+      if (r) showCode(r.staff.name, r.code, ['asjur', 'verifikator', 'td', 'operator'].includes(r.staff.role));
     };
     v.querySelectorAll('[data-edit]').forEach((b) => b.onclick = async () => {
       const s = rows.find((x) => x.id === b.dataset.edit);
@@ -3844,7 +3848,7 @@
     v.querySelectorAll('[data-rc]').forEach((b) => b.onclick = async () => {
       const s = rows.find((x) => x.id === b.dataset.rc);
       if (!(await dialog({ title: 'Buat kode baru untuk ' + s.name + '?', ok: 'Buat kode baru', body: '<p>Kode lama langsung tidak berlaku dan sesi yang sedang masuk akan keluar.</p>' }))) return;
-      try { const r = await api('console_staff_new_code', { p_id: s.id }); showCode(s.name, r.code, ['asjur', 'verifikator', 'td'].includes(s.role)); } catch (e) { JO.toast(e.message, 'bad'); }
+      try { const r = await api('console_staff_new_code', { p_id: s.id }); showCode(s.name, r.code, ['asjur', 'verifikator', 'td', 'operator'].includes(s.role)); } catch (e) { JO.toast(e.message, 'bad'); }
     });
     v.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
       const s = rows.find((x) => x.id === b.dataset.del);
@@ -4199,7 +4203,7 @@
     catch (e) { root.innerHTML = `<div class="login"><div class="card"><p class="note bad">${esc(e.message)}</p><button class="btn btn-ghost" onclick="location.reload()">Muat ulang</button></div></div>`; return; }
     try { ME = await rpc(JURI ? 'console_juri_me' : 'console_me'); } catch (e) { ME = null; }
     if (!ME) return showLogin();
-    if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator')) { location.href = '../juri/'; return; }
+    if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator' || ME.role === 'operator')) { location.href = '../juri/'; return; }
     try { await startApp(); } catch (e) { showLogin(e.message); }
   })();
 })();
