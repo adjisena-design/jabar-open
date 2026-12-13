@@ -1,0 +1,2 @@
+-- 13 Des: console_j_sheet menambah 'others' (atlet kategori lain di sesi & grup yang sama) lewat jo.jsheet_others
+-- diterapkan via migrasi hari1_jsheet_others

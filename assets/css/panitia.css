@@ -1012,3 +1012,10 @@ body[data-page="panitia"] .tbl.tdres th,body[data-page="panitia"] .tbl.tdres td{
 .tdres td.tdres-sc i{font-style:normal;margin-left:4px}
 @media (min-width:701px){body[data-page="panitia"] .tbl.tdres > thead th.tdres-at,body[data-page="panitia"] .tbl.tdres > tbody td.tdres-at{position:sticky;left:0}
 body[data-page="panitia"] .tbl.tdres > thead th.tdres-at{z-index:7}}
+/* atlet kategori lain di grup yang sama (13 Des) */
+.jl-oth button{opacity:.62;border:1.5px dashed var(--line-2)!important;background:transparent!important}
+.jl-oth button:hover,.jl-oth button:focus-visible{opacity:1}
+.jl-oth .jl-nm small b{color:var(--brand,#e9543c);font-weight:700}
+.jl-oth .jl-pic{filter:grayscale(1)}
+.jl-st.go{border:none;color:var(--muted);font-size:1.1rem}
+tr.jl-oth-tr td{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.025) 8px 16px);color:var(--muted)}
