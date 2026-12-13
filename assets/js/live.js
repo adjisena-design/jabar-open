@@ -428,7 +428,10 @@
     var sess = sessLabel(F, c.discipline);
     var t1 = 'Jabar Open 2026 · ' + (DN[c.discipline] || '') + (c.exhibition ? ' · Eksibisi' : '') + (sess ? ' · ' + sess : '');
     var sub = sl.kind === 'aa' ? 'Serba Bisa' : sl.kind === 'ach' ? 'Festival' : esc(sl.name);
-    setHead(t1, esc(c.name || '') + ' <em>' + sub + '</em>', L.length ? to + '/' + (c.competitors || L.length) : '');
+    // 13 Des 2026: judul tanpa 'Artistik Putri/Putra' (sudah ada di baris kecil di atas) agar tidak terpotong di TV
+    var nm = String(c.name || ''), dn = DN[c.discipline] || '';
+    if (dn && nm.toLowerCase().indexOf(dn.toLowerCase() + ' ') === 0) nm = nm.slice(dn.length + 1);
+    setHead(t1, esc(nm) + ' <em>' + sub + '</em>', L.length ? to + '/' + (c.competitors || L.length) : '');
     var cols = document.getElementById('cols'); var rowsEl = document.getElementById('rows');
     var tpl, head, rowHtml;
     var sk = slideKey(sl, b); var prev = ST.prevRank[sk] || {}; var moves = ST.moves[sk] || {};
