@@ -74,7 +74,7 @@
     const art = panel.sheet === 'artistik'; const runs = Math.max(1, panel.runs || 1);
     const main = (panel.slots || []).filter((x) => x.comp !== 'PEN'); const pens = (panel.slots || []).filter((x) => x.comp === 'PEN');
     const lbl = (sl) => (art && sl.comp === 'D' && /^D$/i.test(sl.label) ? 'D1/D2' : art && sl.comp === 'PEN' && /^Pen$/i.test(sl.label) ? 'Pinalti' : sl.label);
-    const inp = (k, label, cls) => { const dec = decOf(k); return `<input class="mk ${cls || ''}" data-k="${esc(k)}" data-dec="${dec}" data-dg="${toDg(slots[k], dec)}" value="${fmtDg(toDg(slots[k], dec), dec)}" inputmode="numeric" autocomplete="off" aria-label="${esc(label)}" ${editable ? '' : 'disabled'}>`; };
+    const inp = (k, label, cls) => { const v0 = num(slots[k]); const dec = decOf(k) === 2 && v0 != null && !Number.isNaN(v0) && Math.abs(Math.round(v0 * 1000) % 10) !== 0 ? 3 : decOf(k); return `<input class="mk ${cls || ''}" data-k="${esc(k)}" data-dec="${dec}" data-dg="${toDg(slots[k], dec)}" value="${fmtDg(toDg(slots[k], dec), dec)}" inputmode="decimal" autocomplete="off" aria-label="${esc(label)}" ${editable ? '' : 'disabled'}>`; };
     const fest = isFest(panel);
     if (fest) {
       let hf = `<div class="sf-wrap"><table class="sf"><thead><tr><th class="au">D</th>${main.map((x) => `<th>${esc(x.comp === 'E' ? 'E (pengurangan)' : x.label)}${names['SEAT:' + x.key] ? `<small class="sfn">${esc(names['SEAT:' + x.key].name)}</small>` : ''}</th>`).join('')}${pens.map((x) => `<th>${esc(x.label)}</th>`).join('')}<th class="au">Nilai Akhir</th></tr></thead><tbody>`;
@@ -113,7 +113,10 @@
       return r;
     };
     inputs.forEach((el) => {
-      const dec = Number(el.dataset.dec); const max = dec === 3 ? 5 : 4;
+      const dec0 = Number(el.dataset.dec); let dec = dec0; let max = dec === 3 ? 5 : 4;
+      // 13 Des: ketik koma/titik untuk desimal eksplisit, mis. "1,025" atau "0,825" (sampai 3 desimal)
+      let pt = null; const setDec = (d) => { dec = d; max = d === 3 ? 5 : 4; el.dataset.dec = String(d); };
+      el.addEventListener('blur', () => { pt = null; });
       // 12 Des 2026: mengetik/menghapus mengikuti posisi kursor (panah kiri/kanan, klik), bukan selalu digit terakhir
       const digitsBefore = (str, pos) => str.slice(0, pos).replace(/\D/g, '').length;
       const set = (dg, keepAfter) => {
@@ -131,6 +134,17 @@
         ev.preventDefault();
         const v = el.value || '';
         const disp = v.replace(/\D/g, '');                       // digit yang terlihat (termasuk 0 di depan)
+        const tx = t.startsWith('insert') ? (ev.data != null ? ev.data : '') : '';
+        if (t.startsWith('insert') && /^[.,]$/.test(tx)) {
+          const sel = (el.selectionStart || 0) !== (el.selectionEnd || 0) && (el.selectionEnd - el.selectionStart) >= v.length;
+          const ip = sel || !el.dataset.dg ? '' : el.dataset.dg.replace(/^0+(?=\d)/, '');
+          if (ip.length > 2) return;   // sudah berisi angka lengkap: kosongkan dulu
+          setDec(3); pt = { ip: ip || '0', fd: '' }; return set(pt.ip + '000', 0);
+        }
+        if (pt && t.startsWith('insert')) { const add = String(tx).replace(/\D/g, ''); if (!add || pt.fd.length >= 3) return; pt.fd += add.slice(0, 3 - pt.fd.length); return set(pt.ip + pt.fd.padEnd(3, '0'), 0); }
+        if ((el.selectionEnd || 0) - (el.selectionStart || 0) > 0) pt = null;   // ada blok terpilih: edit biasa
+        if (pt && t === 'deleteContentBackward') { if (pt.fd) { pt.fd = pt.fd.slice(0, -1); return set(pt.ip + pt.fd.padEnd(3, '0'), 0); } pt = null; setDec(dec0); return set('', 0); }
+        pt = null;
         let a = digitsBefore(v, el.selectionStart == null ? v.length : el.selectionStart);
         let b = digitsBefore(v, el.selectionEnd == null ? v.length : el.selectionEnd);
         if (t.startsWith('insert')) {
@@ -149,6 +163,7 @@
             else { if (a === 0) return; a -= 1; }
           }
           const nd = disp.slice(0, a) + disp.slice(b);
+          if (/^0*$/.test(nd) && dec !== dec0) setDec(dec0);
           set(/^0*$/.test(nd) ? '' : nd, disp.length - b);
         }
       });
