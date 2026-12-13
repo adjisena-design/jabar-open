@@ -72,29 +72,40 @@ async function resolveFolder(fid: string, j: Job, depth: number, path: string): 
   const aud = files.filter((x) => AUDIO.test(x.title));
   const dirs = files.filter((x) => !/\.[a-z0-9]{2,4}$/i.test(x.title));
   const tk = tokens(j.name || "");
-  const hasName = (t: string) => tk.some((w) => norm(t).includes(w));
+  const score = (t: string) => tk.filter((w) => norm(t).includes(w)).length;
+  const best = <T extends { title: string }>(xs: T[]) => { const m = Math.max(0, ...xs.map((x) => score(x.title))); return m ? xs.filter((x) => score(x.title) === m) : []; };
   const hasApp = (t: string) => !!APPKW[j.apparatus]?.test(t);
   if (aud.length) {
     let pool = aud;
-    const byName = pool.filter((x) => hasName(x.title)); if (byName.length) pool = byName;
+    const byName = best(pool); if (byName.length) pool = byName;
     if (pool.length > 1) { const byApp = pool.filter((x) => hasApp(x.title)); if (byApp.length) pool = byApp; }
     if (pool.length === 1 && (aud.length === 1 || byName.length || hasApp(pool[0].title))) return { id: pool[0].id, path: path + pool[0].title, auto: depth > 0 || aud.length > 1 };
     if (!dirs.length) return { err: `Folder berisi ${aud.length} berkas audio; pilih satu.`, cands: aud };
   }
   if (dirs.length && depth < 3) {
     const lv = norm(j.level || "");
-    let next = dirs.filter((x) => hasName(x.title));
+    let next = best(dirs);
+    if (next.length > 1) { const na = next.filter((x) => hasApp(x.title)); if (na.length) next = na; }
     if (!next.length && lv) next = dirs.filter((x) => norm(x.title) === lv || norm(x.title).includes(lv));
+    if (!next.length) next = dirs.filter((x) => hasApp(x.title));
     if (!next.length && dirs.length === 1) next = dirs;
     if (next.length === 1) return resolveFolder(next[0].id, j, depth + 1, path + next[0].title + "/");
     return { err: `Folder berisi ${dirs.length} subfolder (${dirs.map((x) => x.title).slice(0, 6).join(", ")}); pilih berkasnya.`, cands: files };
   }
-  return { err: files.length ? `Folder berisi ${files.length} berkas; pilih satu.` : "Folder kosong.", cands: files.length ? files : undefined };
+  return { err: files.length ? `Folder berisi ${files.length} berkas; pilih satu.` : `Folder kosong${path ? " (" + path.replace(/\/$/, "") + ")" : ""}.`, cands: files.length ? files : undefined };
 }
 
 Deno.serve(async (req) => {
   const key = req.headers.get("x-job-key") || "";
   const n = Math.min(5, Math.max(1, Number(new URL(req.url).searchParams.get("n") || 3)));
+  const peek = new URL(req.url).searchParams.get("peek");
+  if (peek) {
+    const ok = await sb.rpc("music_job_save", { p_key: key, p_entry: "00000000-0000-0000-0000-000000000000", p_app: "X", p_status: "ok", p_path: null, p_name: null, p_bytes: null, p_mime: null, p_note: null, p_candidates: null });
+    if (ok.error) return new Response("forbidden", { status: 403 });
+    const r = await fetch(`https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(peek)}`, { headers: { "user-agent": UA } });
+    const html = await r.text();
+    return new Response(JSON.stringify({ status: r.status, len: html.length, list: await listFolder(peek), sample: html.slice(0, 6000) }), { headers: { "content-type": "application/json" } });
+  }
   const { data: jobs, error } = await sb.rpc("music_job_claim", { p_key: key, p_n: n });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 403 });
   const done: unknown[] = [];
