@@ -179,10 +179,28 @@
     const guard = () => {
       inputs.forEach((x) => x.classList.remove('miss'));
       const m = missing();
-      if (!m.length) return true;
-      m.forEach((x) => x.el.classList.add('miss'));
-      m[0].el.focus();
-      JO.toast(`Isian belum lengkap: ${m.map((x) => x.label).join(', ')}`, 'bad');
+      if (m.length) {
+        m.forEach((x) => x.el.classList.add('miss'));
+        m[0].el.focus();
+        JO.toast(`Isian belum lengkap: ${m.map((x) => x.label).join(', ')}`, 'bad');
+        return false;
+      }
+      // blok angka mustahil (13 Des: E 20.75 terketik, nilai akhir -11.750)
+      const bad = []; const vals = read(); const fest = isFest(panel);
+      inputs.forEach((el) => {
+        const k = el.dataset.k; const v = num(vals[k]); if (v == null || Number.isNaN(v)) return;
+        const sl = (panel.slots || []).find((x) => x.key === k.split('@')[0]);
+        const comp = sl ? sl.comp : (/^RERATA/.test(k) ? 'E' : null);
+        if ((comp === 'E' || comp === 'A' || comp === 'PEN') && (v < 0 || v > 10)) bad.push({ el, msg: `${(sl && sl.label) || k} ${f3(v)} di luar 0 sampai 10` });
+      });
+      calc(panel, vals).runs.forEach((x) => {
+        if (x.akhir == null) return;
+        if (x.akhir < 0 || (fest && x.akhir > 10)) bad.push({ el: null, msg: `Nilai akhir ${f3(x.akhir)}${runs > 1 ? ' (lompatan ' + x.run + ')' : ''} tidak mungkin` });
+      });
+      if (!bad.length) return true;
+      bad.forEach((x) => x.el && x.el.classList.add('miss'));
+      const f = bad.find((x) => x.el); if (f) f.el.focus();
+      JO.toast(`Cek lagi angka E / penalti: ${bad.map((x) => x.msg).join('; ')}. Tidak bisa dikirim.`, 'bad');
       return false;
     };
     inputs.forEach((el) => el.addEventListener('beforeinput', () => el.classList.remove('miss')));
