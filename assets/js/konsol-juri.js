@@ -491,8 +491,7 @@
         if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph']); }
         if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
-        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
-        if (canVer && sc) btns.push(['swap', 'Tukar nilai', 'btn-ghost']);
+        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Timpa nilai', 'btn-primary']); }
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
         if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
       }
@@ -540,8 +539,8 @@
         }
         if (needNote) {
           dlg.close(); closed = true; await new Promise((r) => setTimeout(r, 40));
-          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
-            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
+          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
+            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3, intro: act === 'correct' && slots ? `Nilai lama ${f3((sc || {}).total)} akan ditimpa menjadi ${f3(calc(panel, slots).total)}. Tercatat di log atas nama Anda.` : undefined });
           if (note == null) { openEditor(e, slots || undefined); return 'cancel'; }
         } else if (!closed) {
           dlg.querySelectorAll('button[data-act]').forEach((x) => { x.disabled = true; });
@@ -551,7 +550,7 @@
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
           if (fx && !closed && dlg.open) await fx.ok();
-          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           if (dlg.open) dlg.close();
           drawApps(); drawSheet();
           // lanjut otomatis ke atlet berikutnya yang belum dinilai di alat ini
@@ -606,8 +605,7 @@
         if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
-        if (canVer && sc) btns.push(['swap', 'Tukar nilai', 'btn-ghost']);
-        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
+        if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Timpa nilai', 'btn-primary']); }
         if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph jp-send']); }
         if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
       }
@@ -669,8 +667,8 @@
         }
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
         if (fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
-          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Alasan koreksi' : 'Hapus nilai terverifikasi',
-            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3 });
+          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
+            fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3, intro: act === 'correct' && slots ? `Nilai lama ${f3((sc || {}).total)} akan ditimpa menjadi ${f3(calc(panel, slots).total)}. Tercatat di log atas nama Anda.` : undefined });
           if (note == null) return 'cancel';
         }
         setBusy(true, keep); main.querySelector('[data-err]').innerHTML = ''; if (fx) fx.busy();
@@ -678,7 +676,7 @@
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
           if (fx) await fx.ok();
-          if (act !== 'submit') ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Koreksi tersimpan, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          if (act !== 'submit') ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           PG = null;
           if (act === 'submit' || (act === 'verify' && !st)) {
             const nx = rows.slice(i + 1).find((x) => x.status === 'aktif' && !done(x)) || rows[i + 1];
