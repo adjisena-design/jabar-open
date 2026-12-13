@@ -966,3 +966,9 @@ body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{bac
 .aa-rk.r1{background:#f3d36b;color:#5a4300}.aa-rk.r2{background:#dfe3ea;color:#39424f}.aa-rk.r3{background:#e7b48a;color:#5a2f10}
 .aa-tot{font-size:1.02rem;color:var(--ink)}
 .aa-tbl tr.aa-top td{background:#fffaf6}
+
+/* 13 Des 2026: tombol Verifikasi async (ganti penggeser) */
+.jq-card .acts .jq-verify,.jp-acts .jp-verify{min-width:190px;height:48px;font-size:1.02rem;font-weight:700;margin-left:auto}
+.jq-card .acts .jq-verify{flex:0 1 240px}
+@media (max-width:600px){.jq-card .acts .jq-verify{flex:1 1 100%}}
+.jq-card.jq-done{opacity:.55;transition:opacity .3s}

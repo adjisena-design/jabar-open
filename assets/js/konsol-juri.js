@@ -255,7 +255,11 @@
     2: `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="7" fill="#fbf5f3"/><rect x="8" y="8" width="92" height="74" rx="5" fill="#fff" stroke="#f1e2dc"/><rect x="13" y="13" width="40" height="5" rx="2" fill="#7d2614"/>${_rows(13, 24, 82, 6, 6)}${_cam(106, 8, 46, 34)}<rect x="106" y="47" width="46" height="35" rx="5" fill="#fff" stroke="#f1e2dc"/>${_rows(111, 53, 36, 3, 6)}</svg>`,
     3: `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="7" fill="#fbf5f3"/>${_cam(8, 8, 70, 46)}${_cam(82, 8, 70, 46)}<rect x="8" y="59" width="144" height="23" rx="5" fill="#fff" stroke="#f1e2dc"/><circle cx="20" cy="70.5" r="4" fill="#d4a017"/><rect x="28" y="68" width="28" height="5" rx="2" fill="#e6d6cf"/><circle cx="68" cy="70.5" r="4" fill="#a7b0bc"/><rect x="76" y="68" width="28" height="5" rx="2" fill="#e6d6cf"/><circle cx="116" cy="70.5" r="4" fill="#b8733d"/><rect x="124" y="68" width="22" height="5" rx="2" fill="#e6d6cf"/></svg>`,
   };
-  const VERIFY_LBL = (st) => (st ? 'Geser untuk verifikasi' : 'Geser: isi & verifikasi');
+  const VERIFY_LBL = (st) => (st ? 'Verifikasi' : 'Isi & verifikasi');
+  // 13 Des 2026: penggeser diganti tombol async (motion lab adjisena.com): kerja, selesai, gagal di tombol itu sendiri
+  const VERIFY_FX = (b) => asyncFx(b, { idle: b.dataset.lbl || 'Verifikasi', busy: 'Memverifikasi', ok: 'Terverifikasi', fail: 'Gagal. Coba lagi' });
+  const isAsync = (a) => a === 'submit' || a === 'verify';
+  const fxFor = (b) => (b.dataset.act === 'verify' ? VERIFY_FX(b) : b.dataset.act === 'submit' ? asyncFx(b) : null);
   const VERIFY_DONE = 'Terverifikasi';
   // ---------- sesi (revisi 12 Des): urut waktu, label Putra/Putri, sesi hari lain terkunci ----------
   const GEN_D = { MAG: 'Putra', WAG: 'Putri' };
@@ -419,7 +423,7 @@
         if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
-        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'slide']);
+        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
       }
       if (canDns) btns.unshift(['dns', 'Tidak tampil (DNS)', 'btn-bad']);
       const cur = draft || (sc ? sc.slots : {});
@@ -437,10 +441,10 @@
           ${formHtml(panel, cur, editable, esc, nm)}
           <div data-err></div>
         </div>
-        <div class="dlg-foot jfoot"><button type="button" class="btn btn-ghost" data-x>Tutup</button>${btns.map(([a, l, c]) => c === 'slide' ? slideHtml(a, l, VERIFY_DONE) : `<button type="button" class="btn ${c}" data-act="${a}">${a === 'submit' ? rollHtml(l) : l}</button>`).join('')}</div></form>`;
+        <div class="dlg-foot jfoot"><button type="button" class="btn btn-ghost" data-x>Tutup</button>${btns.map(([a, l, c]) => `<button type="button" class="btn ${c}" data-act="${a}" data-lbl="${l}">${isAsync(a) ? rollHtml(l) : l}</button>`).join('')}</div></form>`;
       dlg.showModal();
       let SL = null;
-      const F = bindForm(dlg, panel, { esc, onEnterLast: () => { const def = dlg.querySelector('button[data-act=submit]') || dlg.querySelector('button[data-act=correct]'); if (def) def.click(); else if (SL) SL.focus(); } });
+      const F = bindForm(dlg, panel, { esc, onEnterLast: () => { const def = dlg.querySelector('button[data-act=submit]') || dlg.querySelector('button[data-act=correct]') || dlg.querySelector('button[data-act=verify]'); if (def) def.focus(); if (def && def.dataset.act !== 'verify') def.click(); } });
       const read = F.read;
       const firstEmpty = F.nav.find((i) => !i.value) || F.nav[0];
       if (firstEmpty && editable) setTimeout(() => { firstEmpty.focus(); }, 30);
@@ -493,9 +497,7 @@
           return false;
         }
       };
-      dlg.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => handle(b.dataset.act, b.dataset.act === 'submit' ? asyncFx(b) : null));
-      const slEl = dlg.querySelector('.sl[data-act]');
-      if (slEl) SL = bindSlide(slEl, (markOk) => handle(slEl.dataset.act, { busy: () => {}, ok: async () => { markOk(); await wait(650); }, fail: () => {} }));
+      dlg.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => handle(b.dataset.act, fxFor(b)));
     };
 
     // ---------- halaman per atlet ----------
@@ -534,7 +536,7 @@
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph jp-send']); }
-        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'slide']);
+        if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
       }
       if (canDns && e.status === 'dns') btns.push(['undns', 'Batalkan DNS', 'btn-primary']);
       const appName = (D.apparatus.find((a) => a.code === S.app) || {}).id || S.app;
@@ -563,13 +565,13 @@
           ${crew.length ? `<p class="small muted" style="margin:0 0 4px">${crew.join(' · ')}</p>` : ''}
           <div class="jp-form">${formHtml(panel, sc ? sc.slots || {} : {}, editable, esc, nm)}</div>
           <div data-err></div>
-          ${btns.length ? `<div class="jp-acts">${btns.map(([a, l, c]) => c === 'slide' ? slideHtml(a, l, VERIFY_DONE) : `<button type="button" class="btn ${c}" data-act="${a}">${a === 'submit' ? rollHtml(l) : l}</button>`).join('')}</div>` : ''}
+          ${btns.length ? `<div class="jp-acts">${btns.map(([a, l, c]) => `<button type="button" class="btn ${c}" data-act="${a}" data-lbl="${l}">${isAsync(a) ? rollHtml(l) : l}</button>`).join('')}</div>` : ''}
           <div class="jp-nav"><button type="button" class="btn btn-ghost" data-nav="-1" ${i === 0 ? 'disabled' : ''}>&larr; Sebelumnya</button>
             <button type="button" class="btn btn-ghost" data-nav="1" ${i === rows.length - 1 ? 'disabled' : ''}>Berikutnya &rarr;</button></div>
         </section></div>`;
       const main = sheetBox.querySelector('.jp-main');
       let SL = null;
-      const F = bindForm(main, panel, { esc, onEnterLast: () => { const def = main.querySelector('button[data-act=submit]') || main.querySelector('button[data-act=correct]'); if (def) def.click(); else if (SL) SL.focus(); } });
+      const F = bindForm(main, panel, { esc, onEnterLast: () => { const def = main.querySelector('button[data-act=submit]') || main.querySelector('button[data-act=correct]') || main.querySelector('button[data-act=verify]'); if (def) def.focus(); if (def && def.dataset.act !== 'verify') def.click(); } });
       const snap = JSON.stringify(F.read());
       PG = { name: e.name, dirty: () => editable && JSON.stringify(F.read()) !== snap };
       const cl = sheetBox.querySelector('.jp-list [aria-current=true]'); if (cl) cl.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -614,9 +616,7 @@
           return false;
         }
       };
-      main.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => runAct(b.dataset.act, b.dataset.act === 'submit' ? asyncFx(b) : null, b.dataset.act === 'submit' ? b : null));
-      const slEl = main.querySelector('.sl[data-act]');
-      if (slEl) SL = bindSlide(slEl, (markOk) => runAct(slEl.dataset.act, { busy: () => {}, ok: async () => { markOk(); await wait(650); }, fail: () => {} }));
+      main.querySelectorAll('button[data-act]').forEach((b) => b.onclick = () => runAct(b.dataset.act, fxFor(b), isAsync(b.dataset.act) ? b : null));
       loadPhotos(rows);
     };
     const jc = v.querySelector('#jc');
@@ -654,7 +654,7 @@
           ${q.status === 'returned' ? `<p class="small" style="color:var(--bad);margin:6px 0 0">Catatan: ${esc(q.note || '')}</p>` : ''}
           ${formHtml(p, q.slots || {}, q.status !== 'returned', esc)}<div data-chg></div>
           <footer><span class="tiny muted">${q.entered_by ? 'Diisi ' + esc(q.entered_by) + ' · ' : ''}${ctx.dt(q.submitted_at || q.updated_at)}</span>
-            ${q.status === 'submitted' ? `<span class="acts"><button class="btn btn-ghost btn-sm" data-a="return">Kembalikan</button>${slideHtml('verify', 'Geser untuk verifikasi', VERIFY_DONE)}</span>` : ''}</footer>
+            ${q.status === 'submitted' ? `<span class="acts"><button class="btn btn-ghost btn-sm" data-a="return">Kembalikan</button><button class="btn btn-primary morph jq-verify" data-a="verify" data-lbl="Verifikasi">${rollHtml('Verifikasi')}</button></span>` : ''}</footer>
         </article>`; }).join('')}</div>`;
       vb.querySelectorAll('.jq-card').forEach((card) => {
         const q = Q[Number(card.dataset.i)]; const p = q.panel || { slots: [] };
@@ -664,21 +664,23 @@
         const read = F.read;
         F.inputs.forEach((i) => { i.addEventListener('focus', () => { busy = true; }); i.addEventListener('blur', () => { busy = false; }); });
         F.update();
-        const act = async (a, markOk) => {
+        const act = async (a, fx) => {
           let note = null;
           if (a === 'verify' && !F.guard()) return 'cancel';
+          const fixed = a === 'verify' && norm(read()) !== norm(q.slots || {});
           if (a === 'return') { note = await ctx.askReason('Kembalikan ke asisten juri', 'Catatan (mis. E2 salah ketik)', { min: 2 }); if (note == null) return 'cancel'; }
-          busy = true; card.querySelectorAll('button.btn').forEach((x) => { x.disabled = true; });
+          if (fixed) { note = await ctx.askReason('Nilai berbeda dengan kertas juri', 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)', { min: 3 }); if (note == null) return 'cancel'; }
+          busy = true; card.querySelectorAll('button.btn').forEach((x) => { if (!fx || x.dataset.a !== a) x.disabled = true; });
+          if (fx) fx.busy();
           try {
             await api('console_j_save', { p_entry: q.entry_id, p_apparatus: q.apparatus, p_slots: a === 'verify' ? read() : null, p_action: a, p_note: note });
+            if (fx) await fx.ok();
             ctx.toast(a === 'verify' ? `${q.name}: ${f3(calc(p, read()).total)} terverifikasi.` : 'Dikembalikan ke asisten juri.');
-            if (a === 'verify') { if (markOk) markOk(); await wait(750); }
+            if (a === 'verify') { card.classList.add('jq-done'); await wait(350); }
             busy = false; await refresh(); return true;
-          } catch (e) { ctx.toast(e.message, 'bad'); busy = false; card.querySelectorAll('button.btn').forEach((x) => { x.disabled = false; }); return false; }
+          } catch (e) { ctx.toast(e.message, 'bad'); busy = false; card.querySelectorAll('button.btn').forEach((x) => { x.disabled = false; }); if (fx) await fx.fail(); return false; }
         };
-        card.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => act(b.dataset.a));
-        const slq = card.querySelector('.sl[data-act]');
-        if (slq) { bindSlide(slq, (markOk) => act('verify', markOk)); const th = slq.querySelector('.sl-thumb'); th.addEventListener('pointerdown', () => { busy = true; }); th.addEventListener('pointerup', () => { setTimeout(() => { if (!slq.classList.contains('busy')) busy = false; }, 50); }); }
+        card.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => act(b.dataset.a, b.dataset.a === 'verify' ? VERIFY_FX(b) : null));
       });
     };
     const refresh = async () => { if (tab !== 'q') return; Q = await api('console_j_queue'); drawQ(); };
