@@ -9,7 +9,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const MAX = 25 * 1024 * 1024;
 const UA = "Mozilla/5.0 (JabarOpen music copy)";
 const APPKW: Record<string, RegExp> = {
-  FH: /(floor|free ?hand|tanpa ?alat|\bfh\b|freehand)/i,
+  FH: /(floor|free ?hand|tanpa ?alat|(^|[^a-z])fh([^a-z]|$)|freehand)/i,
   HOOP: /(hoop|simpai)/i,
   BALL: /(ball|bola)/i,
   CLUBS: /(club|gada)/i,
@@ -52,10 +52,11 @@ async function listFolder(fid: string) {
   const r = await fetch(`https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(fid)}`, { headers: { "user-agent": UA } });
   if (!r.ok) return { err: `Folder tidak bisa dibuka (${r.status}). Kemungkinan belum dibagikan publik.` };
   const html = await r.text();
-  const out: { id: string; title: string }[] = [];
-  const re = /id="entry-([A-Za-z0-9_-]+)"[\s\S]*?class="flip-entry-title">([^<]*)</g;
+  const out: { id: string; title: string; dir: boolean }[] = [];
+  // jenis dibaca dari tautan entri (folder: /folders/, berkas: /file/d/), bukan dari nama: banyak MP3 klub tanpa ".mp3"
+  const re = /id="entry-([A-Za-z0-9_-]+)"([\s\S]*?)class="flip-entry-title">([^<]*)</g;
   let m;
-  while ((m = re.exec(html))) out.push({ id: m[1], title: m[2].replace(/&amp;/g, "&").replace(/&#39;/g, "'").trim() });
+  while ((m = re.exec(html))) out.push({ id: m[1], dir: /\/folders\//.test(m[2]), title: m[3].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim() });
   if (!out.length && /accounts\.google\.com|ServiceLogin/i.test(html)) return { err: "Folder belum dibagikan publik." };
   return { files: out };
 }
@@ -69,8 +70,9 @@ async function resolveFolder(fid: string, j: Job, depth: number, path: string): 
   const f = await listFolder(fid);
   if ("err" in f) return { err: f.err! };
   const files = f.files!;
-  const aud = files.filter((x) => AUDIO.test(x.title));
-  const dirs = files.filter((x) => !/\.[a-z0-9]{2,4}$/i.test(x.title));
+  const nonDir = files.filter((x) => !x.dir);
+  const aud = nonDir.filter((x) => AUDIO.test(x.title) || !/\.[a-z0-9]{2,4}$/i.test(x.title));
+  const dirs = files.filter((x) => x.dir);
   const tk = tokens(j.name || "");
   const score = (t: string) => tk.filter((w) => norm(t).includes(w)).length;
   const best = <T extends { title: string }>(xs: T[]) => { const m = Math.max(0, ...xs.map((x) => score(x.title))); return m ? xs.filter((x) => score(x.title) === m) : []; };
