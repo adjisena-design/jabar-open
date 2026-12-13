@@ -13,3 +13,6 @@
 -- 13 Des 2026 10.10 WIB (migrasi hari1_live_thumbs): public.public_live_thumbs(p_ids uuid[]) mengembalikan
 -- {entry_id: photo_thumb} (data URL ±19 KB, maks. 40 per panggilan) hanya untuk entri yang punya nilai terkirim/terverifikasi
 -- (bukan latihan) di kategori yang sedang tayang. live.js memakai ini menggantikan signed URL foto penuh (±147 KB).
+
+-- 13 Des 2026 10.45 WIB (migrasi hari1_td_confirm_wait_sessions): console_td_confirm 'publish' menolak bila masih ada
+-- atlet aktif tanpa nilai terverifikasi (mis. kategori lintas sesi yang atletnya bertanding di sesi berikutnya).

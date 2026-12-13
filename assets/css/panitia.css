@@ -993,3 +993,22 @@ body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{bac
 .qf-chips button{flex:none;height:38px;white-space:nowrap}
 .qf .qf-cat select{height:38px}
 @media (max-width:600px){.qf{flex-wrap:wrap}.qf .qf-cat{flex:1 1 100%;max-width:none}}
+
+/* 13 Des 2026: tabel Hasil & medali satu baris per atlet */
+.tdres-wrap{overflow-x:auto}
+.tdres{min-width:0}
+body[data-page="panitia"] .tbl.tdres th,body[data-page="panitia"] .tbl.tdres td{padding:9px 8px}
+.tdres .tdres-at{max-width:300px}
+.tdres th,.tdres td{white-space:nowrap;vertical-align:middle}
+.tdres th .tdres-h{display:block;font-size:.68rem;font-weight:600;opacity:.75;letter-spacing:.02em;text-transform:none}
+.tdres .tdres-at{min-width:240px;max-width:340px;position:sticky;left:0;z-index:1;background:inherit}
+.tdres tbody tr{background:#fff}
+.tdres tbody tr:nth-child(even){background:#fdf8f6}
+.tdres thead .tdres-at{z-index:2}
+.tdres td.tdres-at b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.tdres td.tdres-at span{display:block;font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.tdres td.tdres-sc b{display:block;font-weight:650}
+.tdres td.tdres-sc span{display:block;font-size:.72rem;color:var(--muted)}
+.tdres td.tdres-sc i{font-style:normal;margin-left:4px}
+@media (min-width:701px){body[data-page="panitia"] .tbl.tdres > thead th.tdres-at,body[data-page="panitia"] .tbl.tdres > tbody td.tdres-at{position:sticky;left:0}
+body[data-page="panitia"] .tbl.tdres > thead th.tdres-at{z-index:7}}
