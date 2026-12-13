@@ -89,10 +89,18 @@
   }
 
   // ---------------- dasar ----------------
+  // 13 Des 2026: sesi login browser hilang (token tidak bisa diperbarui, mis. kode yang sama dibuka di dua tab/perangkat)
+  // membuat panggilan berjalan sebagai anon: 401 'permission denied for function' / JWT kedaluwarsa. Diperlakukan sebagai sesi berakhir
+  // agar layar tidak diam-diam basi (sebelumnya polling 5 detik gagal tanpa pemberitahuan).
+  const sessionLost = (e) => !!e && (['42501', 'PGRST301', 'PGRST302', 'PGRST303'].includes(e.code) || /JWT|permission denied for function/i.test(e.message || ''));
   async function api(fn, args) {
     try { return await rpc(fn, args || {}); }
     catch (e) {
-      if (e.hint === 'ERR_SESSION' && fn !== 'console_login') { ME = null; showLogin('Sesi panitia berakhir. Masuk lagi dengan kode akses.'); }
+      if (e.hint !== 'ERR_SESSION' && sessionLost(e)) { e.hint = 'ERR_SESSION'; e.message = 'Sesi di perangkat ini berakhir. Masuk lagi dengan kode akses.'; }
+      if (e.hint === 'ERR_SESSION' && fn !== 'console_login' && fn !== 'console_juri_login') {
+        clearInterval(pageTimer); pageTimer = null; ME = null;
+        showLogin(JURI ? 'Sesi di perangkat ini berakhir (mungkin kode yang sama dibuka di tab atau perangkat lain). Masuk lagi dengan kode akses. Pakai satu tab saja.' : 'Sesi panitia berakhir. Masuk lagi dengan kode akses.');
+      }
       throw e;
     }
   }
