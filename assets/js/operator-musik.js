@@ -164,7 +164,7 @@
       if (!ALL.length) { body.innerHTML = '<p class="empty">Belum ada atlet Ritmik di hari ini.</p>'; return; }
       if (!cur()) { const s = suggest(); ST.sel = s ? s.key : ALL[ALL.length - 1].key; }
       body.innerHTML = `<div class="om"><section class="card om-now" id="omnow"></section><aside class="card om-side" id="omside"></aside></div>`;
-      drawNow(); drawSide(); prefetch();
+      drawNow(); drawSide(); prefetch(); loadPhotos([cur()].concat(upcoming()).filter(Boolean));
     }
 
     function drawNow(keepAudio) {
@@ -275,7 +275,7 @@
           <ul class="om-next">${rest.slice(0, 3).map(li).join('') || '<li class="small muted">Selesai semua.</li>'}</ul>` : ''; };
       box.innerHTML = `<h3>Berikutnya</h3>${s ? `<ul class="om-next">${li(s)}</ul>` : '<p class="small muted">Tidak ada lagi.</p>'}${col('A')}${col('B')}
         <p class="om-prog">Titik hijau = musik sudah di memori laptop ini, kuning = belum dimuat, merah = bermasalah.</p>`;
-      box.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { if (audio && !audio.paused && audio.__key !== b.dataset.k) { if (!confirm('Musik masih berputar. Pindah atlet dan hentikan musik?')) return; stop(); } ST.sel = b.dataset.k; drawNow(); drawSide(); prefetch(); });
+      box.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { if (audio && !audio.paused && audio.__key !== b.dataset.k) { if (!confirm('Musik masih berputar. Pindah atlet dan hentikan musik?')) return; stop(); } ST.sel = b.dataset.k; drawNow(); drawSide(); prefetch(); loadPhotos([cur()].concat(upcoming()).filter(Boolean)); });
     }
 
     function drawAll() {
@@ -344,7 +344,7 @@
     window.__omKey = onKey; document.addEventListener('keydown', onKey);
 
     if (!(await load())) return;
-    drawTabs(); draw(); loadPhotos(upcoming());
+    drawTabs(); draw();
     // segarkan antrean tiap 30 detik (satu panggilan ringan) tanpa mengganggu musik yang berputar
     setPageTimer(async () => {
       if (!document.body.contains(body)) return;
