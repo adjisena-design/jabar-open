@@ -16,3 +16,6 @@
 
 -- 13 Des 2026 10.45 WIB (migrasi hari1_td_confirm_wait_sessions): console_td_confirm 'publish' menolak bila masih ada
 -- atlet aktif tanpa nilai terverifikasi (mis. kategori lintas sesi yang atletnya bertanding di sesi berikutnya).
+
+-- 13 Des 2026 10.55 WIB (migrasi hari1_results_lane_group): jo.category_results menambah 'lane', 'group_label', 'session_id'
+-- per entri, dipakai PDF hasil untuk mengurutkan per sesi, Alur, grup, klub, lalu peringkat.

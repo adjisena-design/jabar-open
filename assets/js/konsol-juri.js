@@ -835,7 +835,16 @@
     // 13 Des 2026: tata letak baru (kolom muat semua, tidak terpotong) + kategori lintas sesi: serba bisa menunggu semua atlet
     const ach = R.results.some((r) => r.ach_medal) || !!(c.medal_rule && c.medal_rule.achievement);
     const wait = partialOf(R);
-    const rows = wait ? R.results.filter((r) => r.total != null).sort((p, q) => q.total - p.total) : R.results;
+    // 13 Des 2026: urutan PDF = sesi, Alur, grup, klub (urutan panggil), lalu peringkat/total; judul tiap Alur · Grup
+    const sesIdx = {}; (R.sessions || []).forEach((x, k) => { sesIdx[x.id] = k; });
+    const base = wait ? R.results.filter((r) => r.total != null) : R.results.slice();
+    const clubFirst = {}; base.forEach((r) => { const k = (r.session_id || '') + '|' + (r.group_no || '') + '|' + (r.club || ''); clubFirst[k] = Math.min(clubFirst[k] == null ? 1e9 : clubFirst[k], r.start_order || 1e9); });
+    const perf = (r) => (wait ? -(r.total || 0) : (r.rank || 1e9) * 1e4 - (r.total || 0));
+    const rows = base.sort((p, q) => ((sesIdx[p.session_id] ?? 99) - (sesIdx[q.session_id] ?? 99)) || ((p.lane || 99) - (q.lane || 99)) || ((p.group_no || 99) - (q.group_no || 99))
+      || (clubFirst[(p.session_id || '') + '|' + (p.group_no || '') + '|' + (p.club || '')] - clubFirst[(q.session_id || '') + '|' + (q.group_no || '') + '|' + (q.club || '')])
+      || String(p.club || '').localeCompare(String(q.club || '')) || (perf(p) - perf(q)));
+    const sesName = (id) => ((R.sessions || []).find((x) => x.id === id) || {}).name || '';
+    const multiSes = (R.sessions || []).length > 1;
     const avail = W - 2 * M;
     const fixedTail = 17 + (wait ? 0 : 20) + (ach ? 34 : 0);
     const appW = apps.length ? Math.min(30, Math.max(22, (avail - 9 - 46 - 38 - fixedTail) / apps.length)) : 0;
@@ -861,12 +870,12 @@
     const ties = new Set(); rows.forEach((r, i) => { const o = rows.find((x, j) => j !== i && x.rank && x.rank === r.rank); if (o && r.rank) ties.add(r.entry_id); });
     const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
     const R2 = (t, x, w, yy) => doc.text(t, x + w - 2.4, yy, { align: 'right' });
-    const rowAt = (r, i, dns) => {
+    const rowAt = (r, i, dns, num) => {
       if (y > 194) { doc.addPage(); y = 14; head(); }
       if (i % 2) { doc.setFillColor(244, 246, 250); doc.rect(M, y - 3.8, avail, RH, 'F'); }
       let x = M + 1.2;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(7.8);
-      doc.text(dns ? 'DNS' : wait ? String(i + 1) : String(r.rank || '–') + (ties.has(r.entry_id) ? '=' : ''), x, y); x += cols[0][1];
+      doc.text(dns ? 'DNS' : wait ? String((num == null ? i : num) + 1) : String(r.rank || '–') + (ties.has(r.entry_id) ? '=' : ''), x, y); x += cols[0][1];
       doc.text(fit(r.athletes.map((a) => a.name).join(' & '), atW - 2, 7.8), x, y); doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.2); doc.setTextColor(90); doc.text(r.athletes.map((a) => a.athlete_no || '').join(' '), x, y + 3.2); doc.setTextColor(0); x += atW;
       doc.text(fit(r.club, klW - 2, 7.2), x, y); doc.setTextColor(90); doc.text(fit(r.region, klW - 2, 6.2), x, y + 3.2); doc.setTextColor(0); x += klW;
@@ -887,8 +896,18 @@
       if (ach) { doc.setFontSize(7.6); if (!dns) R2(r.ach_score != null ? f3(r.ach_score) : '', x, 15, y); x += 15; doc.setFont('helvetica', 'bold'); if (!dns) R2(r.ach_medal ? MED[r.ach_medal] : '', x, 19, y); doc.setFont('helvetica', 'normal'); }
       y += RH;
     };
-    rows.forEach((r, i) => rowAt(r, i, false));
-    (R.dns || []).forEach((r, i) => rowAt(r, rows.length + i, true));
+    let lastKey = null, zebra = 0;
+    rows.forEach((r, i) => {
+      const key = (r.session_id || '') + '|' + (r.lane || '') + '|' + (r.group_no || '');
+      if (key !== lastKey && (r.lane || r.group_label)) {
+        if (y > 188) { doc.addPage(); y = 14; head(); }
+        doc.setFillColor(233, 239, 248); doc.rect(M, y - 3.6, avail, 5.6, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor(19, 40, 74);
+        doc.text([multiSes ? sesName(r.session_id) : '', r.lane ? 'Alur ' + r.lane : '', r.group_label ? 'Grup ' + r.group_label : ''].filter(Boolean).join(' · '), M + 1.2, y);
+        doc.setTextColor(0); doc.setFont('helvetica', 'normal'); y += 5.6; zebra = 0;
+      }
+      lastKey = key; rowAt(r, zebra++, false, i);
+    });
+    (R.dns || []).forEach((r, i) => rowAt(r, i, true));
     // panel juri & petugas per sesi + alat (dari menu Petugas & panel juri)
     const ses = R.sessions || []; const ro = R.roster || {};
     const lines = [];
@@ -906,7 +925,7 @@
     }
     const tdName = (() => { for (const ss of ses) { const m = ro[ss.id]; if (m && m['*'] && m['*'].TD) return m['*'].TD.name; } return ''; })();
     y += 4; if (y > 185) { doc.addPage(); y = 20; }
-    doc.setFontSize(7); doc.text(wait ? 'Diurutkan menurut total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
+    doc.setFontSize(7); doc.text(wait ? 'Urutan: Alur, grup, klub, lalu total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Urutan: Alur, grup, klub, lalu peringkat. Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
     doc.text('Technical Delegate', W - M - 60, y + 6); doc.line(W - M - 60, y + 22, W - M, y + 22);
     doc.text(tdName || c.td_confirmed_by_name || '', W - M - 60, y + 26);
     return doc;
