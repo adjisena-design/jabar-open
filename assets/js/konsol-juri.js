@@ -259,6 +259,7 @@
   // 13 Des 2026: penggeser diganti tombol async (motion lab adjisena.com): kerja, selesai, gagal di tombol itu sendiri
   const VERIFY_FX = (b) => asyncFx(b, { idle: b.dataset.lbl || 'Verifikasi', busy: 'Memverifikasi', ok: 'Terverifikasi', fail: 'Gagal. Coba lagi' });
   const isAsync = (a) => a === 'submit' || a === 'verify';
+  const QF = { cat: '', app: '' };   // saringan antrean verifikasi
   const fxFor = (b) => (b.dataset.act === 'verify' ? VERIFY_FX(b) : b.dataset.act === 'submit' ? asyncFx(b) : null);
   const VERIFY_DONE = 'Terverifikasi';
   // ---------- sesi (revisi 12 Des): urut waktu, label Putra/Putri, sesi hari lain terkunci ----------
@@ -642,13 +643,39 @@
     const { esc, api } = ctx;
     await loadCats(ctx, true);
     v.innerHTML = `<h1>Verifikasi nilai</h1><p class="muted">Nilai yang dikirim asisten juri. Verifikasi = langsung tampil di Public Live View (belum resmi sampai dikonfirmasi TD).</p>${modeBanner(ctx)}
-      <div class="tabs"><button data-t="q" aria-selected="true">Antrean <span id="qn"></span></button><button data-t="s" aria-selected="false">Lembar kategori</button></div><div id="vb"></div>`;
+      <div class="tabs"><button data-t="q" aria-selected="true">Antrean <span id="qn"></span></button><button data-t="s" aria-selected="false">Lembar kategori</button></div><div id="qf" class="qf"></div><div id="vb"></div>`;
     const vb = v.querySelector('#vb');
     let tab = 'q', Q = [], busy = false;
+    // 13 Des 2026: saring antrean per kategori dan alat (pilihan diingat selama konsol terbuka)
+    const qf = v.querySelector('#qf');
+    const APN = { VT: 'Meja lompat', UB: 'Palang bertingkat', BB: 'Balok', FX: 'Lantai', PH: 'Kuda pelana', SR: 'Gelang', PB: 'Palang sejajar', HB: 'Palang tunggal' };
+    const APO = ['VT', 'UB', 'BB', 'FX', 'PH', 'SR', 'PB', 'HB'];
+    const inCat = (x) => !QF.cat || String(x.category_id) === QF.cat;
+    const shown = (x) => inCat(x) && (!QF.app || x.apparatus === QF.app);
+    let qfSig = '';
+    const drawFilters = () => {
+      if (tab !== 'q') { qf.hidden = true; return; } qf.hidden = false;
+      const cats = new Map(); Q.forEach((x) => { const k = String(x.category_id); const c = cats.get(k) || { name: x.category, n: 0 }; c.n++; cats.set(k, c); });
+      if (QF.cat && !cats.has(QF.cat)) cats.set(QF.cat, { name: (JC && (JC.categories.find((c) => String(c.id) === QF.cat) || {}).name_id) || 'Kategori pilihan', n: 0 });
+      const apps = new Map(); Q.filter(inCat).forEach((x) => apps.set(x.apparatus, (apps.get(x.apparatus) || 0) + 1));
+      if (QF.app && !apps.has(QF.app)) apps.set(QF.app, 0);
+      const appKeys = [...apps.keys()].sort((a, b) => (APO.indexOf(a) + 99) % 99 - (APO.indexOf(b) + 99) % 99 || a.localeCompare(b));
+      const nCat = Q.filter(inCat).length;
+      const sig = JSON.stringify([QF, [...cats], appKeys.map((k) => [k, apps.get(k)]), Q.length]);
+      if (sig === qfSig) return; qfSig = sig;
+      qf.innerHTML = `<div class="field qf-cat"><label class="f" for="qfc">Kategori</label><select id="qfc"><option value="">Semua kategori (${Q.length})</option>${[...cats].map(([k, c]) => `<option value="${esc(k)}" ${QF.cat === k ? 'selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select></div>
+        <div class="field qf-app"><span class="f">Alat</span><div class="qf-chips" role="group" aria-label="Saring alat"><button type="button" data-qa="" aria-pressed="${!QF.app}">Semua <b>${nCat}</b></button>${appKeys.map((k) => `<button type="button" data-qa="${esc(k)}" aria-pressed="${QF.app === k}" title="${esc(APN[k] || k)}">${esc(APN[k] || k)} <b>${apps.get(k)}</b></button>`).join('')}</div></div>`;
+      const sel = qf.querySelector('#qfc');
+      sel.onfocus = () => { busy = true; }; sel.onblur = () => { busy = false; };
+      sel.onchange = () => { QF.cat = sel.value; QF.app = ''; busy = false; drawQ(); };
+      qf.querySelectorAll('[data-qa]').forEach((b) => b.onclick = () => { QF.app = b.dataset.qa; drawQ(); });
+    };
     const drawQ = () => {
       v.querySelector('#qn').textContent = Q.filter((x) => x.status === 'submitted').length ? `(${Q.filter((x) => x.status === 'submitted').length})` : '';
+      drawFilters();
       if (!Q.length) { vb.innerHTML = '<p class="empty">Tidak ada nilai yang menunggu. Halaman ini diperbarui otomatis setiap 3 detik.</p>'; return; }
-      vb.innerHTML = `<div class="jq">${Q.map((q, i) => { const p = q.panel || { slots: [] };
+      if (!Q.some(shown)) { vb.innerHTML = `<p class="empty">Tidak ada nilai yang menunggu untuk saringan ini. <button type="button" class="btn btn-ghost btn-sm" id="qfr">Tampilkan semua</button></p>`; vb.querySelector('#qfr').onclick = () => { QF.cat = ''; QF.app = ''; drawQ(); }; return; }
+      vb.innerHTML = `<div class="jq">${Q.map((q, i) => { if (!shown(q)) return ''; const p = q.panel || { slots: [] };
         return `<article class="jq-card ${q.status}" data-i="${i}">
           <header><div><strong>${esc(q.name)}</strong><br><span class="small muted">${esc(q.category)} · ${esc(q.apparatus)} · ${esc(q.club || '')}</span></div>${pill(q.status)}</header>
           ${q.status === 'returned' ? `<p class="small" style="color:var(--bad);margin:6px 0 0">Catatan: ${esc(q.note || '')}</p>` : ''}
@@ -688,7 +715,7 @@
       v.querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
       tab = b.dataset.t;
       if (tab === 'q') { ctx.loading(vb); await refresh(); ctx.setPageTimer(tick, 3000); }
-      else { const box = document.createElement('div'); vb.innerHTML = ''; vb.appendChild(box); await sheetPage(box, ctx, 'verif'); box.querySelector('h1').remove(); }
+      else { qf.hidden = true; const box = document.createElement('div'); vb.innerHTML = ''; vb.appendChild(box); await sheetPage(box, ctx, 'verif'); box.querySelector('h1').remove(); }
     });
     const tick = async () => { if (busy || document.getElementById('dlg').open || !v.isConnected || tab !== 'q') return; try { await refresh(); } catch (e) {} };
     await refresh();

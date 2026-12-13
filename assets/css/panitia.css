@@ -972,3 +972,15 @@ body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{bac
 .jq-card .acts .jq-verify{flex:0 1 240px}
 @media (max-width:600px){.jq-card .acts .jq-verify{flex:1 1 100%}}
 .jq-card.jq-done{opacity:.55;transition:opacity .3s}
+
+/* 13 Des 2026: saringan antrean verifikasi (kategori + alat) */
+.qf{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:0 0 14px}
+.qf .qf-cat{flex:1 1 320px;max-width:520px}
+.qf .qf-cat select{width:100%}
+.qf .qf-app{flex:2 1 360px}
+.qf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qf-chips button{height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:.92rem;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.qf-chips button b{font-weight:800;font-size:.8rem;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#f8ece7;display:inline-grid;place-items:center}
+.qf-chips button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.qf-chips button[aria-pressed="true"] b{background:rgba(255,255,255,.25);color:#fff}
+@media (max-width:600px){.qf .qf-cat,.qf .qf-app{flex:1 1 100%;max-width:none}}
