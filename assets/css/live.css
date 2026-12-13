@@ -7,6 +7,7 @@
   --ink:#13284a;--ink2:#34476a;--muted:#5b6b88;--gold:#e4c87d;--gold2:#f1dc9f;--gold-d:#8a6a1f;--gold-lt:#fbf4e1;
   --ro:#ff5a3c;--ro2:#e2452a;--ro3:#a52a16;--silver:#d4dbe6;--bronze:#d8955f;--up:#1fa971}
 *{box-sizing:border-box}
+html{color-scheme:only light}
 html,body{margin:0;min-height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 a{color:var(--blue)}
 .lv-msg{min-height:100vh;display:grid;place-items:center;font-size:20px;opacity:.8;text-align:center;padding:24px}
