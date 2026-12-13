@@ -209,19 +209,46 @@
     while (a < n) { out.push([a, Math.min(n, a + nN)]); a += nN; }
     return out;
   }
-  function photoUrls(paths) {
-    var now = Date.now();
-    var need = Array.from(new Set(paths.filter(Boolean))).filter(function (p) { return !ST.photos[p] || ST.photos[p].exp < now; });
-    if (!need.length || DEMO) return Promise.resolve();
-    return sb.storage.from('dokumen').createSignedUrls(need, 20 * 60).then(function (r) {
-      (r.data || []).forEach(function (x) { ST.photos[x.path] = x.signedUrl ? { url: x.signedUrl, exp: now + 15 * 60000 } : { url: null, exp: now + 2 * 60000 }; });
-    }).catch(function () { need.forEach(function (p) { ST.photos[p] = { url: null, exp: now + 5 * 60000 }; }); });
+  // 13 Des 2026: pas foto kecil (±19 KB, data URL) per entri, diambil sekali lalu disimpan selama halaman terbuka.
+  // Tidak menahan tampilan: papan tampil dulu (inisial), foto ditempel begitu datang; nilai baru didahulukan.
+  var TH = {}, thTry = {}, thQ = [], thRun = false;
+  function patchThumb(id) {
+    var u = TH[id]; if (!u) return;
+    document.querySelectorAll('[data-eid="' + id + '"]').forEach(function (el) {
+      el.style.backgroundImage = "url('" + u + "')"; var sp = el.querySelector('span'); if (sp) sp.remove();
+    });
   }
-  var photoOf = function (p) { if (DEMO) return Demo.photo(p); return p && ST.photos[p] && ST.photos[p].url; };
+  function pumpThumbs() {
+    if (thRun || !thQ.length || DEMO) return Promise.resolve();
+    thRun = true;
+    var batch = thQ.splice(0, 10); var now = Date.now();
+    batch.forEach(function (id) { thTry[id] = now; });
+    return sb.rpc('public_live_thumbs', { p_ids: batch }).then(function (r) {
+      var d = (r && r.data) || {};
+      Object.keys(d).forEach(function (id) { var u = d[id]; if (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)) { TH[id] = u; patchThumb(id); } else TH[id] = ''; });
+    }).catch(function () { /* dicoba lagi nanti */ }).then(function () { thRun = false; if (thQ.length) setTimeout(pumpThumbs, 150); });
+  }
+  function photoUrls(rows, prio) {
+    if (DEMO) return Promise.resolve();
+    var now = Date.now(), ids = [];
+    (prio || []).forEach(function (id) { ids.push(id); });
+    rows.slice().sort(function (a, b) { return (b.last_at || 0) - (a.last_at || 0); }).forEach(function (r) { if (r.photo) ids.push(r.id); });
+    var front = [];
+    ids.forEach(function (id) {
+      if (id in TH || (thTry[id] && now - thTry[id] < 30000)) return;
+      var k = thQ.indexOf(id); if (k >= 0) thQ.splice(k, 1);
+      if ((prio || []).indexOf(id) >= 0) front.push(id); else thQ.push(id);
+    });
+    thQ = front.concat(thQ);
+    var go = pumpThumbs();
+    // foto nilai baru: tunggu sebentar (maks. 1,2 dtk) supaya banner langsung berfoto
+    return front.length ? Promise.race([go, new Promise(function (r) { setTimeout(r, 1200); })]) : Promise.resolve();
+  }
+  var photoOf = function (x) { if (DEMO) return Demo.photo(x && x.photo); return x && TH[x.id]; };
   var initials = function (n) { return String(n).replace(/ – DUMMY TEST/g, '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); };
   function phHtml(x, cls, style) {
-    var p = photoOf(x.photo);
-    return '<div class="' + cls + '" style="' + (style || '') + (p ? ';background-image:url(\'' + esc(p) + '\')' : '') + '">' + (p ? '' : '<span>' + esc(initials(x.name)) + '</span>') + '</div>';
+    var p = photoOf(x);
+    return '<div class="' + cls + '" data-eid="' + esc(x.id) + '" style="' + (style || '') + (p ? ';background-image:url(\'' + p + '\')' : '') + '">' + (p ? '' : '<span>' + esc(initials(x.name)) + '</span>') + '</div>';
   }
   var ACH_MED = function (s) { return s >= 9 ? ['emas', 'Gold'] : s >= 8.5 ? ['perak', 'Silver'] : s > 0 ? ['perunggu', 'Bronze'] : null; };
   var trunc3 = function (x) { return Math.trunc(Math.round(x * 1e7) / 1e4) / 1000; };
@@ -950,7 +977,7 @@
       }
       if (cfgChanged) camKey = '';
       var wasMode = ST.mode; ST.mode = 'board';
-      return photoUrls(F.boards.flatMap(function (b) { return b ? (b.rows || []).map(function (r) { return r.photo; }) : []; })).then(function () {
+      return photoUrls(F.boards.flatMap(function (b) { return b ? (b.rows || []) : []; }), nw.map(function (x) { return x.id; })).then(function () {
         if (MOBILE) {
           renderM(); if (nw.length) toastM(nw[nw.length - 1]);
         } else {

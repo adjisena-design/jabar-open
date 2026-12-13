@@ -9,3 +9,7 @@
 --    kategori kotor (jo.jsheet_dirty) sehingga cache langsung dihitung ulang.
 --  * public_config (±3,5 dtk, 44 KB) dan public_medal_table (±1,2 dtk) di-cache 60 dtk lewat jo.pub_cached;
 --    fungsi aslinya dipindah ke jo.public_config_raw() dan jo.public_medal_table_raw(boolean).
+
+-- 13 Des 2026 10.10 WIB (migrasi hari1_live_thumbs): public.public_live_thumbs(p_ids uuid[]) mengembalikan
+-- {entry_id: photo_thumb} (data URL ±19 KB, maks. 40 per panggilan) hanya untuk entri yang punya nilai terkirim/terverifikasi
+-- (bukan latihan) di kategori yang sedang tayang. live.js memakai ini menggantikan signed URL foto penuh (±147 KB).
