@@ -1019,3 +1019,6 @@ body[data-page="panitia"] .tbl.tdres > thead th.tdres-at{z-index:7}}
 .jl-oth .jl-pic{filter:grayscale(1)}
 .jl-st.go{border:none;color:var(--muted);font-size:1.1rem}
 tr.jl-oth-tr td{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.025) 8px 16px);color:var(--muted)}
+/* peringkat per alat (13 Des) */
+.tdres td.tdres-sc i.tdres-rk{float:left;margin:1px 8px 0 0;font-size:.7rem;font-weight:700;color:var(--muted);background:var(--bg-2,#f4f1ee);border-radius:6px;padding:1px 5px}
+.tdres td.tdres-sc i.tdres-rk.top{color:#fff;background:var(--brand,#e9543c)}

@@ -895,6 +895,16 @@
     if (!R || (R.sessions || []).length < 2) return 0;
     return R.results.filter((r) => !r.team_only && r.total == null).length;
   }
+  // 13 Des: peringkat per alat dalam kategori (nilai sama = peringkat sama, berikutnya dilompati)
+  function appRanks(R) {
+    const out = {};
+    (R.apparatus || []).forEach((a) => {
+      const L = (R.results || []).map((r) => ({ id: r.entry_id, v: r.scores ? r.scores[a.code] : null })).filter((x) => x.v != null && x.v !== '' && !Number.isNaN(Number(x.v)))
+        .map((x) => ({ id: x.id, v: Math.round(Number(x.v) * 1000) })).sort((p, q) => q.v - p.v);
+      L.forEach((x, i) => { out[x.id + ':' + a.code] = i && L[i - 1].v === x.v ? out[L[i - 1].id + ':' + a.code] : i + 1; });
+    });
+    return out;
+  }
   function resultsPdf(doc, R, opts) {
     const { jsPDF } = window.jspdf;
     doc = doc || new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -941,6 +951,7 @@
     };
     head();
     const MED = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
+    const AR = appRanks(R);
     const ties = new Set(); rows.forEach((r, i) => { const o = rows.find((x, j) => j !== i && x.rank && x.rank === r.rank); if (o && r.rank) ties.add(r.entry_id); });
     const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
     const R2 = (t, x, w, yy) => doc.text(t, x + w - 2.4, yy, { align: 'right' });
@@ -957,6 +968,7 @@
         if (dns) { doc.setFontSize(7.8); R2('–', x, appW, y); x += appW; return; }
         const det = R.detail[r.entry_id + ':' + a.code];
         doc.setFontSize(7.8); R2(f3(r.scores[a.code]), x, appW, y);
+        const rk = AR[r.entry_id + ':' + a.code]; if (rk) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor(rk <= 3 ? 190 : 110, rk <= 3 ? 70 : 110, rk <= 3 ? 30 : 110); doc.text('#' + rk, x + 1.2, y); doc.setTextColor(0); doc.setFont('helvetica', 'normal'); }
         doc.setFontSize(5.4); doc.setTextColor(90);
         let sub = '';
         if (det && (det.db != null || det.da != null)) sub = `DB${f3(det.db)} DA${f3(det.da)} A${f3(det.a)} E${f3(det.e)}${det.pen ? ' P-' + f3(det.pen) : ''}`;
@@ -1031,6 +1043,7 @@
       const achT = R.results.some((r) => r.ach_medal);
       const wait = partialOf(R);
       const rowsT = wait ? R.results.filter((r) => r.total != null).sort((p, q) => q.total - p.total) : R.results;
+      const AR = appRanks(R);
       const sup = ME.role === 'owner' || ME.role === 'superadmin';
       box.innerHTML = `<section class="card"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(c.name_id)}</h2>
           ${c.td_confirmed_at ? `<span class="pill ok">Resmi · dikonfirmasi ${esc(c.td_confirmed_by_name || 'TD')} ${ctx.dt(c.td_confirmed_at)}</span>` : c.results_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum resmi</span>'}</div>
@@ -1040,7 +1053,7 @@
         ${wait ? `<p class="note warn small">Medali serba bisa belum ditentukan: <b>${wait} atlet</b> kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${achT ? 'Festival' : 'per alat (bila ada)'}. Tabel diurutkan menurut total sementara; atlet yang belum bertanding tidak ditampilkan.</p>` : ''}
         <div class="tbl-wrap tdres-wrap"><table class="tbl tdres"><thead><tr><th class="c">${wait ? 'No' : 'Per.'}</th><th class="tdres-at">Atlet · Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)} <span class="tdres-h">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th>${wait ? '' : `<th>${achT ? 'Serba bisa' : 'Medali'}</th>`}${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
         ${rowsT.map((r, i) => `<tr><td class="c"><span class="rank">${wait ? i + 1 : r.rank || '–'}</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>
-          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; return `<td class="r num tdres-sc"><b>${f3(r.scores[a.code])}</b>${d ? `<span>${a.code === 'VT' && r.vt1 != null ? 'L1 ' + f3(r.vt1) + ' · ' : ''}${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? `<i class="pill warn">${ST_LBL[d.status]}</i>` : ''}${d.flags && d.flags.length ? '<i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}` : ''}</td>`; }).join('')}
+          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; const rk = AR[r.entry_id + ':' + a.code]; return `<td class="r num tdres-sc">${rk ? `<i class="tdres-rk${rk <= 3 ? ' top' : ''}" title="Peringkat ${esc(a.code)}">#${rk}</i>` : ''}<b>${f3(r.scores[a.code])}</b>${d ? `<span>${a.code === 'VT' && r.vt1 != null ? 'L1 ' + f3(r.vt1) + ' · ' : ''}${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? `<i class="pill warn">${ST_LBL[d.status]}</i>` : ''}${d.flags && d.flags.length ? '<i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}` : ''}</td>`; }).join('')}
           <td class="r num"><strong>${f3(r.total)}</strong></td>${wait ? '' : `<td class="nowrap">${r.medal ? `<span class="medal ${r.medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>`}${achT ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td class="nowrap">${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td>${wait ? '' : '<td></td>'}${achT ? '<td></td><td></td>' : ''}</tr>`).join('')}</tbody></table></div>
         ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}
