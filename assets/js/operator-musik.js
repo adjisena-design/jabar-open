@@ -60,7 +60,30 @@
   .om-tabs button[aria-selected=true]{background:#e9543c;border-color:#e9543c;color:#fff}
   .om-tabs select{margin-left:auto;width:auto;min-width:200px;flex:0 0 auto}
   @media (max-width:560px){.om-tabs select{margin-left:0;width:100%}.om-ctl .btn{flex:1 1 auto}.om-vol{margin-left:0;width:100%}.om-vol input{flex:1}}
-  .om-list td{vertical-align:middle}
+
+  .om-tabs button small{font-weight:600;opacity:.7;margin-left:4px}
+  .card.oa{padding:0;overflow:hidden}
+  .oa-sum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 12px;font-size:.88rem;font-weight:700;color:var(--ink-2)}
+  .oa-k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px}.oa-k.bad{background:#d23b2b}.oa-k.warn{background:#d9a400}
+  .oa-g{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+  .oa-g .om-panel{min-width:26px;height:26px;font-size:.78rem;padding:0 7px;border-radius:8px}
+  .oa-g b{font-size:.92rem}.oa-g span:last-child{color:var(--muted);font-size:.86rem;font-weight:600}
+  .oa-r{display:grid;grid-template-columns:34px minmax(220px,1fr) minmax(0,1.6fr) auto auto;gap:16px;align-items:center;padding:9px 16px 9px 13px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+  .oa-r:last-child{border-bottom:0}
+  .oa-r.bad{background:#fdeeec;border-left-color:#d23b2b}
+  .oa-r.warn{background:#fff6dc;border-left-color:#d9a400}
+  .oa-r.done:not(.bad):not(.warn){opacity:.62}
+  .oa-no{font-weight:800;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+  .oa-who{min-width:0}.oa-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oa-who small{display:block;color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oa-mu{min-width:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .oa-note{flex-basis:100%;font-size:.8rem;line-height:1.35;font-weight:600}
+  .oa-r.bad .oa-note{color:#a8281b}.oa-r.warn .oa-note{color:#7a5600}
+  .pill.warn{background:#fdf0c4;color:#7a5600}
+  .oa-src{cursor:help}
+  .oa-pl{font-size:.8rem}
+  @media (max-width:760px){.oa-r{grid-template-columns:28px minmax(0,1fr) auto;row-gap:6px}.oa-mu{grid-column:2 / span 2}.oa-pl{grid-column:2}.oa-r .btn{grid-row:1;grid-column:3}}
+    .om-list td{vertical-align:middle}
   .om-list tr.done td{color:var(--muted)}
   .om-prog{font-size:.85rem;color:var(--muted);margin:4px 0 0}
   `;
@@ -280,16 +303,30 @@
 
     function drawAll() {
       const flt = ST.flt || 'semua';
-      const rows = ALL.filter((x) => flt === 'semua' || (flt === 'masalah' ? (x.m.status !== 'ok' || x.m.flagged) : flt === 'belum' ? !x.done : x.done));
-      body.innerHTML = `<div class="om-tabs">${[['semua', 'Semua'], ['masalah', 'Bermasalah'], ['belum', 'Belum diputar'], ['sudah', 'Sudah diputar']].map(([k, l]) => `<button type="button" data-f="${k}" aria-selected="${flt === k}">${l}</button>`).join('')}</div>
-        <div class="tbl-wrap"><table class="tbl om-list"><thead><tr><th>Panel</th><th>#</th><th>Atlet</th><th>Alat</th><th>Musik</th><th>Diputar</th><th></th></tr></thead><tbody>
-        ${rows.map((it) => `<tr class="${it.done ? 'done' : ''}"><td><span class="om-panel ${it.s.panel}" style="min-width:28px;height:28px;font-size:.8rem">${esc(it.s.panel)}</span></td><td>${esc(it.no || '')}</td>
-          <td><b>${esc(it.e.name)}</b><br><span class="tiny muted">${esc(it.e.club || '')} · ${esc(it.cat ? it.cat.name : '')}</span></td><td>${esc(APP_ID[it.app] || it.app)}</td>
-          <td>${it.m.status === 'ok' ? `<span class="pill ok">Siap</span>${it.m.source === 'upload' ? ' <span class="pill">Pengganti</span>' : ''}` : `<span class="pill bad">${it.m.status === 'pick' ? 'Pilih berkas' : 'Gagal'}</span>`}${it.m.flagged ? ' <span class="pill bad">Ditandai</span>' : ''}
-            ${it.m.note || it.m.flag_note ? `<br><span class="tiny muted">${esc(it.m.flag_note || it.m.note)}</span>` : ''}</td>
-          <td class="small">${it.e.status === 'dns' ? 'DNS' : it.last && it.last.action !== 'reset' ? esc(ctx.dt(it.last.at)) : '–'}</td>
-          <td><button type="button" class="btn btn-ghost btn-sm" data-go="${it.key}">Buka</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tidak ada.</td></tr>'}
-        </tbody></table></div>`;
+      const sev = (it) => (it.m.status !== 'ok' ? 'bad' : it.m.flagged ? 'warn' : '');
+      const rows = ALL.filter((x) => flt === 'semua' || (flt === 'masalah' ? !!sev(x) : flt === 'belum' ? !x.done : x.done));
+      const nBad = ALL.filter((x) => sev(x) === 'bad').length, nWarn = ALL.filter((x) => sev(x) === 'warn').length;
+      let lastG = '';
+      const auto = (n) => { const m = /folder: (.*)\. Mohon/.exec(n || ''); return m ? m[1] : ''; };
+      const row = (it) => {
+        const g = it.s.panel + '|' + it.s.id + '|' + it.app; let head = '';
+        if (g !== lastG) { lastG = g; head = `<div class="oa-g"><span class="om-panel ${it.s.panel}">${esc(it.s.panel)}</span><b>${esc(it.s.name)}</b><span>${esc(APP_ID[it.app] || it.app)}</span></div>`; }
+        const sv = sev(it); const ap = auto(it.m.note);
+        const pills = it.m.status === 'ok'
+          ? `<span class="pill ok">Siap</span>${it.m.source === 'upload' ? ' <span class="pill">Pengganti venue</span>' : ''}${ap ? ` <span class="pill oa-src" title="${esc(ap)}">Dari folder klub</span>` : ''}`
+          : `<span class="pill bad">${it.m.status === 'pick' ? 'Pilih berkas' : 'Belum ada musik'}</span>`;
+        const note = sv === 'bad' ? (it.m.note || '') : sv === 'warn' ? (it.m.flag_note || '') : '';
+        const played = it.e.status === 'dns' ? 'DNS' : it.last && it.last.action !== 'reset' ? esc(ctx.dt(it.last.at)) : '';
+        return head + `<div class="oa-r ${sv}${it.done ? ' done' : ''}">
+          <span class="oa-no">${esc(it.no || '')}</span>
+          <span class="oa-who"><b>${esc(it.e.name)}</b><small>${esc(it.e.club || '')} · ${esc(it.cat ? it.cat.name.replace(/^Ritmik /, '') : '')}</small></span>
+          <span class="oa-mu">${pills}${sv === 'warn' ? ' <span class="pill warn">Ditandai</span>' : ''}${note ? `<small class="oa-note">${esc(note)}</small>` : ''}</span>
+          <span class="oa-pl">${played ? `<span class="pill ok">Diputar ${played}</span>` : ''}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-go="${it.key}">Buka</button></div>`;
+      };
+      body.innerHTML = `<div class="om-tabs">${[['semua', 'Semua', ALL.length], ['masalah', 'Bermasalah', nBad + nWarn], ['belum', 'Belum diputar', ALL.filter((x) => !x.done).length], ['sudah', 'Sudah diputar', ALL.filter((x) => x.done).length]].map(([k, l, n]) => `<button type="button" data-f="${k}" aria-selected="${flt === k}">${l} <small>${n}</small></button>`).join('')}</div>
+        ${nBad || nWarn ? `<p class="oa-sum">${nBad ? `<span class="oa-k bad"></span>${nBad} belum ada musik` : ''}${nBad && nWarn ? ' · ' : ''}${nWarn ? `<span class="oa-k warn"></span>${nWarn} ditandai, perlu dicek` : ''}</p>` : ''}
+        <div class="card oa" style="padding:0">${rows.map(row).join('') || '<p class="empty">Tidak ada.</p>'}</div>`;
       body.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { ST.flt = b.dataset.f; drawAll(); });
       body.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { ST.sel = b.dataset.go; ST.view = 'putar'; drawTabs(); draw(); });
     }
