@@ -392,6 +392,31 @@
     const othLbl = (o) => [o.level, o.age_label].filter(Boolean).join(' · ') || o.cat_name;
     const jumpOther = async (cat, id) => { if (!(await leaveOk())) return; S.cat = String(cat); S.cur = id; const jc = v.querySelector('#jc'); if (jc) jc.value = S.cat; load(); };
     const bindOthers = (root) => root.querySelectorAll('[data-xcat]').forEach((b) => b.onclick = () => jumpOther(b.dataset.xcat, b.dataset.xid));
+    // 13 Des: verifikator menukar nilai satu alat antara dua atlet (nilai terisi ke atlet yang salah)
+    const swapFlow = async (e) => {
+      const appName = (D.apparatus.find((a) => a.code === S.app) || {}).id || S.app;
+      const sc = e.scores[S.app]; const f = (x) => (x && x.total != null ? f3(x.total) : 'kosong');
+      const same = (D.entries || []).filter((x) => x.entry_id !== e.entry_id && x.session_id === e.session_id && x.status === 'aktif');
+      const oth = (D.others || []).filter((o) => o.session_id === e.session_id && o.status === 'aktif');
+      const opt = same.map((x) => `<option value="${x.entry_id}">${x.start_order || ''} · ${esc(x.name)} · ${esc(x.club || '')} · ${appName}: ${f(x.scores[S.app])}</option>`).join('')
+        + (oth.length ? `<optgroup label="Kategori lain di sesi ini">${oth.map((o) => `<option value="${o.entry_id}">${o.start_order || ''} · ${esc(o.name)} · ${esc([o.level, o.age_label].filter(Boolean).join(' '))}</option>`).join('')}</optgroup>` : '');
+      const r = await ctx.dialog({ title: 'Tukar nilai dengan atlet lain', ok: 'Tukar nilai', okClass: 'btn-bad',
+        body: `<p class="small">Pakai bila nilai ${esc(appName)} terisi ke atlet yang salah. Nilai <b>${esc(e.name)}</b> (${f(sc)}) dan nilai atlet yang dipilih saling ditukar, lengkap dengan isian D/E/penalti. Status ikut pindah; nilai terverifikasi tetap terverifikasi atas nama Anda. Tercatat di log.</p>
+          <label class="field"><span class="f">Tukar dengan</span><select id="swb" required><option value="">Pilih atlet</option>${opt}</select></label>
+          <label class="field"><span class="f">Alasan</span><input id="swn" autocomplete="off" placeholder="mis. nilai No 84 dan 85 tertukar saat input"></label>`,
+        onOk: async (d) => {
+          const bId = d.querySelector('#swb').value; const note = d.querySelector('#swn').value.trim();
+          if (!bId) throw new Error('Pilih atlet yang nilainya tertukar.');
+          if (note.length < 3) throw new Error('Tulis alasan singkat.');
+          const res = await api('console_j_swap', { p_a: e.entry_id, p_b: bId, p_apparatus: S.app, p_note: note });
+          return { res, bId };
+        } });
+      if (!r) return false;
+      Object.entries(r.res.scores || {}).forEach(([id, scv]) => { const x = (D.entries || []).find((y) => y.entry_id === id); if (x) { if (scv) x.scores[S.app] = scv; else delete x.scores[S.app]; } });
+      ctx.toast('Nilai ditukar, live diperbarui.');
+      PG = null; drawApps(); drawSheet();
+      return true;
+    };
     const drawGroups = () => {
       const box = v.querySelector('#grps');
       const base = D.entries.filter((e) => !S.sess || String(e.session_id) === String(S.sess));
@@ -467,6 +492,7 @@
         if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
+        if (canVer && sc) btns.push(['swap', 'Tukar nilai', 'btn-ghost']);
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
         if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
       }
@@ -497,6 +523,7 @@
       const handle = async (act, fx) => {
         let note = null; let closed = false;
         if (act === 'dns') { dlg.close(); await new Promise((r) => setTimeout(r, 40)); setDns(e, true); return 'cancel'; }
+        if (act === 'swap') { dlg.close(); await new Promise((r) => setTimeout(r, 40)); await swapFlow(e); return 'cancel'; }
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
@@ -579,6 +606,7 @@
         if (kind === 'asjur' && st === 'submitted') btns.push(['unsubmit', 'Tarik kembali', 'btn-ghost']);
         if (canVer && st === 'submitted') btns.push(['return', 'Kembalikan ke asjur', 'btn-ghost']);
         if (sc && (canVer || (canEnter && st !== 'submitted'))) btns.push(['clear', 'Hapus nilai', 'btn-bad']);
+        if (canVer && sc) btns.push(['swap', 'Tukar nilai', 'btn-ghost']);
         if (canVer && st === 'verified') { btns.push(['unverify', 'Batalkan verifikasi', 'btn-ghost']); btns.push(['correct', 'Simpan koreksi', 'btn-primary']); }
         if (canEnter) { btns.push(['draft', 'Simpan draf', 'btn-ghost']); btns.push(['submit', 'Kirim', 'btn-primary morph jp-send']); }
         if (canVer && st !== 'verified') btns.push(['verify', VERIFY_LBL(st), 'btn-primary morph jp-verify']);
@@ -631,6 +659,7 @@
       const runAct = async (act, fx, keep) => {
         let note = null;
         if (act === 'dns' || act === 'undns') { setDns(e, act === 'dns'); return 'cancel'; }
+        if (act === 'swap') { if (!(await leaveOk())) return 'cancel'; await swapFlow(e); return 'cancel'; }
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : F.read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return 'cancel';
         if (['submit', 'verify'].includes(act) && slots) {

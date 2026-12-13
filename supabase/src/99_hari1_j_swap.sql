@@ -1,0 +1,2 @@
+-- 13 Des: public.console_j_swap(p_a, p_b, p_apparatus, p_note) -- verifikator menukar nilai satu alat antar dua atlet (sesi sama)
+-- diterapkan via migrasi hari1_j_swap; log aksi 'tukar' (jscore_log) dan 'tukar_nilai' (score_log)
