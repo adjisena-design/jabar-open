@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex, nofollow">
+<title>TV Ritmik · Jabar Open 2026</title>
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<style>
+/* 13 Des 2026: layar TV Ritmik (tata letak "Bola" panitia, warna Jabar Open).
+   Mengikuti musik yang terakhir diputar Operator Musik; nilai muncul begitu asisten juri mengirim. */
+:root{--or:#e9543c;--or-d:#c63f28;--ink:#7d2614;--navy:#13284a;--gold:#c9a227;--gold-lt:#fbf3d9;--line:#f1e2dc;--paper:#fbf5f3;--muted:#7a6660}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--navy);overflow:hidden}
+.tv{height:100vh;width:100vw;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:1.1vh;padding:1.6vh 1.8vw 1.4vh;
+  background:radial-gradient(rgba(233,84,60,.08) 1.4px,transparent 1.8px) 0 0/26px 26px,#fff}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.hd img{height:8.4vh;width:auto}
+.hd .r{justify-self:end}
+.hd h1{text-align:center;font-weight:900;font-size:4.3vh;line-height:1.05;letter-spacing:.02em;color:var(--navy)}
+.hd h1 small{display:block;font-size:3.2vh;color:var(--or);letter-spacing:.14em}
+.tag{position:fixed;top:1.2vh;right:1.2vw;background:var(--gold);color:#fff;font-weight:800;font-size:1.6vh;padding:.4vh .8vw;border-radius:99px;letter-spacing:.08em}
+.who{display:grid;grid-template-columns:15vh minmax(0,1fr);gap:1.4vw;align-items:stretch}
+.pic{width:15vh;height:20vh;border-radius:1.6vh;object-fit:cover;background:var(--paper);border:.4vh solid #fff;box-shadow:0 1vh 3vh -1.5vh rgba(125,38,20,.5);display:grid;place-items:center;font-weight:900;font-size:5vh;color:var(--ink)}
+.name{background:linear-gradient(100deg,var(--or),var(--or-d));color:#fff;border-radius:2vh;padding:1.6vh 2.4vw;display:flex;flex-direction:column;justify-content:center;min-width:0;box-shadow:0 1.4vh 3vh -2vh rgba(198,63,40,.7)}
+.name h2{font-size:clamp(4vh,8.6vh,10vh);font-weight:900;line-height:1.02;letter-spacing:-.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name p{font-size:2.4vh;font-weight:700;opacity:.92;margin-top:.6vh}
+.info{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1.1vw}
+.box{border-radius:1.6vh;padding:1.4vh 1.6vw;display:flex;align-items:center;gap:1vw;min-width:0}
+.club{background:#fff;border:.3vh solid var(--line);border-left:1.2vh solid var(--navy)}
+.club b{font-size:4vh;font-weight:900;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.club span{font-size:2.8vh;color:var(--muted);font-weight:700;white-space:nowrap}
+.app{background:var(--gold-lt);border:.3vh solid #ecd58c;justify-content:center}
+.app b{font-size:4.4vh;font-weight:900;color:#7a5a00;white-space:nowrap}
+.sc{display:grid;grid-template-columns:1fr 1fr 1.25fr;grid-template-rows:1fr 1fr 1fr;gap:1.1vh 1.1vw;min-height:0}
+.cell{background:#fff;border:.3vh solid var(--line);border-radius:1.6vh;display:flex;align-items:center;justify-content:space-between;padding:0 1.8vw;min-height:0}
+.cell i{font-style:normal;font-size:3.4vh;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.cell b{font-size:6.6vh;font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums}
+.cell.pen b{color:var(--or-d)}
+.cell.d{background:var(--paper)}
+.tot{grid-column:3;grid-row:1 / span 3;background:linear-gradient(160deg,var(--ink),#5a1a0d);color:#fff;border-radius:2.2vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;box-shadow:0 2vh 4vh -2.5vh rgba(90,26,13,.9)}
+.tot i{font-style:normal;font-size:3.2vh;font-weight:800;letter-spacing:.2em;opacity:.85}
+.tot b{font-size:17vh;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.tot.wait b{font-size:12vh;opacity:.55}
+.ft{display:flex;justify-content:space-between;align-items:center;font-size:2.1vh;color:var(--muted);font-weight:600}
+.ft .st{display:inline-flex;align-items:center;gap:.6vw;font-weight:800;color:var(--ink)}
+.ft .st::before{content:"";width:1.4vh;height:1.4vh;border-radius:50%;background:var(--or);animation:pulse 1.4s infinite}
+.ft .st.ok::before{background:#2e9e5b;animation:none}
+.ft .st.wait::before{background:var(--gold)}
+@keyframes pulse{50%{opacity:.25}}
+.idle{display:grid;place-items:center;text-align:center;align-content:center;gap:2vh;grid-row:2 / span 3}
+.idle img{height:20vh}
+.idle h2{font-size:6vh;font-weight:900;color:var(--navy)}
+.idle p{font-size:2.8vh;color:var(--muted);font-weight:600}
+/* animasi */
+.enter .name,.enter .pic{animation:inL .6s cubic-bezier(.2,.8,.2,1) both}
+.enter .info .box{animation:inU .55s .12s cubic-bezier(.2,.8,.2,1) both}
+.enter .cell,.enter .tot{animation:inU .5s cubic-bezier(.2,.8,.2,1) both}
+.enter .cell:nth-child(2){animation-delay:.05s}.enter .cell:nth-child(3){animation-delay:.1s}.enter .cell:nth-child(4){animation-delay:.15s}
+.reveal .cell b{animation:flip .55s cubic-bezier(.2,.8,.2,1) both}
+.reveal .cell:nth-child(2) b{animation-delay:.08s}.reveal .cell:nth-child(3) b{animation-delay:.16s}.reveal .cell:nth-child(4) b{animation-delay:.24s}
+.reveal .cell:nth-child(5) b{animation-delay:.32s}.reveal .cell:nth-child(6) b{animation-delay:.4s}
+.reveal .tot b{animation:pop .8s .55s cubic-bezier(.2,1.4,.3,1) both}
+.reveal .tot{animation:glow 1.6s .5s ease-out}
+@keyframes inL{from{opacity:0;transform:translateX(-4vw)}to{opacity:1;transform:none}}
+@keyframes inU{from{opacity:0;transform:translateY(3vh)}to{opacity:1;transform:none}}
+@keyframes flip{from{opacity:0;transform:rotateX(80deg)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(233,84,60,.8)}100%{box-shadow:0 0 0 4vh rgba(233,84,60,0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-aspect-ratio:4/3){ /* layar tegak / ponsel: sekadar tetap terbaca */
+  .tv{overflow:auto;height:auto;min-height:100vh}.name h2{font-size:5vh;white-space:normal}.tot b{font-size:10vh}.cell b{font-size:4.4vh}
+  .sc{grid-template-columns:1fr 1fr;grid-template-rows:none}.info{grid-template-columns:1fr}.club{flex-wrap:wrap}.club b{font-size:3.2vh;white-space:normal}.app b{font-size:3.2vh;white-space:normal}.hd h1{font-size:3vh}.hd h1 small{font-size:2.2vh}.hd img{height:6vh}.ft{flex-direction:column;align-items:flex-start;gap:.6vh}.tot{grid-column:1 / span 2;grid-row:auto;padding:3vh 0}html,body{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="tv" id="tv"><div class="idle"><p>Memuat…</p></div></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/vendor/supabase-2.117.2.js"></script>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search); var KEY = q.get('k') || ''; var TEST = q.get('test') === '1';
+  var C = window.JO_CONFIG; var sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: false } });
+  var el = document.getElementById('tv');
+  var cur = null; var photo = {}; var okAt = 0;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  // angka gaya Indonesia, dipotong 3 desimal (bukan dibulatkan), minimal 2 desimal
+  var fmt = function (v) { if (v == null || v === '') return '–,––'; var n = Math.trunc(Number(v) * 1000 + 1e-6) / 1000; var s = n.toFixed(3); if (s.slice(-1) === '0') s = s.slice(0, -1); return s.replace('.', ','); };
+  var ini = function (n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase(); };
+  var head = '<header class="hd"><img src="assets/img/brand/jabar-open.webp" alt="Jabar Open"><h1>JABAR OPEN 2026<small>RITMIK GIMNASTIK</small></h1><img class="r" src="assets/img/logo-gi-jabar.png" alt="Gimnastik Indonesia Jawa Barat"></header>';
+
+  function render(F, kind) {
+    var N = F.now;
+    if (!N) { el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Menunggu atlet berikutnya</h2><p>Gymnasium Arcamanik · Ritmik</p></div>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>'); return; }
+    var S = N.score || {}; var has = !!N.score;
+    var ph = photo[N.entry_id];
+    var st = !has ? '<span class="st">Sedang tampil</span>' : S.status === 'verified' ? '<span class="st ok">Nilai terverifikasi panitia</span>' : '<span class="st wait">Nilai sementara, belum diverifikasi panitia</span>';
+    var cell = function (k, v, cls) { return '<div class="cell ' + (cls || '') + '"><i>' + k + '</i><b>' + fmt(v) + '</b></div>'; };
+    el.className = 'tv ' + (kind || '');
+    el.innerHTML = head +
+      '<section class="who">' + (ph ? '<img class="pic" src="' + ph + '" alt="">' : '<div class="pic">' + esc(ini(N.name)) + '</div>') +
+        '<div class="name"><h2>' + esc(N.name) + '</h2><p>' + esc([N.category, N.panel ? 'Panel ' + N.panel : ''].filter(Boolean).join(' · ')) + '</p></div></section>' +
+      '<section class="info"><div class="box club"><b>' + esc(N.club || '') + '</b>' + (N.city ? '<span>· ' + esc(N.city) + '</span>' : '') + '</div><div class="box app"><b>' + esc(N.app_name || N.apparatus) + '</b></div></section>' +
+      '<section class="sc">' + cell('DB', S.db) + cell('A', S.a) + cell('DA', S.da) + cell('E', S.e) + cell('D', S.d, 'd') + cell('PENALTY', S.pen, 'pen') +
+        '<div class="tot' + (has ? '' : ' wait') + '"><i>TOTAL</i><b>' + (N.dns ? 'DNS' : fmt(S.total)) + '</b></div></section>' +
+      '<footer class="ft">' + st + '<span>Hasil resmi: gimnastikjabaropen2026.com/hasil.html</span></footer>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>');
+  }
+  function loadPhoto(id) {
+    if (!id || id in photo) return Promise.resolve();
+    photo[id] = '';
+    return sb.rpc('public_rg_tv_photo', { p_key: KEY, p_entry: id }).then(function (r) { if (r.data) photo[id] = r.data; });
+  }
+  var busy = false;
+  function pull() {
+    if (busy) return; busy = true;
+    sb.rpc('public_rg_tv', { p_key: KEY }).then(function (r) {
+      if (r.error) throw r.error;
+      var F = r.data; okAt = Date.now();
+      if (!F.rg_day && !TEST && !q.get('stay')) { location.replace('live.html' + location.search); return; }
+      var N = F.now;
+      var sig = N ? N.play_id + '|' + (N.score ? N.score.total + N.score.status + N.score.at : '') + '|' + N.dns : 'idle';
+      if (cur && cur.sig === sig) return;
+      var changed = !cur || !N || !cur.N || cur.N.play_id !== N.play_id;
+      var scored = !changed && N && N.score && !(cur.N && cur.N.score && cur.N.score.total === N.score.total);
+      cur = { sig: sig, N: N };
+      return loadPhoto(N && N.entry_id).then(function () { render(F, changed ? 'enter' : scored ? 'reveal' : ''); });
+    }).catch(function (e) {
+      if (!cur) el.innerHTML = head + '<div class="idle"><h2>Gagal memuat</h2><p>' + esc(e.message || e) + ' · dicoba lagi otomatis</p></div>';
+    }).then(function () { busy = false; });
+  }
+  if (!KEY) { el.innerHTML = '<div class="idle"><h2>Kunci venue tidak ada</h2><p>Buka lewat gimnastikjabaropen2026.com/tv-a atau /tv-b.</p></div>'; return; }
+  pull();
+  setInterval(pull, 3000);   // satu panggilan kecil tiap 3 detik per TV (2 TV)
+  // TV yang menyala lama: muat ulang halaman tiap pukul 00.05 agar ikut versi terbaru dan hari yang benar
+  setInterval(function () { var d = new Date(); if (d.getHours() === 0 && d.getMinutes() === 5) location.reload(); }, 60000);
+})();
+</script>
+</body>
+</html>

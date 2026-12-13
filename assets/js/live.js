@@ -33,6 +33,11 @@
     return !window.JO_LIVE_DEMO;
   })();
   var VENUE = !!KEY;
+  // 13 Des 2026: hari lomba Ritmik (17–18 Des), TV venue (tv-a/tv-b) pindah ke layar Ritmik yang mengikuti Operator Musik
+  var RG_DAYS = ['2026-12-17', '2026-12-18'];
+  var rgDay = function () { return RG_DAYS.indexOf(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) >= 0; };
+  if (VENUE && TV && !DEMO && rgDay()) { location.replace('rg-tv.html' + location.search); return; }
+  if (VENUE && TV && !DEMO) setInterval(function () { if (rgDay()) location.replace('rg-tv.html' + location.search); }, 60000);
   var DISC = (q.get('d') || '').toUpperCase() || null;
   var SLOT = Number(q.get('slot')) || 0;
   var SEL = q.get('kat') ? (q.get('m') === 'dummy' ? 'dummy' : 'real') + ':' + Number(q.get('kat')) : 'all';
