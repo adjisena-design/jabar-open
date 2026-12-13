@@ -1480,6 +1480,52 @@
   // =====================================================================
   //  BEREGU: tabel tim per level (lihat saja, semua kode), 12 Des 2026
   // =====================================================================
+  // 13 Des: PDF hasil beregu (per level: peringkat tim, total, anggota dan yang dihitung)
+  function teamsPdf(levels, counting, subtitle) {
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
+    const W = 210, M = 12, avail = W - 2 * M; let y = 14; let first = true;
+    const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
+    const MED = { 1: 'Emas', 2: 'Perak', 3: 'Perunggu' };
+    levels.forEach((L) => {
+      if (!first) doc.addPage(); first = false; y = 14;
+      const title = () => {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('JABAR OPEN 2026 · HASIL BEREGU', M, y);
+        doc.setFontSize(11); doc.text(`${DNM[L.discipline] || L.discipline} ${L.level}`, M, y + 6);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+        doc.text(`Gymnasium Arcamanik, Bandung · ${subtitle} · dicetak ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB · nilai terverifikasi, belum resmi`, M, y + 11);
+        doc.text(`Nilai tim = jumlah ${counting} total serba bisa terbaik anggota.`, M, y + 15); y += 21;
+      };
+      title();
+      if (!L.results.length) { doc.text('Belum ada tim.', M, y); return; }
+      L.results.forEach((r) => {
+        const need = 9 + r.members.length * 5.2 + 6;
+        if (y + Math.min(need, 60) > 285) { doc.addPage(); y = 14; title(); }
+        doc.setFillColor(19, 40, 74); doc.rect(M, y - 4.6, avail, 7.4, 'F'); doc.setTextColor(255);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(String(r.rank || '–'), M + 2, y);
+        doc.text(fit(r.name, 100, 10), M + 11, y);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.text(fit([r.club, r.region].filter(Boolean).join(' · '), 62, 7.4), M + 112, y);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(f3(r.total), W - M - 2, y, { align: 'right' });
+        doc.setTextColor(0); y += 6;
+        if (r.rank && r.rank <= 3) { doc.setFontSize(7.4); doc.setFont('helvetica', 'bold'); doc.text('Juara ' + r.rank + ' (' + MED[r.rank] + ')', M + 11, y); y += 4.4; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(90);
+        doc.text('Anggota', M + 11, y); doc.text('Kategori', M + 92, y); doc.text('Serba bisa', W - M - 22, y, { align: 'right' }); doc.text('Dihitung', W - M - 2, y, { align: 'right' });
+        doc.setTextColor(0); y += 4.4;
+        r.members.forEach((m, i) => {
+          if (y > 285) { doc.addPage(); y = 14; title(); }
+          if (m.counted) { doc.setFillColor(236, 246, 238); doc.rect(M + 9, y - 3.4, avail - 9, 5, 'F'); }
+          doc.setFont('helvetica', m.counted ? 'bold' : 'normal'); doc.setFontSize(7.8);
+          doc.text(fit(m.name + (m.athlete_no ? '  ' + m.athlete_no : ''), 78, 7.8), M + 11, y);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2); doc.text(fit(m.category || '', 66, 7.2), M + 92, y);
+          doc.setFontSize(7.8); doc.text(m.total != null ? f3(m.total) : '–', W - M - 22, y, { align: 'right' });
+          doc.text(m.counted ? 'Ya' : '', W - M - 2, y, { align: 'right' });
+          y += 5;
+        });
+        doc.setFontSize(6.6); doc.setTextColor(110); doc.text(`${r.n_scored}/${r.n_members} anggota sudah punya nilai.`, M + 11, y); doc.setTextColor(0); y += 7;
+      });
+    });
+    return doc;
+  }
   async function bereguPage(v, ctx) {
     const { esc, api } = ctx;
     const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
@@ -1491,7 +1537,15 @@
       S.teamLv = sel;
       const L = lv.find((x) => x.discipline + '|' + x.level === sel);
       const medal = (r) => (r.rank && r.rank <= 3 ? `<span class="medal ${['emas', 'perak', 'perunggu'][r.rank - 1]}"></span>` : '');
+      const sids = new Set(); lv.forEach((x) => x.results.forEach((r) => r.members.forEach((m) => { if (m.session_id) sids.add(String(m.session_id)); })));
+      const sessions = ((JC && JC.sessions) || []).filter((x) => sids.has(String(x.id)));
+      if (!S.teamSess || !sessions.some((x) => String(x.id) === String(S.teamSess))) S.teamSess = sessions.length ? String(currentSess(sessions) || sessions[0].id) : '';
       v.innerHTML = `<h1>Beregu</h1><p class="muted">Lihat saja. Nilai tim = jumlah ${T.counting} total serba bisa terbaik anggota, dari nilai yang sudah diverifikasi. Diperbarui otomatis.</p>
+        <section class="card" style="margin:0 0 16px"><div class="bar" style="margin:0;align-items:end">
+          ${sessions.length ? `<div class="field" style="min-width:220px"><label class="f" for="tps">PDF beregu per sesi</label><select id="tps">${sessOptions(sessions, S.teamSess, false)}</select></div>
+          <button class="btn btn-dark btn-sm" id="tsp">Unduh PDF sesi</button>` : ''}
+          <button class="btn btn-ghost btn-sm" id="tap">PDF semua beregu</button></div>
+          <p class="tiny muted" style="margin:6px 0 0">PDF sesi berisi semua level yang anggotanya tampil di sesi itu, dengan peringkat tim lengkap level tersebut. Nilai terverifikasi saat diunduh.</p></section>
         <div class="jtabs" role="tablist">${lv.map((x) => { const k = x.discipline + '|' + x.level; const n = x.results.length; return `<button type="button" role="tab" data-lv="${esc(k)}" aria-selected="${k === sel}">${esc(x.level)}<small>${esc(DNM[x.discipline] || x.discipline)} · ${n} tim</small></button>`; }).join('')}</div>
         <div class="tm-list">${L.results.map((r) => `<section class="card tm-card">
             <header class="tm-h"><span class="tm-rank">${r.rank || '–'}</span><div class="tm-t"><b>${esc(r.name)}</b><small>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</small></div>
@@ -1501,8 +1555,20 @@
             </tbody></table>
             <p class="tiny muted" style="margin:8px 0 0">${r.n_scored}/${r.n_members} anggota sudah punya nilai.</p></section>`).join('') || '<p class="empty">Belum ada tim.</p>'}</div>`;
       v.querySelectorAll('[data-lv]').forEach((b) => b.onclick = () => { sel = b.dataset.lv; draw(); });
+      const mk = async (btn, levels, sub, fname) => {
+        const t = btn.textContent; btn.disabled = true; btn.textContent = 'Membuat PDF…';
+        try { if (window.__joVendors) await window.__joVendors; if (!levels.length) { ctx.toast('Belum ada tim di pilihan ini.', 'bad'); return; } teamsPdf(levels, T.counting, sub).save(fname); }
+        catch (e) { ctx.toast(e.message, 'bad'); } finally { btn.disabled = false; btn.textContent = t; }
+      };
+      const tps = v.querySelector('#tps'); if (tps) tps.onchange = () => { S.teamSess = tps.value; };
+      const tsp = v.querySelector('#tsp');
+      if (tsp) tsp.onclick = () => { const sid = String(tps.value); const sx = sessions.find((x) => String(x.id) === sid);
+        mk(tsp, lv.filter((x) => x.results.some((r) => r.members.some((m) => String(m.session_id) === sid))), sx ? sessName(sx) : 'Sesi',
+          `beregu-${(sx ? sessName(sx) : 'sesi').toLowerCase().replace(/\s+/g, '-')}-${sx ? sx.day : ''}.pdf`); };
+      v.querySelector('#tap').onclick = (ev) => mk(ev.currentTarget, lv, 'Semua level', 'beregu-semua.pdf');
     };
     const load = async () => { T = await api('console_j_teams'); if (v.isConnected) draw(); };
+    try { await loadCats(ctx); } catch (e) {}
     ctx.loading(v); await load();
     ctx.setPageTimer(async () => { if (!v.isConnected) return; try { await load(); } catch (e) {} }, 15000);
   }
