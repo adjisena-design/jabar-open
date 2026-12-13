@@ -984,3 +984,12 @@ body[data-console="juri"] .tm-rank,body[data-console="juri"] .tm-tot .tm-box{bac
 .qf-chips button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
 .qf-chips button[aria-pressed="true"] b{background:rgba(255,255,255,.25);color:#fff}
 @media (max-width:600px){.qf .qf-cat,.qf .qf-app{flex:1 1 100%;max-width:none}}
+/* satu baris: kategori sempit di kiri, tombol alat sebaris (geser ke samping bila tidak muat) */
+.qf{flex-wrap:nowrap;align-items:flex-end}
+.qf .qf-cat{flex:0 1 340px;min-width:220px}
+.qf .qf-app{flex:1 1 auto;min-width:0}
+.qf-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.qf-chips::-webkit-scrollbar{display:none}
+.qf-chips button{flex:none;height:38px;white-space:nowrap}
+.qf .qf-cat select{height:38px}
+@media (max-width:600px){.qf{flex-wrap:wrap}.qf .qf-cat{flex:1 1 100%;max-width:none}}
