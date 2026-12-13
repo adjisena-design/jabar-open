@@ -36,6 +36,7 @@ html = f"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jabar Open 2026 · Live View (demo)</title>
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
 <style>
 {font_css}{css}
 </style>
