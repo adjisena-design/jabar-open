@@ -911,7 +911,8 @@
     if (opts && opts.newPage) doc.addPage();
     const c = R.category; const apps = R.apparatus; const W = 297, M = 10;
     let y = 14;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('JABAR OPEN 2026 · HASIL PERTANDINGAN', M, y);
+    const byRank = !!(opts && opts.byRank);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(byRank ? 'JABAR OPEN 2026 · PERINGKAT SERBA BISA' : 'JABAR OPEN 2026 · HASIL PERTANDINGAN', M, y);
     doc.setFontSize(11); doc.text(c.name_id, M, y + 6);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     doc.text(`Gymnasium Arcamanik, Bandung · dicetak ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB${c.td_confirmed_at ? ' · dikonfirmasi TD' : ' · DRAF untuk diperiksa TD'}`, M, y + 11);
@@ -924,7 +925,7 @@
     const base = wait ? R.results.filter((r) => r.total != null) : R.results.slice();
     const clubFirst = {}; base.forEach((r) => { const k = (r.session_id || '') + '|' + (r.group_no || '') + '|' + (r.club || ''); clubFirst[k] = Math.min(clubFirst[k] == null ? 1e9 : clubFirst[k], r.start_order || 1e9); });
     const perf = (r) => (wait ? -(r.total || 0) : (r.rank || 1e9) * 1e4 - (r.total || 0));
-    const rows = base.sort((p, q) => ((sesIdx[p.session_id] ?? 99) - (sesIdx[q.session_id] ?? 99)) || ((p.lane || 99) - (q.lane || 99)) || ((p.group_no || 99) - (q.group_no || 99))
+    const rows = byRank ? base.sort((p, q) => (perf(p) - perf(q))) : base.sort((p, q) => ((sesIdx[p.session_id] ?? 99) - (sesIdx[q.session_id] ?? 99)) || ((p.lane || 99) - (q.lane || 99)) || ((p.group_no || 99) - (q.group_no || 99))
       || (clubFirst[(p.session_id || '') + '|' + (p.group_no || '') + '|' + (p.club || '')] - clubFirst[(q.session_id || '') + '|' + (q.group_no || '') + '|' + (q.club || '')])
       || String(p.club || '').localeCompare(String(q.club || '')) || (perf(p) - perf(q)));
     const sesName = (id) => ((R.sessions || []).find((x) => x.id === id) || {}).name || '';
@@ -985,7 +986,7 @@
     let lastKey = null, zebra = 0;
     rows.forEach((r, i) => {
       const key = (r.session_id || '') + '|' + (r.lane || '') + '|' + (r.group_no || '');
-      if (key !== lastKey && (r.lane || r.group_label)) {
+      if (!byRank && key !== lastKey && (r.lane || r.group_label)) {
         if (y > 188) { doc.addPage(); y = 14; head(); }
         doc.setFillColor(233, 239, 248); doc.rect(M, y - 3.6, avail, 5.6, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor(19, 40, 74);
         doc.text([multiSes ? sesName(r.session_id) : '', r.lane ? 'Alur ' + r.lane : '', r.group_label ? 'Grup ' + r.group_label : ''].filter(Boolean).join(' · '), M + 1.2, y);
@@ -1011,7 +1012,7 @@
     }
     const tdName = (() => { for (const ss of ses) { const m = ro[ss.id]; if (m && m['*'] && m['*'].TD) return m['*'].TD.name; } return ''; })();
     y += 4; if (y > 185) { doc.addPage(); y = 20; }
-    doc.setFontSize(7); doc.text(wait ? 'Urutan: Alur, grup, klub, lalu total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Urutan: Alur, grup, klub, lalu peringkat. Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
+    doc.setFontSize(7); doc.text(byRank ? (wait ? 'Urutan: total serba bisa sementara, tertinggi di atas. Belum peringkat resmi: masih ada atlet kategori ini di sesi berikutnya. Rincian per alat: D, E, A, P = penalti.' : 'Urutan: peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. #n = peringkat per alat. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.') : wait ? 'Urutan: Alur, grup, klub, lalu total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Urutan: Alur, grup, klub, lalu peringkat. Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
     doc.text('Technical Delegate', W - M - 60, y + 6); doc.line(W - M - 60, y + 22, W - M, y + 22);
     doc.text(tdName || c.td_confirmed_by_name || '', W - M - 60, y + 26);
     return doc;
@@ -1587,7 +1588,8 @@
     if (!JC.categories.length) { v.innerHTML = '<h1>Serba bisa</h1><p class="note info">Tidak ada kategori hari ini.</p>'; return; }
     v.innerHTML = `<h1>Serba bisa</h1><p class="muted">Lihat saja. Peringkat serba bisa (jumlah semua alat) dari nilai yang sudah diverifikasi, dengan pemisah nilai seri dan batas klub yang sama seperti hasil resmi. Diperbarui otomatis.</p>
       <div class="bar">${sessions.length ? `<div class="field" style="min-width:220px"><label class="f" for="as">Sesi</label><select id="as">${sessOptions(sessions, S.aaSess, true)}</select></div>` : ''}
-        <div class="field" style="flex:1;min-width:240px"><label class="f" for="ac">Kategori</label><select id="ac">${catOptions(S.aaCat, inSess)}</select></div></div><div id="aab"></div>`;
+        <div class="field" style="flex:1;min-width:240px"><label class="f" for="ac">Kategori</label><select id="ac">${catOptions(S.aaCat, inSess)}</select></div>
+        <div class="aa-pdf" style="display:flex;gap:8px;align-self:end;flex-wrap:wrap"><button class="btn btn-dark btn-sm" id="aap">PDF kategori ini</button><button class="btn btn-ghost btn-sm" id="aaps">PDF semua kategori sesi</button></div></div><div id="aab"></div>`;
     const box = v.querySelector('#aab');
     const MED = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
     const load = async (quiet) => {
@@ -1598,20 +1600,39 @@
       const apps = R.apparatus; const res = R.results.filter((r) => !r.team_only);
       const ach = res.some((r) => r.ach_medal);
       const scored = res.filter((r) => r.n_scored > 0).length;
+      const wait = partialOf(R);
       box.innerHTML = `<section class="card aa-card"><header class="aa-h"><div><h2>${esc(R.category.name_id)}</h2><small>${scored} dari ${res.length} atlet punya nilai terverifikasi${R.pending ? ` · ${R.pending} nilai menunggu verifikasi` : ''}</small></div>
           ${R.category.td_confirmed_at ? '<span class="pill ok">Resmi</span>' : '<span class="pill">Belum resmi</span>'}</header>
-        <div class="tbl-wrap"><table class="tbl aa-tbl"><thead><tr><th class="c">Per.</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}</th>`).join('')}<th class="r">Serba bisa</th><th>${ach ? 'Medali SB' : 'Medali'}</th>${ach ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
-          ${res.map((r) => `<tr class="${r.rank && r.rank <= 3 ? 'aa-top' : ''}"><td class="c"><span class="aa-rk${r.rank && r.rank <= 3 ? ' r' + r.rank : ''}">${r.rank || '–'}</span></td>
+        ${wait ? `<p class="note warn" style="margin:0 0 10px">Peringkat sementara. ${wait} atlet kategori ini belum bertanding (sesi berikutnya), jadi medali serba bisa belum ditentukan.</p>` : ''}
+        <div class="tbl-wrap"><table class="tbl aa-tbl"><thead><tr><th class="c">${wait ? 'Per. sem.' : 'Per.'}</th><th>Atlet</th><th>Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)}</th>`).join('')}<th class="r">Serba bisa</th><th>${wait ? '' : ach ? 'Medali SB' : 'Medali'}</th>${ach ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
+          ${res.map((r) => `<tr class="${!wait && r.rank && r.rank <= 3 ? 'aa-top' : ''}"><td class="c"><span class="aa-rk${!wait && r.rank && r.rank <= 3 ? ' r' + r.rank : ''}">${r.rank || '–'}</span></td>
             <td><strong>${r.athletes.map((a) => esc(a.name)).join(' / ')}</strong>${r.athletes[0] && r.athletes[0].athlete_no ? ` <span class="tiny muted">${esc(r.athletes[0].athlete_no)}</span>` : ''}</td>
             <td class="small">${esc(r.club)}${r.capped ? ' <span class="pill warn" title="Batas pesenam per klub">batas klub</span>' : ''}</td>
             ${apps.map((a) => `<td class="r num">${f3(r.scores ? r.scores[a.code] : null)}${a.code === 'VT' && r.vt1 != null ? `<br><span class="tiny muted">SB: L1 ${f3(r.vt1)}</span>` : ''}</td>`).join('')}
             <td class="r num"><strong class="aa-tot">${f3(r.total)}</strong></td>
-            <td>${r.medal ? `<span class="medal ${r.medal}"></span> ${MED[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>
+            <td>${wait ? '' : r.medal ? `<span class="medal ${r.medal}"></span> ${MED[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>
             ${ach ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td>${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${MED[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
           ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td>${r.athletes.map((a) => esc(a.name)).join(' / ')}</td><td class="small">${esc(r.club)}</td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td>${ach ? '<td></td><td></td>' : ''}</tr>`).join('')}
         </tbody></table></div></section>`;
     };
     v.querySelector('#ac').onchange = (ev) => { S.aaCat = ev.target.value; load(); };
+    const mkPdf = async (btn, cats, fname) => {
+      const t = btn.textContent; btn.disabled = true; btn.textContent = 'Membuat PDF…';
+      try {
+        if (window.__joVendors) await window.__joVendors;
+        let doc = null;
+        for (const c of cats) {
+          const R = await api('console_td_results', { p_category: Number(c.id) });
+          if (!R.results.some((r) => r.total != null)) continue;
+          doc = resultsPdf(doc, R, { newPage: !!doc, byRank: true });
+        }
+        if (doc) doc.save(fname); else ctx.toast('Belum ada nilai terverifikasi.', 'bad');
+      } catch (e) { ctx.toast(e.message, 'bad'); } finally { btn.disabled = false; btn.textContent = t; }
+    };
+    const slug = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    v.querySelector('#aap').onclick = (ev) => { const c = JC.categories.find((x) => String(x.id) === String(S.aaCat)); if (c) mkPdf(ev.currentTarget, [c], `serba-bisa-${slug(c.name || c.name_id || c.code || c.id)}.pdf`); };
+    v.querySelector('#aaps').onclick = (ev) => { const sx = sessions.find((x) => String(x.id) === String(S.aaSess));
+      mkPdf(ev.currentTarget, JC.categories.filter(inSess), `serba-bisa-${sx ? slug(sessName(sx)) + '-' + sx.day : 'semua'}.pdf`); };
     const as = v.querySelector('#as');
     if (as) as.onchange = (ev) => { S.aaSess = ev.target.value; const jc = v.querySelector('#ac'); pickCat(); jc.innerHTML = catOptions(S.aaCat, inSess); jc.value = S.aaCat; load(); };
     await load();
