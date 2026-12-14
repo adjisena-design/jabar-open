@@ -45,6 +45,7 @@
     s_team_total: ['Nilai tim {v}', 'Team score {v}'],
     s_team_counted: ['dihitung', 'counted'],
     s_team_cert: ['Sertifikat Juara Beregu', 'Team champion certificate'],
+    s_cert_wait: ['Sertifikat segera tersedia untuk diunduh di halaman ini.', 'Certificates will be available to download here soon.'],
     s_team_wait: ['Peringkat beregu tampil di sini setelah hasil level ini dipublikasikan.', 'The team ranking appears here once results for this level are published.'],
     s_team_only_res: ['tidak diperingkat perorangan', 'not ranked individually'],
     s_music: ['Musik', 'Music'],
@@ -140,9 +141,9 @@
                 ${e.result.capped ? `<br><span class="muted">${esc(t('s_capped'))}</span>` : ''}
                 ${Object.keys(e.result.app_medals || {}).length ? `<br>${esc(t('s_app_medals'))}: ${Object.entries(e.result.app_medals).map(([k, m]) => `${esc(appName(k))} <span class="medal ${m}"></span> ${esc(t('medal_' + m))}`).join(', ')}` : ''}
 </div>
-              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+              ${(e.certificates || []).some((c) => c.athlete_id === a.id) ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
                 <button class="btn btn-ghost btn-sm" data-cert="${e.id}" data-ath="${a.id}">${esc(t('s_cert'))}</button>
-                ${Object.keys(e.result.app_medals || {}).map((k) => `<button class="btn btn-ghost btn-sm" data-cert="${e.id}" data-ath="${a.id}" data-app="${k}">${esc(t('s_cert_app', { a: appName(k) }))}</button>`).join('')}</div>` : ''}
+                ${Object.keys(e.result.app_medals || {}).map((k) => `<button class="btn btn-ghost btn-sm" data-cert="${e.id}" data-ath="${a.id}" data-app="${k}">${esc(t('s_cert_app', { a: appName(k) }))}</button>`).join('')}</div>` : `<p class="small muted" style="margin-top:8px">${esc(t('s_cert_wait'))}</p>`}` : ''}
           </div>`).join('')}
           ${aicBlock(a)}
         </div>`;

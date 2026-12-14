@@ -4008,6 +4008,8 @@
           <div class="actions"><button type="button" class="btn btn-ghost btn-sm" id="orph">Periksa berkas tak terpakai</button></div><div id="orphres"></div></section>
         <section class="card"><h2>Penanda tangan sertifikat</h2>
           <p class="small muted">PNG berlatar transparan atau putih.</p>
+          <label class="check"><input type="checkbox" data-sb="certificates_open" ${S.certificates_open ? 'checked' : ''}>Sertifikat bisa diunduh peserta</label>
+          <p class="tiny muted">Bila tidak dicentang, peserta tidak bisa mengunduh sertifikat di halaman status walau hasil sudah dipublikasikan. Unduhan panitia di Hasil &amp; medali tetap bisa.</p>
           ${[0, 1].map((i) => `<div class="sig-row"><div class="sig-prev" data-sigprev="${i}"></div><div style="flex:1;min-width:0"><div class="grid-2"><div class="field"><label class="f">Nama ${i + 1}</label><input data-sig="${i}" data-f="name" value="${esc(sig[i] ? sig[i].name : '')}"></div>
             <div class="field"><label class="f">Jabatan ${i + 1}</label><input data-sig="${i}" data-f="title" value="${esc(sig[i] ? sig[i].title : '')}"></div></div>
             <div class="row" style="gap:8px"><label class="btn btn-ghost btn-sm" style="position:relative;overflow:hidden">Unggah tanda tangan<input type="file" accept="image/png,image/jpeg" data-sigfile="${i}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
