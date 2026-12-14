@@ -489,7 +489,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1214d';
+  const MOD_V = '1214c';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -555,6 +555,7 @@
     ['serba-bisa', 'Serba bisa', () => !isOp(), jmod('serbabisa'), 'trophy', 'Pertandingan'],
     ['beregu', 'Beregu', () => !isOp(), jmod('beregu'), 'users', 'Pertandingan'],
     ['sim-startlist', 'Start list simulasi', () => isOwner() && !!ME.sim_enabled, jmod('simstart'), 'list', 'Pertandingan'],
+    ['perolehan', 'Perolehan medali', () => !isOp(), jmod('medali'), 'trophy', 'Pertandingan'],
     ['hasil', 'Hasil & medali', () => !isDummy() && (isSuper() || ME.role === 'td' || isTD() || isVerif()), pageJuriResults, 'trophy', 'Pertandingan'],
     ['layar', 'Layar live', () => !isOp(), jmod('layar'), 'tv', 'Live'],
     ['log', 'Log', () => isSuper() && !isDummy(), jmod('log'), 'log', 'Admin'],

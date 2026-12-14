@@ -1550,6 +1550,57 @@
     });
     return doc;
   }
+  // 14 Des: perolehan medali gabungan semua hari & kategori, per klub atau kab/kota
+  async function medalPage(v, ctx) {
+    const { esc, api } = ctx;
+    const APN2 = { VT: 'Meja lompat', UB: 'Palang bertingkat', BB: 'Balok', FX: 'Lantai', PH: 'Kuda pelana', SR: 'Gelang', PB: 'Palang sejajar', HB: 'Palang tunggal' };
+    const TYP = { sb: 'Serba bisa', alat: 'Per alat', festival: 'Festival', beregu: 'Beregu', mini: 'Mini' };
+    const DN = { WAG: 'Putri', MAG: 'Putra', RG: 'Ritmik', AER: 'Aerobik' };
+    const MEDN = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
+    const F = S.medF || (S.medF = { by: 'club', q: '', types: ['sb', 'alat', 'festival', 'beregu'], disc: '', open: '' });
+    let M = null;
+    const keyOf = (r) => (F.by === 'club' ? r.club : r.region) || (F.by === 'club' ? 'Perorangan' : 'Tanpa kab/kota');
+    const draw = () => {
+      const rows = M.rows.filter((r) => r.type !== 'pending' && F.types.includes(r.type) && (!F.disc || r.disc === F.disc));
+      const pend = M.rows.filter((r) => r.type === 'pending' && (!F.disc || r.disc === F.disc));
+      const discs = [...new Set(M.rows.map((r) => r.disc))];
+      const G = new Map();
+      rows.forEach((r) => { const k = keyOf(r); const g = G.get(k) || { k, emas: 0, perak: 0, perunggu: 0, mini: 0, list: [] }; if (r.type === 'mini') g.mini++; else g[r.medal]++; g.list.push(r); G.set(k, g); });
+      const q = F.q.trim().toLowerCase();
+      let list = [...G.values()].sort((x, y) => y.emas - x.emas || y.perak - x.perak || y.perunggu - x.perunggu || y.mini - x.mini || x.k.localeCompare(y.k));
+      let rk = 0; let prev = null; list.forEach((g, i) => { const sig = [g.emas, g.perak, g.perunggu].join('|'); if (sig !== prev) rk = i + 1; prev = sig; g.rk = rk; });
+      const shown = q ? list.filter((g) => g.k.toLowerCase().includes(q)) : list;
+      const tot = (g) => g.emas + g.perak + g.perunggu;
+      const sum = list.reduce((a, g) => ({ e: a.e + g.emas, p: a.p + g.perak, b: a.b + g.perunggu, m: a.m + g.mini }), { e: 0, p: 0, b: 0, m: 0 });
+      const showMini = F.types.includes('mini');
+      const det = (g) => g.list.slice().sort((x, y) => ['emas', 'perak', 'perunggu'].indexOf(x.medal) - ['emas', 'perak', 'perunggu'].indexOf(y.medal) || (x.cat || '').localeCompare(y.cat || ''))
+        .map((r) => `<tr><td><span class="medal ${r.medal}"></span> ${r.type === 'mini' ? 'Mini ' : ''}${MEDN[r.medal] || ''}</td><td><b>${esc(r.name || '')}</b>${r.no ? ` <span class="tiny muted">${esc(r.no)}</span>` : ''}${F.by === 'region' ? `<br><span class="tiny muted">${esc(r.club || '')}</span>` : ''}</td><td>${esc(TYP[r.type])}${r.app ? ' · ' + esc(APN2[r.app] || r.app) : ''}</td><td class="small">${esc(r.cat || '')}</td></tr>`).join('');
+      const scroll = window.scrollY;
+      v.innerHTML = `<h1>Perolehan medali</h1>
+        <p class="muted">Gabungan semua hari, sesi, dan kategori dari nilai yang sudah diverifikasi. Belum resmi sampai dikonfirmasi TD. Diperbarui tiap menit.</p>
+        <div class="medf">
+          <div class="field"><span class="f">Kelompokkan</span><div class="seg"><label><input type="radio" name="mby" value="club" ${F.by === 'club' ? 'checked' : ''}>Klub</label><label><input type="radio" name="mby" value="region" ${F.by === 'region' ? 'checked' : ''}>Kab/kota</label></div></div>
+          ${discs.length > 1 ? `<div class="field"><span class="f">Disiplin</span><div class="seg"><label><input type="radio" name="mdi" value="" ${!F.disc ? 'checked' : ''}>Semua</label>${discs.map((d) => `<label><input type="radio" name="mdi" value="${d}" ${F.disc === d ? 'checked' : ''}>${esc(DN[d] || d)}</label>`).join('')}</div></div>` : ''}
+          <div class="field" style="flex:1;min-width:200px"><label class="f" for="mq">Cari ${F.by === 'club' ? 'klub' : 'kab/kota'}</label><input id="mq" type="search" value="${esc(F.q)}" placeholder="mis. Unstoppable" autocomplete="off"></div>
+        </div>
+        <div class="qf-chips medt" role="group" aria-label="Jenis medali">${Object.keys(TYP).map((t) => `<button type="button" data-mt="${t}" aria-pressed="${F.types.includes(t)}">${TYP[t]}</button>`).join('')}</div>
+        <div class="medsum"><span><span class="medal emas"></span> ${sum.e} Emas</span><span><span class="medal perak"></span> ${sum.p} Perak</span><span><span class="medal perunggu"></span> ${sum.b} Perunggu</span>${showMini ? `<span>${sum.m} Mini</span>` : ''}<span class="muted">${list.length} ${F.by === 'club' ? 'klub' : 'kab/kota'}</span></div>
+        <div class="tbl-wrap"><table class="tbl medt-tbl"><thead><tr><th class="c">#</th><th>${F.by === 'club' ? 'Klub' : 'Kab/kota'}</th><th class="r">Emas</th><th class="r">Perak</th><th class="r">Perunggu</th><th class="r">Total</th>${showMini ? '<th class="r">Mini</th>' : ''}</tr></thead><tbody>
+          ${shown.length ? shown.map((g) => `<tr class="click${F.open === g.k ? ' open' : ''}" data-k="${esc(g.k)}"><td class="c">${g.rk}</td><td><b>${esc(g.k)}</b> <span class="tiny muted">${F.open === g.k ? 'tutup' : 'rincian'}</span></td><td class="r num">${g.emas}</td><td class="r num">${g.perak}</td><td class="r num">${g.perunggu}</td><td class="r num"><b>${tot(g)}</b></td>${showMini ? `<td class="r num">${g.mini}</td>` : ''}</tr>
+            ${F.open === g.k ? `<tr class="meddet"><td></td><td colspan="${showMini ? 6 : 5}"><table class="meddet-tbl"><tbody>${det(g)}</tbody></table></td></tr>` : ''}`).join('') : `<tr><td colspan="7" class="empty">Tidak ada ${F.by === 'club' ? 'klub' : 'kab/kota'} yang cocok.</td></tr>`}
+        </tbody></table></div>
+        ${pend.length ? `<p class="tiny muted" style="margin-top:10px">Belum dihitung (masih ada atlet yang belum bertanding): ${pend.map((x) => `${esc(x.cat)} (${x.n} belum bernilai)`).join(' · ')}. Medali festival tetap dihitung per atlet.</p>` : ''}`;
+      window.scrollTo(0, scroll);
+      v.querySelectorAll('[name=mby]').forEach((r) => r.onchange = () => { F.by = r.value; F.open = ''; F.q = ''; draw(); });
+      v.querySelectorAll('[name=mdi]').forEach((r) => r.onchange = () => { F.disc = r.value; draw(); });
+      const mq = v.querySelector('#mq'); mq.oninput = () => { F.q = mq.value; const pos = mq.selectionStart; draw(); const n = v.querySelector('#mq'); n.focus(); n.setSelectionRange(pos, pos); };
+      v.querySelectorAll('[data-mt]').forEach((b) => b.onclick = () => { const t = b.dataset.mt; F.types = F.types.includes(t) ? F.types.filter((x) => x !== t) : F.types.concat(t); if (!F.types.length) F.types = [t]; draw(); });
+      v.querySelectorAll('tr[data-k]').forEach((tr) => tr.onclick = () => { F.open = F.open === tr.dataset.k ? '' : tr.dataset.k; draw(); });
+    };
+    const load = async () => { M = await api('console_j_medals'); if (v.isConnected && !(document.activeElement && document.activeElement.id === 'mq')) draw(); };
+    ctx.loading(v); await load();
+    ctx.setPageTimer(async () => { try { await load(); } catch (e) {} }, 60000);
+  }
   async function bereguPage(v, ctx) {
     const { esc, api } = ctx;
     const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
@@ -1686,6 +1737,7 @@
     tutorial: (v, ctx) => tutorialPage(v, ctx),
     beregu: (v, ctx) => bereguPage(v, ctx),
     serbabisa: (v, ctx) => aaPage(v, ctx),
+    medali: (v, ctx) => medalPage(v, ctx),
     clubnotes: (box, ctx) => clubNotes(box, ctx),
   };
 })();
