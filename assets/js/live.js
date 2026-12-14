@@ -10,7 +10,7 @@
      &lay=1|2|3           paksa layout di perangkat ini (juga lewat tombol di bilah / tombol 1-2-3 / 0 = ikuti konsol)
      ?demo=1              data contoh (tanpa server), untuk presentasi; &cam=URL kamera contoh
    Sinyal: TV venue = Supabase Realtime kanal privat "jo-live:real"/"jo-live:dummy" (hanya terima) + polling 10 dtk.
-  Publik = polling 15 dtk saja, tanpa Realtime (14 Des 2026).
+  Publik = cek versi public_live_ver tiap 3 dtk, feed penuh hanya bila berubah (+ cadangan 30 dtk), tanpa Realtime (14 Des 2026).
    ===================================================================== */
 (function () {
   'use strict';
@@ -1090,7 +1090,22 @@
     if (ST.mode === 'full' || parked) return;
     clearTimeout(t); t = setTimeout(pull, VENUE || DEMO ? 0 : 300 + Math.random() * 2200);
   };
-  setInterval(function () { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 15000);
+  setInterval(function () { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 30000);
+  // 14 Des 2026: penonton publik cek "ada yang baru?" tiap 3 detik (±50 byte, tanpa Realtime).
+  // Feed penuh (±55 KB) hanya diunduh bila versi berubah, kursi lepas, atau tayangan dijeda. Polling 30 dtk di atas = cadangan.
+  var lastV = null, verBusy = false;
+  if (!VENUE && !DEMO) setInterval(function () {
+    if (verBusy || parked || document.hidden || ST.mode === 'full') return;
+    verBusy = true;
+    sb.rpc('public_live_ver', { p_client: CID }).then(function (r) {
+      var d = r && r.data; if (r.error || !d) return;
+      if (d.paused) { if (ST.mode !== 'paused') pull(); return; }
+      if (ST.mode === 'paused') { pull(); return; }
+      ST.okAt = Date.now();
+      if (!d.seat || d.v !== lastV) pull();
+      lastV = d.v;
+    }).catch(function () {}).then(function () { verBusy = false; });
+  }, 3000);
   setInterval(function () { var dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', !DEMO && Date.now() - ST.okAt > 45000); }, 5000);
   // tab tersembunyi > 2 menit: lepas kursi supaya penonton lain bisa masuk
   var hideT = null;
