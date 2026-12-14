@@ -442,7 +442,7 @@ async function rpcGuarded(fn, args, retried) {
     if (docIn) doc.addPage('a4', 'landscape');
     const W = 297, H = 210;
     const [logo, gi, koni, fgi, deco] = await Promise.all(['logo-jabar-open.png', 'logo-gi-jabar-cert.png', 'logo-koni-jabar.png', 'logo-fgi.png', 'cert-deco.png']
-      .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=3')));
+      .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=4')));
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
