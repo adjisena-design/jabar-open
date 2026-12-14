@@ -61,7 +61,7 @@
     ['2026-12-15', '7', '08.00 – 10.00', ['MAG'], 'MAG L1'],
     ['2026-12-15', '8', '10.30 – 12.00', ['WAG'], 'WAG L1 · 9+'],
     ['2026-12-15', '8', '10.30 – 12.00', ['WAG'], 'WAG L2 · 6-'],
-    ['2026-12-15', '9', '12.00 – 14.00', ['WAG'], 'WAG L2 · 7–8'],
+    ['2026-12-15', '9', '12.30 – 15.00', ['WAG'], 'WAG L2 · 7–8'],
   ];
   // Rincian waktu per sesi (kunci: hari|sesi|jam): [warm up, march in, kompetisi, penghargaan]
   const ART_PH = {
@@ -74,7 +74,7 @@
     '2026-12-14|6|14.00 – 16.15': ['14.00 – 14.30', '14.30 – 14.40', '14.40 – 16.15', '16.15 – 17.00'],
     '2026-12-15|7|08.00 – 10.00': ['08.00 – 08.30', '08.30 – 08.40', '08.40 – 10.00', '10.00 – 10.45'],
     '2026-12-15|8|10.30 – 12.00': ['10.30 – 11.00', '11.00 – 11.10', '11.10 – 12.00', '12.00 – 12.30'],
-    '2026-12-15|9|12.00 – 14.00': ['12.00 – 12.30', '12.30 – 12.40', '12.40 – 14.00', '14.00 – 14.40'],
+    '2026-12-15|9|12.30 – 15.00': ['12.30 – 13.00', '13.00 – 13.10', '13.10 – 15.00', '15.00 – 15.40'],
   };
   // Klub per sesi podium training (sesuai lembar panitia)
   // Klub per sesi podium training, nama lengkap (lembar panitia 041226 R2_1 + Devihana ke PT3, disetujui Bu Woro & Kang Fegie 5 Des; Malang Gymnastic Academy PT2 -> PT4, 12 Des)
@@ -223,7 +223,7 @@
       </table></div></section>`;
   }
   // ---------- start list per sesi (artistik) ----------
-  const PDF_V = '1214e';
+  const PDF_V = '1214f';
   const APPS = { WAG: ['VT', 'UB', 'BB', 'FX'], MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] };
   const APPN = { VT: ['Meja Lompat', 'Vault'], UB: ['Palang Bertingkat', 'Uneven Bars'], BB: ['Balok Keseimbangan', 'Beam'], FX: ['Lantai', 'Floor'],
     PH: ['Kuda Pelana', 'Pommel Horse'], SR: ['Gelang-gelang', 'Rings'], PB: ['Palang Sejajar', 'Parallel Bars'], HB: ['Palang Tunggal', 'High Bar'] };
