@@ -1506,9 +1506,9 @@
   // =====================================================================
   // 13 Des: PDF hasil beregu (per level: peringkat tim, total, anggota dan yang dihitung)
   function teamsPdf(levels, counting, subtitle) {
-    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
-    const W = 210, M = 12, avail = W - 2 * M; let y = 14; let first = true;
+    const W = 297, H = 210, M = 12, avail = W - 2 * M; let y = 14; let first = true;
     const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
     const MED = { 1: 'Emas', 2: 'Perak', 3: 'Perunggu' };
     levels.forEach((L) => {
@@ -1524,23 +1524,23 @@
       if (!L.results.length) { doc.text('Belum ada tim.', M, y); return; }
       L.results.forEach((r) => {
         const need = 9 + r.members.length * 5.2 + 6;
-        if (y + Math.min(need, 60) > 285) { doc.addPage(); y = 14; title(); }
+        if (y + Math.min(need, 60) > H - 12) { doc.addPage(); y = 14; title(); }
         doc.setFillColor(19, 40, 74); doc.rect(M, y - 4.6, avail, 7.4, 'F'); doc.setTextColor(255);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(String(r.rank || '–'), M + 2, y);
-        doc.text(fit(r.name, 100, 10), M + 11, y);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.text(fit([r.club, r.region].filter(Boolean).join(' · '), 62, 7.4), M + 112, y);
+        doc.text(fit(r.name, 140, 10), M + 11, y);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.text(fit([r.club, r.region].filter(Boolean).join(' · '), 90, 7.4), M + 155, y);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(f3(r.total), W - M - 2, y, { align: 'right' });
         doc.setTextColor(0); y += 6;
         if (r.rank && r.rank <= 3) { doc.setFontSize(7.4); doc.setFont('helvetica', 'bold'); doc.text('Juara ' + r.rank + ' (' + MED[r.rank] + ')', M + 11, y); y += 4.4; }
         doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(90);
-        doc.text('Anggota', M + 11, y); doc.text('Kategori', M + 92, y); doc.text('Serba bisa', W - M - 22, y, { align: 'right' }); doc.text('Dihitung', W - M - 2, y, { align: 'right' });
+        doc.text('Anggota', M + 11, y); doc.text('Kategori', M + 130, y); doc.text('Serba bisa', W - M - 22, y, { align: 'right' }); doc.text('Dihitung', W - M - 2, y, { align: 'right' });
         doc.setTextColor(0); y += 4.4;
         r.members.forEach((m, i) => {
-          if (y > 285) { doc.addPage(); y = 14; title(); }
+          if (y > H - 12) { doc.addPage(); y = 14; title(); }
           if (m.counted) { doc.setFillColor(236, 246, 238); doc.rect(M + 9, y - 3.4, avail - 9, 5, 'F'); }
           doc.setFont('helvetica', m.counted ? 'bold' : 'normal'); doc.setFontSize(7.8);
-          doc.text(fit(m.name + (m.athlete_no ? '  ' + m.athlete_no : ''), 78, 7.8), M + 11, y);
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2); doc.text(fit(m.category || '', 66, 7.2), M + 92, y);
+          doc.text(fit(m.name + (m.athlete_no ? '  ' + m.athlete_no : ''), 115, 7.8), M + 11, y);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2); doc.text(fit(m.category || '', 95, 7.2), M + 130, y);
           doc.setFontSize(7.8); doc.text(m.total != null ? f3(m.total) : '–', W - M - 22, y, { align: 'right' });
           doc.text(m.counted ? 'Ya' : '', W - M - 2, y, { align: 'right' });
           y += 5;
