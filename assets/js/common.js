@@ -441,15 +441,18 @@ async function rpcGuarded(fn, args, retried) {
     const doc = docIn || new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
     if (docIn) doc.addPage('a4', 'landscape');
     const W = 297, H = 210;
-    const logo = await imgData(relRoot() + 'assets/img/logo-jabar-open.png');
-    const org = await imgData(relRoot() + 'assets/img/logo-koni-gi-fgi.png');
+    const [logo, gi, koni, fgi] = await Promise.all(['logo-jabar-open.png', 'logo-gi-jabar-cert.png', 'logo-koni-jabar.png', 'logo-fgi.png']
+      .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=3')));
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
-    // semua logo sama tinggi (24 mm) dan sejajar atas-bawah
-    const LH = 24, LY = 24;
-    const lh = LH, lw = lh * logo.w / logo.h; doc.addImage(logo.data, 'PNG', 24, LY, lw, lh, 'jo-logo', 'FAST');
-    const oh = LH, ow = oh * org.w / org.h; doc.addImage(org.data, 'PNG', W - 24 - ow, LY, ow, oh, 'jo-org3', 'FAST');
+    // kiri: Jabar Open + GI Jawa Barat; kanan: KONI Jawa Barat + FGI pusat. Semua berpusat pada satu garis tengah.
+    // Jabar Open & KONI sama tinggi; GI Jawa Barat & FGI sama lebar (logo resminya berbeda perbandingan).
+    const YC = 35, LH = 24, GAP = 7, GIH = 20, LOGOW = GIH * gi.w / gi.h;
+    const put = (im, key, x, h) => { const w = h * im.w / im.h; doc.addImage(im.data, 'PNG', x, YC - h / 2, w, h, key, 'FAST'); return w; };
+    let lx = 24; lx += put(logo, 'jo-logo', lx, LH) + GAP; put(gi, 'jo-gi', lx, GIH);
+    const fh = LOGOW * fgi.h / fgi.w; const kw = LH * koni.w / koni.h;
+    put(fgi, 'jo-fgi', W - 24 - LOGOW, fh); put(koni, 'jo-koni', W - 24 - LOGOW - GAP - kw, LH);
     const winner = !!c.team || !!c.medal || !!c.mini || !!c.priangan_medal;
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(34);
     doc.text('Sertifikat', W / 2, 62, { align: 'center' });
