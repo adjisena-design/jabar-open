@@ -1,0 +1,2 @@
+-- 14 Des: verifikator boleh membuka & mengubah sesi hari sebelumnya (wajib catatan), penanda 'changes' di lembar & hasil
+-- migrasi: hari2_verif_past_sessions, hari2_verif_past_save_flag, hari2_td_results_changes

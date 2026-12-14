@@ -15,6 +15,10 @@
 
   const f3 = (v) => (v == null || v === '' ? '–' : Number(v).toFixed(3));
   const f1 = (v) => (v == null || v === '' ? '–' : Number(v).toFixed(Number(v) % 1 === 0 ? 1 : 3).replace(/0+$/, '').replace(/\.$/, '.0'));
+  // 14 Des: penanda nilai yang diubah setelah verifikasi (koreksi / tukar / batal verifikasi), dengan catatan
+  const CHG_ACT = { koreksi: 'Koreksi', tukar: 'Tukar', batal_verifikasi: 'Batal verifikasi' };
+  const chgTitle = (ch) => (ch || []).map((c) => `${CHG_ACT[c.action] || c.action}${c.old != null || c.new != null ? ` ${c.old != null ? Number(c.old).toFixed(3) : '–'} → ${c.new != null ? Number(c.new).toFixed(3) : '–'}` : ''}${c.by ? ' oleh ' + c.by : ''}${c.at ? ' (' + new Date(c.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : ''}${c.reason ? ': ' + c.reason : ''}`).join('\n');
+  const chgBadge = (ch, esc) => (ch && ch.length ? ` <span class="pill warn chg" title="${esc(chgTitle(ch))}">Diubah${ch.length > 1 ? ' ' + ch.length + 'x' : ''}</span>` : '');
   const pill = (st) => (st ? `<span class="pill ${ST_CLS[st]}">${ST_LBL[st]}</span>` : '<span class="pill">Belum diisi</span>');
   const num = (s) => { const t = String(s == null ? '' : s).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
 
@@ -299,12 +303,17 @@
   const GEN_D = { MAG: 'Putra', WAG: 'Putri' };
   const sessStart = (x) => (x && x.day && x.start_time ? new Date(`${x.day}T${x.start_time.slice(0, 5)}:00+07:00`) : null);
   const sessLive = (x) => { const t = sessStart(x); if (!t) return false; const now = Date.now(); const end = new Date(`${x.day}T00:00:00+07:00`).getTime() + 864e5; return now >= t.getTime() - 30 * 6e4 && now < end; };
+  // 14 Des: sesi hari sebelumnya (verifikator boleh melihat & mengubah dengan catatan)
+  const sessDay = (sid) => { const x = ((JC && JC.sessions) || []).find((y) => String(y.id) === String(sid)); return x ? x.day : null; };
+  const pastE = (e) => !!(JC && !JC.full && JC.today && e && sessDay(e.session_id) && sessDay(e.session_id) < JC.today);
   const hhmm = (x) => (x.start_time ? x.start_time.slice(0, 5).replace(':', '.') : '');
   const sessName = (x) => [x.name, JC && (JC.disciplines || []).length > 1 ? GEN_D[x.discipline] || '' : ''].filter(Boolean).join(' ');
   const sessLabel2 = (x) => [sessName(x), hhmm(x)].filter(Boolean).join(' · ');
   // sesi aktif: sesi hari ini yang terakhir sudah dimulai (30 menit sebelum jam mulai), selain itu sesi hari ini berikutnya
   function currentSess(list) {
-    const open = list.filter((x) => !x.locked);
+    const open0 = list.filter((x) => !x.locked);
+    const td = JC && JC.today ? open0.filter((x) => x.day === JC.today) : [];
+    const open = td.length ? td : open0;
     if (!open.length) return '';
     const now = Date.now();
     const started = open.filter((x) => sessStart(x) && sessStart(x).getTime() - 30 * 6e4 <= now);
@@ -367,7 +376,9 @@
       const list = sx ? [sx] : sessions.filter((x) => !x.locked);
       const jm = (JC.jmode || {}).mode || 'auto';
       if (jm !== 'auto') { box.innerHTML = ''; return; }   // mode manual owner: pita di atas konsol
-      const pr = !JC.full && kind !== 'pantau' && list.length && !list.some(sessLive);
+      const pr = !JC.full && kind !== 'pantau' && list.length && !list.some(sessLive) && !list.every((x) => JC.today && x.day < JC.today);
+      const past = !JC.full && list.length && list.every((x) => JC.today && x.day < JC.today);
+      if (past) { box.innerHTML = `<div class="note info" style="margin:0 0 14px"><b>Sesi hari sebelumnya (${esc(JO.fmtDate(list[0].day, { weekday: "long", day: "numeric", month: "short" }))}).</b> Mode tinjau ulang: setiap perubahan, verifikasi, atau penghapusan wajib diberi catatan, tercatat di log, dan nilainya ditandai <b>Diubah</b>.</div>`; return; }
       box.innerHTML = pr ? `<div class="note warn" style="margin:0 0 14px"><b>Mode latihan.</b> ${sx ? esc(sessLabel2(sx)) + ' belum dimulai.' : 'Sesi hari ini belum dimulai.'} Nilai yang diisi sekarang tidak tampil di live, tidak masuk hasil, dan terhapus otomatis 10 menit setelah tidak ada aktivitas. Mulai ${sx ? esc(hhmm({ start_time: new Date(sessStart(sx).getTime() - 30 * 6e4).toTimeString().slice(0, 5) })) : '30 menit sebelum sesi'} semua nilai resmi dan permanen.</div>` : '';
     };
     const drawApps = () => {
@@ -465,7 +476,7 @@
             ${rg ? `<td class="r num">${sc ? f3(sv(sc.slots, 'DB')) : ''}</td><td class="r num">${sc ? f3(sv(sc.slots, 'DA')) : ''}</td><td class="r num">${sc ? f3(sc.a) : ''}</td><td class="r num">${sc ? f3(sc.e) : ''}</td>`
               : `<td class="r num">${sc ? f3(sc.d) : ''}</td><td class="r num">${sc ? (fest ? fE(sc.e) : f3(sc.e)) : ''}</td>${withA ? `<td class="r num">${sc ? f3(sc.a) : ''}</td>` : ''}`}
             <td class="r num">${sc && Number(sc.pen) ? '-' + f3(sc.pen) : ''}</td><td class="r num"><strong>${sc ? f3(sc.total) : ''}</strong></td>
-            <td>${pill(sc && sc.status)}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${fl ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}${sc && sc.status === 'returned' && sc.note ? `<br><span class="tiny" style="color:var(--bad)">${esc(sc.note)}</span>` : ''}</td></tr>`; }).join('')}
+            <td>${pill(sc && sc.status)}${sc ? chgBadge(sc.changes, esc) : ''}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${fl ? ' <span class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</span>' : ''}${sc && sc.status === 'returned' && sc.note ? `<br><span class="tiny" style="color:var(--bad)">${esc(sc.note)}</span>` : ''}</td></tr>`; }).join('')}
         </tbody></table></div>
         <p class="tiny muted" style="margin-top:8px">Panel ${esc(S.app)}: ${panel.slots.map((x) => esc(x.label)).join(', ')}${runs > 1 ? ` · ${runs} lompatan, nilai alat = rata-rata Nilai Akhir` : ''}. ${rg ? 'D = DB + DA; Total score = DB + DA + A + E − Penalty' : fest ? 'Festival: D = 10 (otomatis); Nilai Akhir = D − E (pengurangan) − Penalti.' : `${art ? 'Rerata' : 'D, E, A'} = rata-rata isian (4 isian atau lebih: tertinggi dan terendah dibuang)${panel.e_mode === 'deduction' ? `; E = ${panel.e_base} − rata-rata pengurangan` : ''}; Pen = jumlah.`}</p>`;
       bindOthers(sheetBox);
@@ -506,7 +517,7 @@
         .concat(rs['*'] && rs['*'].TD ? [`TD: ${esc(rs['*'].TD.name)}`] : []);
       dlg.style.maxWidth = 'min(860px, calc(100% - 24px))';
       dlg.innerHTML = `<form method="dialog" novalidate class="jed"><div class="dlg-head"><h2 style="margin:0;font-size:1.15rem">${esc(e.name)}</h2>
-          <div class="small muted">${esc(e.club || '')} · ${esc(appName)} · ${pill(st)}</div></div>
+          <div class="small muted">${esc(e.club || '')} · ${esc(appName)} · ${pill(st)}${sc ? chgBadge(sc.changes, esc) : ''}</div>${sc && sc.changes && sc.changes.length ? `<div class="tiny" style="margin-top:4px;white-space:pre-line;color:var(--warn-ink,#8a5a00)">${esc(chgTitle(sc.changes))}</div>` : ''}</div>
         <div class="dlg-body">
           ${st === 'returned' && sc.note ? `<p class="note bad small">Dikembalikan verifikator: ${esc(sc.note)}</p>` : ''}
           ${sc && sc.verified_by ? `<p class="small muted">Diverifikasi ${esc(sc.verified_by)} ${ctx.dt(sc.verified_at)}${sc.entered_by ? ` · diisi ${esc(sc.entered_by)}` : ''}</p>` : sc && sc.entered_by ? `<p class="small muted">Diisi ${esc(sc.entered_by)} ${ctx.dt(sc.updated_at)}</p>` : ''}
@@ -529,7 +540,8 @@
         const slots = ['unsubmit', 'return', 'unverify', 'clear'].includes(act) ? null : read();
         if (['submit', 'verify', 'correct'].includes(act) && !F.guard()) return;
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
-        const needNote = fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified');
+        const pastOnly = pastE(e) && act !== 'draft' && !(fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified'));
+        const needNote = fixAsj || pastOnly || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified');
         if (['submit', 'verify'].includes(act) && slots) {
           const fl = calc(panel, slots).flags;
           if (fl.length) {
@@ -542,7 +554,7 @@
         }
         if (needNote) {
           dlg.close(); closed = true; await new Promise((r) => setTimeout(r, 40));
-          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
+          note = await ctx.askReason(pastOnly ? 'Catatan perubahan (sesi hari sebelumnya)' : fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
             fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3, intro: act === 'correct' && slots ? `Nilai lama ${f3((sc || {}).total)} akan ditimpa menjadi ${f3(calc(panel, slots).total)}. Tercatat di log atas nama Anda.` : undefined });
           if (note == null) { openEditor(e, slots || undefined); return 'cancel'; }
         } else if (!closed) {
@@ -631,7 +643,7 @@
             const x = m.x; const k = rows.indexOf(x); return `<li><button type="button" data-go="${x.entry_id}" aria-current="${k === i}" class="${x.status !== 'aktif' ? 'off' : ''}">
             <span class="jl-n">${ON(x) || k + 1}</span>${(x.athletes && x.athletes[0]) ? pic(x.athletes[0], 'jl-pic') : `<span class="jl-pic ini"><b>${esc(ini(x.name))}</b></span>`}<span class="jl-nm">${esc(x.name)}<small>${esc(x.club || '')}</small></span>${dot(x)}</button></li>`; }).join('')}</ol></aside>
         <section class="card jp-main">
-          <div class="jp-top"><span class="jp-count">Atlet <b>${i + 1}</b> dari ${rows.length}</span><span>${pill(st)}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${dns ? ' <span class="pill bad">DNS, tidak tampil</span>' : ''}</span></div>
+          <div class="jp-top"><span class="jp-count">Atlet <b>${i + 1}</b> dari ${rows.length}</span><span>${pill(st)}${sc ? chgBadge(sc.changes, esc) : ''}${sc && sc.practice ? ' <span class="pill">Latihan</span>' : ''}${dns ? ' <span class="pill bad">DNS, tidak tampil</span>' : ''}</span></div>
           ${ath.map(idBlock).join('')}
           ${solo ? '' : `<p class="jp-club" style="margin:6px 0 0">${esc(e.club || '')}</p>`}
           <div class="jp-cat"><span>${esc(D.category.name)}</span>${where ? `<span>${esc(where)}</span>` : ''}</div>
@@ -669,8 +681,9 @@
             body: `<p>Rerata / Nilai Akhir berikut diketik manual, bukan hitungan otomatis. Tercatat di log dan terlihat oleh verifikator dan TD.</p><ul>${fl.map((f) => `<li>${esc(flagText(f, panel.runs || 1))}</li>`).join('')}</ul>` }))) return 'cancel';
         }
         const fixAsj = act === 'verify' && st === 'submitted' && slots && slotsChanged((e.scores[S.app] || {}).slots, slots);
-        if (fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
-          note = await ctx.askReason(fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
+        const pastOnly = pastE(e) && act !== 'draft' && !(fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified'));
+        if (pastOnly || fixAsj || ['return', 'unverify', 'correct'].includes(act) || (act === 'clear' && st === 'verified')) {
+          note = await ctx.askReason(pastOnly ? 'Catatan perubahan (sesi hari sebelumnya)' : fixAsj ? 'Nilai berbeda dengan kertas juri' : act === 'return' ? 'Kembalikan ke asisten juri' : act === 'unverify' ? 'Batalkan verifikasi' : act === 'correct' ? 'Timpa nilai terverifikasi' : 'Hapus nilai terverifikasi',
             fixAsj ? 'Alasan (mis. E2 di kertas 8,40, terketik 8,04)' : act === 'return' ? 'Catatan (mis. E2 salah ketik, cek lembar juri)' : 'Alasan', { min: act === 'return' ? 2 : 3, intro: act === 'correct' && slots ? `Nilai lama ${f3((sc || {}).total)} akan ditimpa menjadi ${f3(calc(panel, slots).total)}. Tercatat di log atas nama Anda.` : undefined });
           if (note == null) return 'cancel';
         }
@@ -1064,7 +1077,7 @@
         ${wait ? `<p class="note warn small">Medali serba bisa belum ditentukan: <b>${wait} atlet</b> kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${achT ? 'Festival' : 'per alat (bila ada)'}. Tabel diurutkan menurut total sementara; atlet yang belum bertanding tidak ditampilkan.</p>` : ''}
         <div class="tbl-wrap tdres-wrap"><table class="tbl tdres"><thead><tr><th class="c">${wait ? 'No' : 'Per.'}</th><th class="tdres-at">Atlet · Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)} <span class="tdres-h">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th>${wait ? '' : `<th>${achT ? 'Serba bisa' : 'Medali'}</th>`}${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
         ${rowsT.map((r, i) => `<tr><td class="c"><span class="rank">${wait ? i + 1 : r.rank || '–'}</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>
-          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; const rk = AR[r.entry_id + ':' + a.code]; return `<td class="r num tdres-sc">${rk ? `<i class="tdres-rk${rk <= 3 ? ' top' : ''}" title="Peringkat ${esc(a.code)}">#${rk}</i>` : ''}<b>${f3(r.scores[a.code])}</b>${d ? `<span>${a.code === 'VT' && r.vt1 != null ? 'L1 ' + f3(r.vt1) + ' · ' : ''}${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? `<i class="pill warn">${ST_LBL[d.status]}</i>` : ''}${d.flags && d.flags.length ? '<i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}` : ''}</td>`; }).join('')}
+          ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; const rk = AR[r.entry_id + ':' + a.code]; return `<td class="r num tdres-sc">${rk ? `<i class="tdres-rk${rk <= 3 ? ' top' : ''}" title="Peringkat ${esc(a.code)}">#${rk}</i>` : ''}<b>${f3(r.scores[a.code])}</b>${d ? chgBadge(d.changes, esc) : ''}${d ? `<span>${a.code === 'VT' && r.vt1 != null ? 'L1 ' + f3(r.vt1) + ' · ' : ''}${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? `<i class="pill warn">${ST_LBL[d.status]}</i>` : ''}${d.flags && d.flags.length ? '<i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}` : ''}</td>`; }).join('')}
           <td class="r num"><strong>${f3(r.total)}</strong></td>${wait ? '' : `<td class="nowrap">${r.medal ? `<span class="medal ${r.medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>`}${achT ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td class="nowrap">${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td>${wait ? '' : '<td></td>'}${achT ? '<td></td><td></td>' : ''}</tr>`).join('')}</tbody></table></div>
         ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}
