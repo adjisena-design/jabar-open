@@ -303,7 +303,7 @@ async function rpcGuarded(fn, args, retried) {
     const f = document.createElement('footer');
     f.className = 'footer';
     f.innerHTML = `<div class="footer-in">
-      <div class="logos"><img class="jo" src="${base}assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246"><img src="${base}assets/img/logo-koni-gi.png" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="520" height="172"></div>
+      <div class="logos"><img class="jo" src="${base}assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246"><img src="${base}assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240"></div>
       <div><div data-i18n="footer_org"></div>
       <div><span data-i18n="footer_contact"></span>: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a> · Instagram <a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener">@gimnastikjabar</a></div>
       <div><a href="${base}juri.html" data-i18n="footer_jury"></a> · <a href="${base}verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
@@ -442,12 +442,12 @@ async function rpcGuarded(fn, args, retried) {
     if (docIn) doc.addPage('a4', 'landscape');
     const W = 297, H = 210;
     const logo = await imgData(relRoot() + 'assets/img/logo-jabar-open.png');
-    const org = await imgData(relRoot() + 'assets/img/logo-koni-gi.png');
+    const org = await imgData(relRoot() + 'assets/img/logo-koni-gi-fgi.png');
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
     const lw = 46, lh = lw * logo.h / logo.w; doc.addImage(logo.data, 'PNG', 24, 22, lw, lh, 'jo-logo', 'FAST');
-    const ow = 62, oh = ow * org.h / org.w; doc.addImage(org.data, 'PNG', W - 24 - ow, 26, ow, oh, 'jo-org', 'FAST');
+    const oh = 19, ow = oh * org.w / org.h; doc.addImage(org.data, 'PNG', W - 24 - ow, 27, ow, oh, 'jo-org3', 'FAST');
     const winner = !!c.team || !!c.medal || !!c.mini || !!c.priangan_medal;
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(34);
     doc.text('Sertifikat', W / 2, 62, { align: 'center' });
