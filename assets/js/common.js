@@ -441,11 +441,13 @@ async function rpcGuarded(fn, args, retried) {
     const doc = docIn || new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
     if (docIn) doc.addPage('a4', 'landscape');
     const W = 297, H = 210;
-    const [logo, gi, koni, fgi] = await Promise.all(['logo-jabar-open.png', 'logo-gi-jabar-cert.png', 'logo-koni-jabar.png', 'logo-fgi.png']
+    const [logo, gi, koni, fgi, deco] = await Promise.all(['logo-jabar-open.png', 'logo-gi-jabar-cert.png', 'logo-koni-jabar.png', 'logo-fgi.png', 'cert-deco.png']
       .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=3')));
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
+    // elemen Jabar Open (bintang, tali, titik) samar di ruang kosong; isi sertifikat tetap paling menonjol
+    doc.addImage(deco.data, 'PNG', 9, 11.5, W - 18, H - 20.5, 'jo-deco', 'FAST');
     // kiri: Jabar Open + GI Jawa Barat; kanan: KONI Jawa Barat + FGI pusat. Semua berpusat pada satu garis tengah.
     // Jabar Open & KONI sama tinggi; GI Jawa Barat & FGI sama lebar (logo resminya berbeda perbandingan).
     const YC = 35, LH = 24, GAP = 7, GIH = 20, LOGOW = GIH * gi.w / gi.h;
