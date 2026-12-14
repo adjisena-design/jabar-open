@@ -446,8 +446,10 @@ async function rpcGuarded(fn, args, retried) {
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
-    const lw = 46, lh = lw * logo.h / logo.w; doc.addImage(logo.data, 'PNG', 24, 22, lw, lh, 'jo-logo', 'FAST');
-    const oh = 19, ow = oh * org.w / org.h; doc.addImage(org.data, 'PNG', W - 24 - ow, 27, ow, oh, 'jo-org3', 'FAST');
+    // semua logo sama tinggi (24 mm) dan sejajar atas-bawah
+    const LH = 24, LY = 24;
+    const lh = LH, lw = lh * logo.w / logo.h; doc.addImage(logo.data, 'PNG', 24, LY, lw, lh, 'jo-logo', 'FAST');
+    const oh = LH, ow = oh * org.w / org.h; doc.addImage(org.data, 'PNG', W - 24 - ow, LY, ow, oh, 'jo-org3', 'FAST');
     const winner = !!c.team || !!c.medal || !!c.mini || !!c.priangan_medal;
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(34);
     doc.text('Sertifikat', W / 2, 62, { align: 'center' });
