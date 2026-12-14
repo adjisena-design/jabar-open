@@ -1022,3 +1022,6 @@ tr.jl-oth-tr td{background:repeating-linear-gradient(135deg,transparent 0 8px,rg
 /* peringkat per alat (13 Des) */
 .tdres td.tdres-sc i.tdres-rk{float:left;margin:1px 8px 0 0;font-size:.7rem;font-weight:700;color:var(--muted);background:var(--bg-2,#f4f1ee);border-radius:6px;padding:1px 5px}
 .tdres td.tdres-sc i.tdres-rk.top{color:#fff;background:var(--brand,#e9543c)}
+/* chip alat tanpa antrean (14 Des) */
+.qf-chips button.z{opacity:.6}
+.qf-chips button.z b{background:transparent;border:1px solid var(--line-2,#ddd)}

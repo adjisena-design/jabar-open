@@ -732,16 +732,23 @@
     let qfSig = '';
     const drawFilters = () => {
       if (tab !== 'q') { qf.hidden = true; return; } qf.hidden = false;
-      const cats = new Map(); Q.forEach((x) => { const k = String(x.category_id); const c = cats.get(k) || { name: x.category, n: 0 }; c.n++; cats.set(k, c); });
-      if (QF.cat && !cats.has(QF.cat)) cats.set(QF.cat, { name: (JC && (JC.categories.find((c) => String(c.id) === QF.cat) || {}).name_id) || 'Kategori pilihan', n: 0 });
-      const apps = new Map(); Q.filter(inCat).forEach((x) => apps.set(x.apparatus, (apps.get(x.apparatus) || 0) + 1));
+      // 14 Des: semua kategori & alat yang bertanding hari ini selalu tampil (0 = belum ada kiriman), agar tidak dikira hilang
+      const sesDay = {}; ((JC && JC.sessions) || []).forEach((x) => { sesDay[x.id] = x.day; });
+      const today = (JC && JC.today) || '';
+      const todayCats = ((JC && JC.categories) || []).filter((c) => (c.session_ids || []).some((sid) => !today || sesDay[sid] === today));
+      const cats = new Map(); todayCats.forEach((c) => cats.set(String(c.id), { name: c.name, n: 0, apps: c.apparatus || [] }));
+      Q.forEach((x) => { const k = String(x.category_id); const c = cats.get(k) || { name: x.category, n: 0, apps: [] }; c.n++; cats.set(k, c); });
+      if (QF.cat && !cats.has(QF.cat)) cats.set(QF.cat, { name: (JC && (JC.categories.find((c) => String(c.id) === QF.cat) || {}).name) || 'Kategori pilihan', n: 0, apps: [] });
+      const apps = new Map();
+      [...cats].forEach(([k, c]) => { if (!QF.cat || QF.cat === k) (c.apps || []).forEach((a) => { if (!apps.has(a)) apps.set(a, 0); }); });
+      Q.filter(inCat).forEach((x) => apps.set(x.apparatus, (apps.get(x.apparatus) || 0) + 1));
       if (QF.app && !apps.has(QF.app)) apps.set(QF.app, 0);
       const appKeys = [...apps.keys()].sort((a, b) => (APO.indexOf(a) + 99) % 99 - (APO.indexOf(b) + 99) % 99 || a.localeCompare(b));
       const nCat = Q.filter(inCat).length;
       const sig = JSON.stringify([QF, [...cats], appKeys.map((k) => [k, apps.get(k)]), Q.length]);
       if (sig === qfSig) return; qfSig = sig;
       qf.innerHTML = `<div class="field qf-cat"><label class="f" for="qfc">Kategori</label><select id="qfc"><option value="">Semua kategori (${Q.length})</option>${[...cats].map(([k, c]) => `<option value="${esc(k)}" ${QF.cat === k ? 'selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select></div>
-        <div class="field qf-app"><span class="f">Alat</span><div class="qf-chips" role="group" aria-label="Saring alat"><button type="button" data-qa="" aria-pressed="${!QF.app}">Semua <b>${nCat}</b></button>${appKeys.map((k) => `<button type="button" data-qa="${esc(k)}" aria-pressed="${QF.app === k}" title="${esc(APN[k] || k)}">${esc(APN[k] || k)} <b>${apps.get(k)}</b></button>`).join('')}</div></div>`;
+        <div class="field qf-app"><span class="f">Alat</span><div class="qf-chips" role="group" aria-label="Saring alat"><button type="button" data-qa="" aria-pressed="${!QF.app}">Semua <b>${nCat}</b></button>${appKeys.map((k) => `<button type="button" data-qa="${esc(k)}" aria-pressed="${QF.app === k}" class="${apps.get(k) ? '' : 'z'}" title="${esc(APN[k] || k)}${apps.get(k) ? '' : ': belum ada nilai menunggu'}">${esc(APN[k] || k)} <b>${apps.get(k)}</b></button>`).join('')}</div></div>`;
       const sel = qf.querySelector('#qfc');
       sel.onfocus = () => { busy = true; }; sel.onblur = () => { busy = false; };
       sel.onchange = () => { QF.cat = sel.value; QF.app = ''; busy = false; drawQ(); };
@@ -751,7 +758,7 @@
       v.querySelector('#qn').textContent = Q.filter((x) => x.status === 'submitted').length ? `(${Q.filter((x) => x.status === 'submitted').length})` : '';
       drawFilters();
       if (!Q.length) { vb.innerHTML = '<p class="empty">Tidak ada nilai yang menunggu. Halaman ini diperbarui otomatis setiap 3 detik.</p>'; return; }
-      if (!Q.some(shown)) { vb.innerHTML = `<p class="empty">Tidak ada nilai yang menunggu untuk saringan ini. <button type="button" class="btn btn-ghost btn-sm" id="qfr">Tampilkan semua</button></p>`; vb.querySelector('#qfr').onclick = () => { QF.cat = ''; QF.app = ''; drawQ(); }; return; }
+      if (!Q.some(shown)) { vb.innerHTML = `<p class="empty">Belum ada nilai ${QF.app ? esc(APN[QF.app] || QF.app) + ' ' : ''}yang menunggu verifikasi. Nilai muncul di sini begitu asisten juri menekan Kirim (diperbarui tiap 3 detik). <button type="button" class="btn btn-ghost btn-sm" id="qfr">Tampilkan semua</button></p>`; vb.querySelector('#qfr').onclick = () => { QF.cat = ''; QF.app = ''; drawQ(); }; return; }
       vb.innerHTML = `<div class="jq">${Q.map((q, i) => { if (!shown(q)) return ''; const p = q.panel || { slots: [] };
         return `<article class="jq-card ${q.status}" data-i="${i}">
           <header><div><strong>${esc(q.name)}</strong><br><span class="small muted">${esc(q.category)} · ${esc(q.apparatus)} · ${esc(q.club || '')}</span></div>${pill(q.status)}</header>
