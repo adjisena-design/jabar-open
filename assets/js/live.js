@@ -9,7 +9,8 @@
      ?kat=ID&m=real|dummy kunci satu kategori        ?d=ART|MAG|WAG|RG|AER  hanya satu disiplin
      &lay=1|2|3           paksa layout di perangkat ini (juga lewat tombol di bilah / tombol 1-2-3 / 0 = ikuti konsol)
      ?demo=1              data contoh (tanpa server), untuk presentasi; &cam=URL kamera contoh
-   Sinyal: Supabase Realtime kanal privat "jo-live:real"/"jo-live:dummy" (hanya terima) + polling cadangan.
+   Sinyal: TV venue = Supabase Realtime kanal privat "jo-live:real"/"jo-live:dummy" (hanya terima) + polling 10 dtk.
+  Publik = polling 15 dtk saja, tanpa Realtime (14 Des 2026).
    ===================================================================== */
 (function () {
   'use strict';
@@ -85,8 +86,10 @@
   // ---------------- sinyal realtime ----------------
   var chans = [];
   var onTick = function () {};
+  // 14 Des 2026: hanya TV venue (dan konsol) yang berlangganan Realtime. Penonton publik hanya polling 15 detik,
+  // supaya kuota pesan Realtime proyek (500/detik) tidak pernah tersentuh beban publik dan TV A/B tetap bersih.
   function subscribe() {
-    if (chans.length || DEMO) return;
+    if (chans.length || DEMO || !VENUE) return;
     chans = ['jo-live:real', 'jo-live:dummy'].map(function (t) {
       return sb.channel(t, { config: { private: true } }).on('broadcast', { event: 'tick' }, function (m) { onTick(m && m.payload ? m.payload : {}); }).subscribe();
     });
@@ -1087,7 +1090,7 @@
     if (ST.mode === 'full' || parked) return;
     clearTimeout(t); t = setTimeout(pull, VENUE || DEMO ? 0 : 300 + Math.random() * 2200);
   };
-  setInterval(function () { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 20000);
+  setInterval(function () { if (ST.mode !== 'full') pull(); }, VENUE ? 10000 : 15000);
   setInterval(function () { var dot = document.getElementById('dot'); if (dot) dot.classList.toggle('stale', !DEMO && Date.now() - ST.okAt > 45000); }, 5000);
   // tab tersembunyi > 2 menit: lepas kursi supaya penonton lain bisa masuk
   var hideT = null;
