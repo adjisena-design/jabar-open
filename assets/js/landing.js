@@ -26,6 +26,8 @@
     ct_eyebrow: 'Official notice',
     ct_title: 'Certificates are <em>not available yet.</em>',
     ct_lead: 'As directed by <b>Puspreska</b>, Jabar Open 2026 certificates can be downloaded from the <a href="hasil.html">Results</a> page within a few days after the event ends on <b>20 December 2026</b>.',
+    ct_logo: 'Former logo (Puspresnas)', ct_logo_alt: 'Former Puspresnas logo: Kemendikdasmen, Pusat Prestasi Nasional',
+    ct_l1: 'About the name change (Balai Bahasa Jateng, Kemendikdasmen, in Indonesian)', ct_l2: 'Ministerial Regulation No. 13 of 2026 (PDF, in Indonesian)',
     ct_faq: 'Read in the FAQ', ct_nt: 'Puspreska, formerly Puspresnas',
     ct_nd: '<b>Puspreska</b> (Pusat Pengembangan Prestasi dan Pembinaan Karakter) is the new name of <b>Puspresnas</b> (Pusat Prestasi Nasional, the National Achievement Centre) at the Ministry of Primary and Secondary Education.',
     h_t1: 'One arena.', h_t2: 'Four disciplines.', h_t3: 'Hundreds of dreams.',

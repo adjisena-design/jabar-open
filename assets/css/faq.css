@@ -36,7 +36,6 @@
 .faq-copy{font:inherit;font-size:13px;font-weight:650;color:var(--muted);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .faq-copy:hover{color:var(--blue)}
 .faq-copy.done{color:var(--blue);text-decoration:none}
-.faq-hl{background:var(--gold-lt)}
 .faq-none{margin:10px 0 0;padding:16px 18px;border-radius:14px;background:var(--blue-lt);color:var(--blue-d);font-size:15px}
 @media (max-width:600px){
   .faq-item > summary{font-size:16px;padding:15px 0}

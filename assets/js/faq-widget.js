@@ -126,7 +126,7 @@
       const inp = el.querySelector('input'); if (inp) inp.value = '';
       draw(slug);
       const d = document.getElementById(slug);
-      if (d) { d.open = true; d.classList.add('faq-hl'); setTimeout(() => d.classList.remove('faq-hl'), 2400); setTimeout(() => d.scrollIntoView({ block: 'start' }), 30); }
+      if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 30); }
       return true;
     }
 
