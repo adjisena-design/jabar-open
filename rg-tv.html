@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&display=swap" rel="stylesheet">
 <style>
 /* 13 Des 2026: layar TV Ritmik (tata letak "Bola" panitia, warna Jabar Open).
-   Mengikuti musik yang terakhir diputar Operator Musik; nilai muncul begitu asisten juri mengirim. */
+   16 Des 2026: mengikuti nilai yang terakhir dikirim asisten juri. ?preview=1 = pratinjau di konsol juri (data dikirim konsol, tanpa server). */
 :root{--or:#e9543c;--or-d:#c63f28;--ink:#7d2614;--navy:#13284a;--gold:#c9a227;--gold-lt:#fbf3d9;--line:#f1e2dc;--paper:#fbf5f3;--muted:#7a6660}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--navy);overflow:hidden}
@@ -134,6 +134,18 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
     }).catch(function (e) {
       if (!cur) el.innerHTML = head + '<div class="idle"><h2>Gagal memuat</h2><p>' + esc(e.message || e) + ' · dicoba lagi otomatis</p></div>';
     }).then(function () { busy = false; });
+  }
+  if (q.get('preview') === '1') {
+    var last = null;
+    window.addEventListener('message', function (ev) {
+      var m = ev.data; if (ev.origin !== location.origin || !m || m.jo !== 'rg-preview' || !m.now) return;
+      var sig = JSON.stringify([m.now, m.tag, !!m.photo]); if (sig === last) return; last = sig;
+      if (m.now.entry_id) photo[m.now.entry_id] = m.photo || '';
+      render({ now: m.now, rg_day: true }, 'reveal');
+      el.insertAdjacentHTML('beforeend', '<span class="tag" style="top:4vh;right:auto;left:17vw">' + esc(m.tag || 'PRATINJAU') + '</span>');
+    });
+    el.innerHTML = head + '<div class="idle"><h2>Pratinjau Ritmik</h2><p>Hanya tampil di konsol juri</p></div>';
+    return;
   }
   if (!KEY) { el.innerHTML = '<div class="idle"><h2>Kunci venue tidak ada</h2><p>Buka lewat gimnastikjabaropen2026.com/tv-a atau /tv-b.</p></div>'; return; }
   pull();

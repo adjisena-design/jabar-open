@@ -1730,6 +1730,33 @@
   }
 
   window.JO_MOD = window.JO_MOD || {};
+  // =====================================================================
+  //  RITMIK LIVE SCORE: pratinjau (owner + TD Ritmik), 16 Des 2026. Tidak tayang; penayangan hanya atas perintah PM.
+  // =====================================================================
+  async function rgLivePage(v, ctx) {
+    const { esc, api } = ctx;
+    const SAMPLE = { play_id: 'contoh', entry_id: null, name: 'Nama Atlet', club: 'Nama Klub', city: 'Kota Bandung', category: 'Ritmik Profesional KU 9–10', panel: 'A', apparatus: 'BALL', app_name: 'Bola', dns: false,
+      score: { db: 2.4, da: 1.35, d: 3.75, a: 6.2, e: 6.55, pen: 0.3, total: 16.2, status: 'submitted' } };
+    v.innerHTML = `<h1>Ritmik live score</h1><div id="rlst"></div>
+      <div style="aspect-ratio:16/9;width:100%;max-width:1200px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff"><iframe id="rlf" title="Pratinjau layar Ritmik" src="../rg-tv.html?preview=1&v=${esc(ctx.version)}" style="width:100%;height:100%;border:0;display:block"></iframe></div>
+      <p class="small muted" id="rlnote" style="margin-top:10px"></p>`;
+    const fr = v.querySelector('#rlf'); let D = null; let photo = ''; let known = null; let ready = false;
+    const push = () => { if (ready && D && fr.contentWindow) fr.contentWindow.postMessage({ jo: 'rg-preview', now: D.now || SAMPLE, photo: D.now ? photo : '', tag: D.now ? 'PRATINJAU' : 'CONTOH' }, location.origin); };
+    const load = async () => {
+      D = await api('console_rg_live', { p_known: known });
+      const id = D.now ? D.now.entry_id : null;
+      if (id !== known) { photo = D.photo || ''; known = id; }
+      if (!v.isConnected) return;
+      v.querySelector('#rlst').innerHTML = D.on ? '<p class="note bad"><b>Sedang tayang di TV venue.</b></p>' : '<p class="note info"><b>Siap, belum tayang.</b> Hanya terlihat di halaman ini, tidak di situs atau TV. Penayangan hanya oleh Daffa.</p>';
+      v.querySelector('#rlnote').textContent = !D.now ? 'Data contoh. Begitu asisten juri mengirim nilai hari ini, layar ini menampilkan nilai itu.'
+        : 'Menampilkan nilai yang terakhir dikirim asisten juri' + (D.now.score && D.now.score.practice ? ' (latihan).' : '.');
+      push();
+    };
+    fr.onload = () => { ready = true; push(); };
+    await load();
+    ctx.setPageTimer(async () => { if (!v.isConnected || document.hidden) return; try { await load(); } catch (e) {} }, 4000);
+  }
+
   window.JO_MOD['konsol-juri'] = {
     penilaian: (v, ctx) => sheetPage(v, ctx, 'asjur'),
     verifikasi: (v, ctx) => verifPage(v, ctx),
@@ -1738,6 +1765,7 @@
     simstart: (v, ctx) => simStartPage(v, ctx),
     td: (v, ctx, o) => tdPage(v, ctx, o),
     layar: (v, ctx) => layarPage(v, ctx),
+    ritmiklive: (v, ctx) => rgLivePage(v, ctx),
     log: (v, ctx) => logPage(v, ctx),
     petugas: (v, ctx) => petugasPage(v, ctx),
     tutorial: (v, ctx) => tutorialPage(v, ctx),
