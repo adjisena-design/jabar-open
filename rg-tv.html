@@ -96,6 +96,8 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
 
   function render(F, kind) {
     var N = F.now;
+    // 16 Des 2026: panitia Ritmik tidak memakai live score; TV venue hanya menampilkan identitas acara (setelan rg_tv_on)
+    if (F.off) { el.className = 'tv'; el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Ritmik · 17–18 Desember 2026</h2><p>Gymnasium Arcamanik, Bandung</p><p>Hasil resmi: gimnastikjabaropen2026.com/hasil.html</p></div>'; return; }
     if (!N) { el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Menunggu atlet berikutnya</h2><p>Gymnasium Arcamanik · Ritmik</p></div>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>'); return; }
     var S = N.score || {}; var has = !!N.score;
     var ph = photo[N.entry_id];
@@ -123,7 +125,7 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
       var F = r.data; okAt = Date.now();
       if (!F.rg_day && !TEST && !q.get('stay')) { location.replace('live.html' + location.search); return; }
       var N = F.now;
-      var sig = N ? N.play_id + '|' + (N.score ? N.score.total + N.score.status + N.score.at : '') + '|' + N.dns : 'idle';
+      var sig = N ? N.play_id + '|' + (N.score ? N.score.total + N.score.status + N.score.at : '') + '|' + N.dns : F.off ? 'off' : 'idle';
       if (cur && cur.sig === sig) return;
       var changed = !cur || !N || !cur.N || cur.N.play_id !== N.play_id;
       var scored = !changed && N && N.score && !(cur.N && cur.N.score && cur.N.score.total === N.score.total);

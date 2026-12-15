@@ -102,7 +102,7 @@
   };
   if (touchSmall()) {
     render();
-    document.body.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto hanya untuk layar di venue</b><p>Buka halaman ini di laptop/komputer yang tersambung ke TV, atau di peramban TV. Tidak bisa dibuka di HP atau tablet.</p><a href="live.html">Lihat live score</a></div></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto hanya untuk layar di venue</b><p>Buka halaman ini di laptop/komputer yang tersambung ke TV, atau di peramban TV. Tidak bisa dibuka di HP atau tablet.</p><a href="hasil.html">Lihat hasil resmi</a></div></div>');
     return;
   }
 

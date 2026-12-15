@@ -353,7 +353,7 @@
         </div>
       </section>
       <section class="lg-panel"><div class="card">
-      <span class="lg-badge">Penilaian & live score</span>
+      <span class="lg-badge">Penilaian & hasil</span>
       <h2 style="font-size:1.45rem;margin:14px 0 10px">Masuk</h2>
       <div class="jgrp" role="tablist">${Object.entries(GROUPS).map(([k, g]) => `<button type="button" role="tab" data-g="${k}" aria-selected="${k === grp}">${esc(g.name)}</button>`).join('')}</div>
       ${msg ? `<p class="note warn">${esc(msg)}</p>` : ''}
@@ -361,8 +361,7 @@
         <input id="code" class="codein" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JO-XXXX-XXXX" required>
         <button class="btn btn-primary" style="width:100%;margin-top:12px" type="submit">Masuk konsol ${esc(GROUPS[grp].name)}</button></form>
       <div id="lmsg" style="margin-top:12px"></div>
-      <p class="tiny muted" style="margin-top:18px">Kode dibuat owner atau superadmin di konsol panitia. Di luar jam sesi, nilai yang diisi hanya latihan: tidak tampil di live dan terhapus otomatis.</p></div>
-      <a class="lg-public" href="../live.html">Lihat Public Live View</a></section></div>`;
+      <p class="tiny muted" style="margin-top:18px">Kode dibuat owner atau superadmin di konsol panitia. Di luar jam sesi, nilai yang diisi hanya latihan: tidak masuk hasil dan terhapus otomatis.</p></div></section></div>`;
     const f = root.querySelector('#lf');
     root.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => {
       grp = b.dataset.g; try { localStorage.setItem('jo_juri_group', grp); } catch (e) {}
@@ -489,7 +488,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1214m1';
+  const MOD_V = '1216a';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -557,9 +556,9 @@
     ['sim-startlist', 'Start list simulasi', () => isOwner() && !!ME.sim_enabled, jmod('simstart'), 'list', 'Pertandingan'],
     ['perolehan', 'Perolehan medali', () => !isOp(), jmod('medali'), 'trophy', 'Pertandingan'],
     ['hasil', 'Hasil & medali', () => !isDummy() && (isSuper() || ME.role === 'td' || isTD() || isVerif()), pageJuriResults, 'trophy', 'Pertandingan'],
-    ['layar', 'Layar live', () => !isOp(), jmod('layar'), 'tv', 'Live'],
+    ['layar', 'Layar live', () => !isOp() && ME.group !== 'RG', jmod('layar'), 'tv', 'Live'],
     ['log', 'Log', () => isSuper() && !isDummy(), jmod('log'), 'log', 'Admin'],
-    ['tutorial', 'Judging Flow System - Tutorial', () => !isOp(), jmod('tutorial'), 'help', 'Bantuan'],
+    ['tutorial', 'Judging Flow System - Tutorial', () => !isOp() && ME.group !== 'RG', jmod('tutorial'), 'help', 'Bantuan'],
   ];
   async function startApp() {
     if (!JURI && (ME.role === 'asjur' || ME.role === 'verifikator' || ME.role === 'operator')) { location.href = '../juri/'; return; }
@@ -587,7 +586,7 @@
           <div class="me"><button type="button" class="avatar" id="mebtn" title="Nomor WhatsApp saya">${esc(initials)}</button><span class="who"><b>${esc(ME.name)}</b><small>${ROLE[ME.role]}${JURI && ME.group ? ' · ' + DGN[ME.group] : ME.discipline ? ' ' + DN[ME.discipline] : ''}${isDummy() ? ' · DUMMY' : ''}</small></span>
             <button class="btn btn-ghost btn-sm" id="logout" type="button" title="Keluar">${icon('out')}<span>Keluar</span></button></div>
         </header>
-        ${JURI && ME.jmode && ME.jmode.mode !== 'auto' ? `<div class="simbar jm-bar ${ME.jmode.mode}" role="status"><b>${ME.jmode.mode === 'sim' ? 'MODE SIMULASI' : 'MODE RESMI'}</b><span>${ME.jmode.mode === 'sim' ? 'Semua nilai di konsol juri adalah latihan: tidak tampil di live, tidak masuk hasil, terhapus 10 menit setelah tidak ada aktivitas.' : 'Semua nilai di konsol juri resmi dan langsung tampil di live, di luar jam sesi sekalipun.'}${ME.jmode.until ? ` Kembali otomatis ${JO.fmtDateTime(ME.jmode.until)}.` : ''}</span></div>` : ''}
+        ${JURI && ME.jmode && ME.jmode.mode !== 'auto' ? `<div class="simbar jm-bar ${ME.jmode.mode}" role="status"><b>${ME.jmode.mode === 'sim' ? 'MODE SIMULASI' : 'MODE RESMI'}</b><span>${ME.jmode.mode === 'sim' ? 'Semua nilai di konsol juri adalah latihan: tidak masuk hasil, terhapus 10 menit setelah tidak ada aktivitas.' : 'Semua nilai di konsol juri resmi, di luar jam sesi sekalipun.'}${ME.jmode.until ? ` Kembali otomatis ${JO.fmtDateTime(ME.jmode.until)}.` : ''}</span></div>` : ''}
         ${JURI && isDummy() ? `<div class="simbar" role="status"><b>MODE SIMULASI</b><span>Atlet, nilai dan start list di sini data dummy, tidak masuk hasil resmi. Terhapus otomatis setelah 2 jam tanpa aktivitas.${ME.sim_fixed ? '' : ' Matikan lewat tombol "Mode simulasi" di atas.'}</span></div>` : ''}
         <main class="main" id="view"></main></div></div>`;
     const side = root.querySelector('#side');

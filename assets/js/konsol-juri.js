@@ -302,7 +302,11 @@
   // ---------- sesi (revisi 12 Des): urut waktu, label Putra/Putri, sesi hari lain terkunci ----------
   const GEN_D = { MAG: 'Putra', WAG: 'Putri' };
   const sessStart = (x) => (x && x.day && x.start_time ? new Date(`${x.day}T${x.start_time.slice(0, 5)}:00+07:00`) : null);
-  const sessLive = (x) => { const t = sessStart(x); if (!t) return false; const now = Date.now(); const end = new Date(`${x.day}T00:00:00+07:00`).getTime() + 864e5; return now >= t.getTime() - 30 * 6e4 && now < end; };
+  // 16 Des 2026: Ritmik tanpa live score (keputusan panitia Ritmik)
+  const noLive = (ctx) => ctx.ME.group === 'RG';
+  // Ritmik: Panel A/B bergantian di satu karpet, jadi nilai resmi sejak 30 menit sebelum sesi Ritmik PERTAMA hari itu (sama dengan jo.j_in_session)
+  const sessOpen = (x) => { if (!x || x.discipline !== 'RG' || !JC) return sessStart(x); return (JC.sessions || []).filter((y) => y.discipline === 'RG' && y.day === x.day).map(sessStart).filter(Boolean).sort((a, b) => a - b)[0] || sessStart(x); };
+  const sessLive = (x) => { const t = sessOpen(x); if (!t) return false; const now = Date.now(); const end = new Date(`${x.day}T00:00:00+07:00`).getTime() + 864e5; return now >= t.getTime() - 30 * 6e4 && now < end; };
   // 14 Des: sesi hari sebelumnya (verifikator boleh melihat & mengubah dengan catatan)
   const sessDay = (sid) => { const x = ((JC && JC.sessions) || []).find((y) => String(y.id) === String(sid)); return x ? x.day : null; };
   const pastE = (e) => !!(JC && !JC.full && JC.today && e && sessDay(e.session_id) && sessDay(e.session_id) < JC.today);
@@ -339,6 +343,7 @@
     if (!S.cat) { const first = JC.categories.find((c) => c.paid > 0) || JC.categories[0]; S.cat = first ? String(first.id) : ''; }
     const title = kind === 'asjur' ? 'Penilaian' : kind === 'verif' ? 'Lembar nilai' : 'Pantau nilai';
     const lead = kind === 'asjur' ? 'Ketik nilai dari lembar juri, lalu kirim ke verifikator. Enter pindah ke isian berikutnya; Enter di isian terakhir langsung mengirim.'
+      : noLive(ctx) ? (kind === 'verif' ? 'Semua nilai satu kategori. Nilai tampil untuk umum hanya setelah hasil dikonfirmasi.' : 'Hanya baca. Nilai tampil untuk umum hanya setelah hasil dikonfirmasi.')
       : kind === 'verif' ? 'Semua nilai satu kategori. Nilai terverifikasi langsung tampil di Public Live View.' : 'Hanya baca. Nilai terverifikasi tampil di Public Live View (belum resmi).';
     const role0 = ctx.ME.role;
     const pageOnly = kind === 'asjur' && role0 === 'asjur';
@@ -379,7 +384,7 @@
       const pr = !JC.full && kind !== 'pantau' && list.length && !list.some(sessLive) && !list.every((x) => JC.today && x.day < JC.today);
       const past = !JC.full && list.length && list.every((x) => JC.today && x.day < JC.today);
       if (past) { box.innerHTML = `<div class="note info" style="margin:0 0 14px"><b>Sesi hari sebelumnya (${esc(JO.fmtDate(list[0].day, { weekday: "long", day: "numeric", month: "short" }))}).</b> Mode tinjau ulang: setiap perubahan, verifikasi, atau penghapusan wajib diberi catatan, tercatat di log, dan nilainya ditandai <b>Diubah</b>.</div>`; return; }
-      box.innerHTML = pr ? `<div class="note warn" style="margin:0 0 14px"><b>Mode latihan.</b> ${sx ? esc(sessLabel2(sx)) + ' belum dimulai.' : 'Sesi hari ini belum dimulai.'} Nilai yang diisi sekarang tidak tampil di live, tidak masuk hasil, dan terhapus otomatis 10 menit setelah tidak ada aktivitas. Mulai ${sx ? esc(hhmm({ start_time: new Date(sessStart(sx).getTime() - 30 * 6e4).toTimeString().slice(0, 5) })) : '30 menit sebelum sesi'} semua nilai resmi dan permanen.</div>` : '';
+      box.innerHTML = pr ? `<div class="note warn" style="margin:0 0 14px"><b>Mode latihan.</b> ${sx ? esc(sessLabel2(sx)) + ' belum dimulai.' : 'Sesi hari ini belum dimulai.'} Nilai yang diisi sekarang ${noLive(ctx) ? '' : 'tidak tampil di live, '}tidak masuk hasil, dan terhapus otomatis 10 menit setelah tidak ada aktivitas. Mulai ${sx ? esc(hhmm({ start_time: new Date(sessOpen(sx).getTime() - 30 * 6e4).toTimeString().slice(0, 5) })) : '30 menit sebelum sesi'} semua nilai resmi dan permanen.</div>` : '';
     };
     const drawApps = () => {
       const box = v.querySelector('#apps');
@@ -427,7 +432,7 @@
         } });
       if (!r) return false;
       Object.entries(r.res.scores || {}).forEach(([id, scv]) => { const x = (D.entries || []).find((y) => y.entry_id === id); if (x) { if (scv) x.scores[S.app] = scv; else delete x.scores[S.app]; } });
-      ctx.toast('Nilai ditukar, live diperbarui.');
+      ctx.toast(noLive(ctx) ? 'Nilai ditukar.' : 'Nilai ditukar, live diperbarui.');
       PG = null; drawApps(); drawSheet();
       return true;
     };
@@ -444,7 +449,7 @@
     const canDns = kind !== 'pantau' && ['asjur', 'verifikator', 'owner', 'superadmin'].includes(role0);
     const setDns = async (e, on) => {
       const ok = await ctx.dialog(on ? { title: 'Tandai tidak tampil (DNS)?', ok: 'Tandai DNS', okClass: 'btn-bad',
-          body: `<p><b>${esc(e.name)}</b> ditandai <b>DNS</b> untuk seluruh kategori ini (semua alat). Atlet tidak tampil di live dan tercatat DNS di hasil. Bisa dibatalkan kapan saja sebelum hasil resmi.</p><p class="small muted">Bila atlet hanya melewatkan satu alat, jangan pakai DNS: isi nilai 0 di alat itu.</p>` }
+          body: `<p><b>${esc(e.name)}</b> ditandai <b>DNS</b> untuk seluruh kategori ini (semua alat). Atlet ${noLive(ctx) ? '' : 'tidak tampil di live dan '}tercatat DNS di hasil. Bisa dibatalkan kapan saja sebelum hasil resmi.</p><p class="small muted">Bila atlet hanya melewatkan satu alat, jangan pakai DNS: isi nilai 0 di alat itu.</p>` }
         : { title: 'Batalkan DNS?', ok: 'Batalkan DNS', body: `<p><b>${esc(e.name)}</b> kembali aktif dan bisa dinilai.</p>` });
       if (!ok) return;
       try { await api('console_j_dns', { p_entry: e.entry_id, p_dns: on }); ctx.toast(on ? 'Ditandai DNS.' : 'DNS dibatalkan.'); PG = null; await load(true); }
@@ -565,7 +570,7 @@
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
           if (fx && !closed && dlg.open) await fx.ok();
-          ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          ctx.toast({ draft: 'Draf disimpan.', submit: noLive(ctx) ? 'Terkirim ke verifikator.' : 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: noLive(ctx) ? 'Nilai ditimpa.' : 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: noLive(ctx) ? 'Verifikasi dibatalkan.' : 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           if (dlg.open) dlg.close();
           drawApps(); drawSheet();
           // lanjut otomatis ke atlet berikutnya yang belum dinilai di alat ini
@@ -692,7 +697,7 @@
           const r = await api('console_j_save', { p_entry: e.entry_id, p_apparatus: S.app, p_slots: slots, p_action: act, p_note: note });
           if (r.score) e.scores[S.app] = r.score; else delete e.scores[S.app];
           if (fx) await fx.ok();
-          if (act !== 'submit') ctx.toast({ draft: 'Draf disimpan.', submit: 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
+          if (act !== 'submit') ctx.toast({ draft: 'Draf disimpan.', submit: noLive(ctx) ? 'Terkirim ke verifikator.' : 'Terkirim, tampil di live.', unsubmit: 'Ditarik kembali.', verify: 'Terverifikasi, cocok dengan kertas juri.', correct: noLive(ctx) ? 'Nilai ditimpa.' : 'Nilai ditimpa, live diperbarui.', return: 'Dikembalikan ke asisten juri.', unverify: noLive(ctx) ? 'Verifikasi dibatalkan.' : 'Verifikasi dibatalkan, dihapus dari live.', clear: 'Nilai dihapus.' }[act]);
           PG = null;
           if (act === 'submit' || (act === 'verify' && !st)) {
             const nx = rows.slice(i + 1).find((x) => x.status === 'aktif' && !done(x)) || rows[i + 1];
@@ -732,7 +737,7 @@
   async function verifPage(v, ctx) {
     const { esc, api } = ctx;
     await loadCats(ctx, true);
-    v.innerHTML = `<h1>Verifikasi nilai</h1><p class="muted">Nilai yang dikirim asisten juri. Verifikasi = langsung tampil di Public Live View (belum resmi sampai dikonfirmasi TD).</p>${modeBanner(ctx)}
+    v.innerHTML = `<h1>Verifikasi nilai</h1><p class="muted">Nilai yang dikirim asisten juri. ${noLive(ctx) ? 'Cocokkan dengan kertas juri, lalu verifikasi. Nilai tampil untuk umum hanya setelah hasil dikonfirmasi.' : 'Verifikasi = langsung tampil di Public Live View (belum resmi sampai dikonfirmasi TD).'}</p>${modeBanner(ctx)}
       <div class="tabs"><button data-t="q" aria-selected="true">Antrean <span id="qn"></span></button><button data-t="s" aria-selected="false">Lembar kategori</button></div><div id="qf" class="qf"></div><div id="vb"></div>`;
     const vb = v.querySelector('#vb');
     let tab = 'q', Q = [], busy = false;
@@ -962,7 +967,8 @@
     apps.forEach((a) => cols.push([a.code, appW]));
     cols.push(['Total', 17]); if (!wait) cols.push([ach ? 'Medali SB' : 'Medali', 20]);
     if (ach) cols.push(['Rata-rata', 15], ['Festival', 19]);
-    const RH = 8.2;
+    const rgp = c.discipline === 'RG';   // 16 Des 2026: rincian Ritmik dua baris (DB DA A / E P) agar tidak terpotong
+    const RH = rgp ? 11 : 8.2;
     if (wait) {
       doc.setFillColor(255, 244, 214); doc.rect(M, y - 4, avail, 6.4, 'F'); doc.setFontSize(7.6); doc.setFont('helvetica', 'bold');
       doc.text(`Medali serba bisa belum ditentukan: ${wait} atlet kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${ach ? 'Festival' : 'per alat (bila ada)'}.`, M + 2, y);
@@ -980,7 +986,7 @@
     const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
     const R2 = (t, x, w, yy) => doc.text(t, x + w - 2.4, yy, { align: 'right' });
     const rowAt = (r, i, dns, num) => {
-      if (y > 194) { doc.addPage(); y = 14; head(); }
+      if (y > (rgp ? 191 : 194)) { doc.addPage(); y = 14; head(); }
       if (i % 2) { doc.setFillColor(244, 246, 250); doc.rect(M, y - 3.8, avail, RH, 'F'); }
       let x = M + 1.2;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(7.8);
@@ -995,7 +1001,7 @@
         const rk = AR[r.entry_id + ':' + a.code]; if (rk) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor(rk <= 3 ? 190 : 110, rk <= 3 ? 70 : 110, rk <= 3 ? 30 : 110); doc.text('#' + rk, x + 1.2, y); doc.setTextColor(0); doc.setFont('helvetica', 'normal'); }
         doc.setFontSize(5.4); doc.setTextColor(90);
         let sub = '';
-        if (det && (det.db != null || det.da != null)) sub = `DB${f3(det.db)} DA${f3(det.da)} A${f3(det.a)} E${f3(det.e)}${det.pen ? ' P-' + f3(det.pen) : ''}`;
+        if (det && (det.db != null || det.da != null)) { sub = `DB ${f3(det.db)}  DA ${f3(det.da)}  A ${f3(det.a)}`; R2(`E ${f3(det.e)}  P ${det.pen ? '-' + f3(det.pen) : '0'}`, x, appW, y + 5.7); }
         else if (det) sub = `D${f3(det.d)} E${f3(det.e)}${det.a != null ? ' A' + f3(det.a) : ''}${det.pen ? ' P-' + f3(det.pen) : ''}`;
         if (a.code === 'VT' && r.vt1 != null) sub = 'L1 ' + f3(r.vt1) + (sub ? ' · ' + sub : '');
         if (sub) R2(fit(sub, appW - 2.6, 5.4), x, appW, y + 3.2);
@@ -1035,7 +1041,7 @@
     }
     const tdName = (() => { for (const ss of ses) { const m = ro[ss.id]; if (m && m['*'] && m['*'].TD) return m['*'].TD.name; } return ''; })();
     y += 4; if (y > 185) { doc.addPage(); y = 20; }
-    doc.setFontSize(7); doc.text(byRank ? (wait ? 'Urutan: total serba bisa sementara, tertinggi di atas. Belum peringkat resmi: masih ada atlet kategori ini di sesi berikutnya. Rincian per alat: D, E, A, P = penalti.' : 'Urutan: peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. #n = peringkat per alat. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.') : wait ? 'Urutan: Alur, grup, klub, lalu total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Urutan: Alur, grup, klub, lalu peringkat. Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
+    doc.setFontSize(7); doc.text(rgp ? `${byRank ? 'Urutan: peringkat serba bisa.' : 'Urutan: grup, klub, lalu peringkat. Per. = peringkat serba bisa (jumlah semua alat).'} "=" menandai nilai seri. Rincian per alat: DB, DA, A, E, P = penalty. Nilai alat = DB + DA + A + E - P.` : byRank ? (wait ? 'Urutan: total serba bisa sementara, tertinggi di atas. Belum peringkat resmi: masih ada atlet kategori ini di sesi berikutnya. Rincian per alat: D, E, A, P = penalti.' : 'Urutan: peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. #n = peringkat per alat. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.') : wait ? 'Urutan: Alur, grup, klub, lalu total sementara (bukan peringkat). Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.' : 'Urutan: Alur, grup, klub, lalu peringkat. Per. = peringkat serba bisa (seri dipisah aturan FIG); "=" menandai nilai yang tetap seri. Rincian per alat: D, E, A, P = penalti; L1 = Lompatan 1 untuk serba bisa.', M, y);
     doc.text('Technical Delegate', W - M - 60, y + 6); doc.line(W - M - 60, y + 22, W - M, y + 22);
     doc.text(tdName || c.td_confirmed_by_name || '', W - M - 60, y + 26);
     return doc;
@@ -1072,7 +1078,7 @@
       box.innerHTML = `<section class="card"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(c.name_id)}</h2>
           ${c.td_confirmed_at ? `<span class="pill ok">Resmi · dikonfirmasi ${esc(c.td_confirmed_by_name || 'TD')} ${ctx.dt(c.td_confirmed_at)}</span>` : c.results_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum resmi</span>'}</div>
         ${R.pending ? `<p class="note warn small">${R.pending} nilai belum terverifikasi. Konfirmasi baru bisa setelah semua nilai diverifikasi.</p>` : ''}
-        ${ties.length && !wait ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. Semua kriteria pemisah sudah sama, jadi peringkat dibagi; TD memutuskan bila perlu.</p>` : ''}
+        ${ties.length && !wait ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. ${c.discipline === 'RG' ? 'Peringkat dan medali dibagi' : 'Semua kriteria pemisah sudah sama, jadi peringkat dibagi'}; TD memutuskan bila perlu.</p>` : ''}
         ${['MAG', 'WAG'].includes(c.discipline) ? `<p class="tiny muted">Pemisah nilai seri otomatis (FIG): serba bisa = jumlah ${c.discipline === 'MAG' ? '5, 4, 3, 2, 1' : '3, 2, 1'} nilai alat terbaik, lalu total E, lalu total D. ${['WAG-PJ', 'WAG-JR', 'MAG-JR'].includes(c.code) ? 'Per alat (kategori FIG) = E lebih tinggi, lalu D; Lompat = rata-rata 2 lompatan (seri: E, lalu D); nilai serba bisa memakai Lompatan 1.' : 'Per alat (kategori Level) = nilai serba bisa lebih tinggi; Lompat 1 lompatan.'}</p>` : ''}
         ${wait ? `<p class="note warn small">Medali serba bisa belum ditentukan: <b>${wait} atlet</b> kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${achT ? 'Festival' : 'per alat (bila ada)'}. Tabel diurutkan menurut total sementara; atlet yang belum bertanding tidak ditampilkan.</p>` : ''}
         <div class="tbl-wrap tdres-wrap"><table class="tbl tdres"><thead><tr><th class="c">${wait ? 'No' : 'Per.'}</th><th class="tdres-at">Atlet · Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)} <span class="tdres-h">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th>${wait ? '' : `<th>${achT ? 'Serba bisa' : 'Medali'}</th>`}${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
@@ -1227,7 +1233,7 @@
   // =====================================================================
   //  LOG (owner, superadmin): riwayat nilai & aktivitas konsol juri
   // =====================================================================
-  const ACT = { simpan: 'Simpan draf', kirim: 'Kirim (tampil di live)', tarik: 'Tarik kembali', verifikasi: 'Verifikasi', koreksi: 'Koreksi',
+  const ACT = { simpan: 'Simpan draf', kirim: 'Kirim', tarik: 'Tarik kembali', verifikasi: 'Verifikasi', koreksi: 'Koreksi',
     kembalikan: 'Kembalikan', batal_verifikasi: 'Batal verifikasi', hapus: 'Hapus nilai',
     masuk_konsol_juri: 'Masuk konsol juri', ganti_disiplin_konsol_juri: 'Ganti disiplin', panel_juri_diubah: 'Panel juri diubah', panel_juri_dihapus: 'Panel khusus dihapus',
     layar_diubah: 'Layar diubah', simulasi_dihapus: 'Data simulasi dihapus', simulasi_tayang: 'Simulasi ditayangkan', simulasi_disembunyikan: 'Simulasi disembunyikan',
@@ -1660,7 +1666,7 @@
     const pickCat = () => { if (!S.aaCat || !JC.categories.some((c) => String(c.id) === String(S.aaCat) && inSess(c))) { const f = JC.categories.find((c) => inSess(c) && c.paid > 0) || JC.categories.find(inSess); S.aaCat = f ? String(f.id) : ''; } };
     pickCat();
     if (!JC.categories.length) { v.innerHTML = '<h1>Serba bisa</h1><p class="note info">Tidak ada kategori hari ini.</p>'; return; }
-    v.innerHTML = `<h1>Serba bisa</h1><p class="muted">Lihat saja. Peringkat serba bisa (jumlah semua alat) dari nilai yang sudah diverifikasi, dengan pemisah nilai seri dan batas klub yang sama seperti hasil resmi. Diperbarui otomatis.</p>
+    v.innerHTML = `<h1>Serba bisa</h1><p class="muted">Lihat saja. Peringkat serba bisa (jumlah semua alat) dari nilai yang sudah diverifikasi${noLive(ctx) ? '. Nilai seri berbagi peringkat.' : ', dengan pemisah nilai seri dan batas klub yang sama seperti hasil resmi.'} Diperbarui otomatis.</p>
       <div class="bar">${sessions.length ? `<div class="field" style="min-width:220px"><label class="f" for="as">Sesi</label><select id="as">${sessOptions(sessions, S.aaSess, true)}</select></div>` : ''}
         <div class="field" style="flex:1;min-width:240px"><label class="f" for="ac">Kategori</label><select id="ac">${catOptions(S.aaCat, inSess)}</select></div>
         <div class="aa-pdf" style="display:flex;gap:8px;align-self:end;flex-wrap:wrap"><button class="btn btn-dark btn-sm" id="aap">PDF kategori ini</button><button class="btn btn-ghost btn-sm" id="aaps">PDF semua kategori sesi</button></div></div><div id="aab"></div>`;
