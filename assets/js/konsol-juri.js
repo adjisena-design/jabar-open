@@ -1047,6 +1047,16 @@
     return doc;
   }
 
+  // 16 Des 2026: hasil nomor beregu di akhir PDF hasil. cats = kategori yang masuk PDF; sid = hanya tim yang anggotanya tampil di sesi itu
+  async function appendTeams(doc, ctx, cats, subtitle, sid) {
+    if (!cats.some((c) => c.discipline === 'WAG')) return doc;
+    const T = await ctx.api('console_j_teams');
+    const levels = (T.levels || []).filter((L) => cats.some((c) => c.discipline === L.discipline && c.level === L.level))
+      .map((L) => ({ ...L, results: L.results.filter((r) => r.total != null && (!sid || r.members.some((m) => String(m.session_id) === String(sid)))) }))
+      .filter((L) => L.results.length);
+    return levels.length ? teamsPdf(levels, T.counting, subtitle, doc) : doc;
+  }
+
   async function tdPage(v, ctx, o) {
     const { esc, api } = ctx;
     await loadCats(ctx, true);
@@ -1060,7 +1070,7 @@
       <p class="muted" style="margin-top:${embedded ? '14px' : '0'}">Setiap kategori: 1) unduh PDF hasil, 2) TD tanda tangan di kertas, 3) Konfirmasi, lalu hasil & medali tampil di situs.</p>
       ${sessions.length ? `<section class="card" style="margin:0 0 16px"><div class="bar" style="margin:0"><div class="field" style="min-width:220px"><label class="f" for="ps">PDF hasil per sesi</label><select id="ps">${sessOptions(sessions, sessPdf, false)}</select></div>
         <button class="btn btn-dark btn-sm" id="sesspdf" style="align-self:end">Unduh PDF sesi</button></div>
-        <p class="tiny muted" style="margin:6px 0 0">Semua kategori di sesi itu dalam satu PDF, berisi nilai terverifikasi saat diunduh.</p></section>` : ''}
+        <p class="tiny muted" style="margin:6px 0 0">Semua kategori di sesi itu dan hasil beregunya dalam satu PDF, berisi nilai terverifikasi saat diunduh.</p></section>` : ''}
       <div class="bar"><div class="field" style="flex:1;min-width:240px"><label class="f" for="jc">Kategori</label><select id="jc">${catOptions(S.cat)}</select></div>
         <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori${JC.full ? ' ' + esc(ctx.DGN[ME.group] || '') : ' hari ini'}</button></div><div id="tr"></div>`;
     const box = v.querySelector('#tr');
@@ -1093,7 +1103,7 @@
             ${c.td_confirmed_at ? (sup || ME.role === 'verifikator' ? '<button class="btn btn-bad btn-sm" id="revoke">Tarik hasil resmi</button>' : '<span class="small">Sudah resmi.</span>')
               : `<button class="btn btn-primary btn-sm" id="conf" ${!c.td_pdf_at || R.pending || wait ? 'disabled' : ''}>Konfirmasi hasil & publikasikan medali</button>${wait ? '<br><span class="tiny muted">Konfirmasi resmi setelah semua atlet kategori ini bertanding.</span>' : ''}`}</li></ol></section>`;
       box.querySelector('#pdf').onclick = async () => {
-        try { if (window.__joVendors) await window.__joVendors; resultsPdf(null, R).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
+        try { if (window.__joVendors) await window.__joVendors; (await appendTeams(resultsPdf(null, R), ctx, [c], 'Semua sesi')).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
         catch (e) { ctx.toast(e.message, 'bad'); }
       };
       const conf = box.querySelector('#conf');
@@ -1116,12 +1126,13 @@
       b.disabled = true; const t = b.textContent; b.textContent = 'Membuat PDF…';
       try {
         if (window.__joVendors) await window.__joVendors;
-        let doc = null;
+        let doc = null; const used = [];
         for (const c of JC.categories.filter((x) => (x.session_ids || []).map(String).includes(String(sid)))) {
           const R = await api('console_td_results', { p_category: c.id });
           if (!R.results.some((r) => r.total != null) && !(R.dns || []).length) continue;
-          doc = resultsPdf(doc, R, { newPage: !!doc });
+          doc = resultsPdf(doc, R, { newPage: !!doc }); used.push(R.category);
         }
+        if (doc) doc = await appendTeams(doc, ctx, used, `Tim yang tampil di ${sx ? sessName(sx) : 'sesi ini'} (peringkat dari semua tim)`, sid);
         if (doc) doc.save(`hasil-${(sx ? sessName(sx) : 'sesi').toLowerCase().replace(/\s+/g, '-')}-${sx ? sx.day : ''}.pdf`); else ctx.toast('Belum ada nilai terverifikasi di sesi ini.', 'bad');
       } catch (e) { ctx.toast(e.message, 'bad'); }
       finally { b.disabled = false; b.textContent = t; }
@@ -1130,12 +1141,13 @@
       const b = ev.currentTarget; b.disabled = true; const t = b.textContent; b.textContent = 'Membuat PDF…';
       try {
         if (window.__joVendors) await window.__joVendors;
-        let doc = null;
+        let doc = null; const used = [];
         for (const c of JC.categories.filter((x) => x.verified > 0)) {
           const R = await api('console_td_results', { p_category: c.id });
           if (!R.results.some((r) => r.total != null)) continue;
-          doc = resultsPdf(doc, R, { newPage: !!doc });
+          doc = resultsPdf(doc, R, { newPage: !!doc }); used.push(R.category);
         }
+        if (doc) doc = await appendTeams(doc, ctx, used, 'Semua sesi');
         if (doc) doc.save(`hasil-${(ctx.DGN[ME.group] || 'semua').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.pdf`); else ctx.toast('Belum ada nilai terverifikasi.', 'bad');
       } catch (e) { ctx.toast(e.message, 'bad'); }
       finally { b.disabled = false; b.textContent = t; }
@@ -1511,10 +1523,11 @@
   //  BEREGU: tabel tim per level (lihat saja, semua kode), 12 Des 2026
   // =====================================================================
   // 13 Des: PDF hasil beregu (per level: peringkat tim, total, anggota dan yang dihitung)
-  function teamsPdf(levels, counting, subtitle) {
-    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  // docIn: sambung ke PDF hasil yang sudah ada (16 Des: nomor beregu di akhir PDF hasil Artistik)
+  function teamsPdf(levels, counting, subtitle, docIn) {
+    const { jsPDF } = window.jspdf; const doc = docIn || new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const DNM = { WAG: 'Artistik Putri', MAG: 'Artistik Putra', RG: 'Ritmik', AER: 'Aerobik' };
-    const W = 297, H = 210, M = 12, avail = W - 2 * M; let y = 14; let first = true;
+    const W = 297, H = 210, M = 12, avail = W - 2 * M; let y = 14; let first = !docIn;
     const fit = (t, w, fs) => { doc.setFontSize(fs); let v = String(t || ''); if (doc.getTextWidth(v) <= w) return v; while (v.length > 1 && doc.getTextWidth(v + '…') > w) v = v.slice(0, -1); return v + '…'; };
     const MED = { 1: 'Emas', 2: 'Perak', 3: 'Perunggu' };
     levels.forEach((L) => {
