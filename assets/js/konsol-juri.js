@@ -965,7 +965,7 @@
     const atW = Math.max(46, restW * 0.55), klW = restW - atW;
     const cols = [[wait ? 'No' : 'Per.', 9], ['Atlet', atW], ['Klub / kab-kota', klW]];
     apps.forEach((a) => cols.push([a.code, appW]));
-    cols.push(['Total', 17]); if (!wait) cols.push([ach ? 'Medali SB' : 'Medali', 20]);
+    cols.push(['Total', 17]); if (!wait) cols.push([ach || c.discipline === 'RG' ? 'Medali SB' : 'Medali', 20]);
     if (ach) cols.push(['Rata-rata', 15], ['Festival', 19]);
     const rgp = c.discipline === 'RG';   // 16 Des 2026: rincian Ritmik dua baris (DB DA A / E P) agar tidak terpotong
     const RH = rgp ? 11 : 8.2;
@@ -1024,6 +1024,44 @@
       lastKey = key; rowAt(r, zebra++, false, i);
     });
     (R.dns || []).forEach((r, i) => rowAt(r, i, true));
+    // 17 Des 2026: Ritmik, peringkat & medali per alat setelah tabel serba bisa (hitungan sama dengan layar)
+    if (rgp && !byRank) {
+      const X = [M, M + 14, M + 92]; const XM = M + 256;   // kiri: Per, Atlet, Klub; RT = tepi kanan DB DA A E Pen Nilai
+      const RT = [M + 170, M + 186, M + 202, M + 218, M + 232, M + 251];
+      const bar = () => {
+        doc.setFillColor(19, 40, 74); doc.rect(M, y - 4, avail, 6.2, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4);
+        doc.text('Per.', X[0] + 1.2, y); doc.text('Atlet', X[1], y); doc.text('Klub / kab-kota', X[2], y);
+        ['DB', 'DA', 'A', 'E', 'Pen', 'Nilai'].forEach((h, k) => doc.text(h, RT[k], y, { align: 'right' })); doc.text('Medali alat', XM, y);
+        doc.setTextColor(0); doc.setFont('helvetica', 'normal'); y += 5.8;
+      };
+      let first = true;
+      apps.forEach((a) => {
+        const Q = appResult(R, a); if (!Q.rows.length) return;
+        if (first || y + 22 + Math.min(Q.rows.length, 12) * 5.6 > 194) { doc.addPage(); y = 14; } else y += 8;
+        first = false;
+        const title = (cont) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(`${c.name_id} · ${a.code}${a.id && a.id !== a.code ? ' (' + a.id + ')' : ''}${cont ? ' · lanjutan' : ''}`, M, y); doc.setFont('helvetica', 'normal'); y += 5; };
+        title(false);
+        doc.setFontSize(8);
+        doc.text(Q.split.map((x) => `${MED[x.m]}: ${x.n} atlet (${f3(x.hi)}${x.n > 1 ? ' - ' + f3(x.lo) : ''})`).join('     '), M, y); y += 4;
+        doc.setFontSize(7); doc.setTextColor(90);
+        doc.text((Q.fest ? `Pembagian medali alat: 50% teratas Emas, 30% Perak, 20% Perunggu dari ${Q.rows.length} atlet bernilai. Nilai seri di batas mendapat medali yang sama.` : 'Medali alat: peringkat 1 Emas, 2 Perak, 3 Perunggu. Nilai seri berbagi peringkat dan medali.')
+          + (Q.left ? ` SEMENTARA: ${Q.left} atlet belum punya nilai terverifikasi di alat ini.` : ''), M, y); doc.setTextColor(0); y += 6.4;
+        bar();
+        Q.rows.forEach((r, i) => {
+          if (y > 196) { doc.addPage(); y = 14; title(true); y += 2; bar(); }
+          if (i % 2) { doc.setFillColor(244, 246, 250); doc.rect(M, y - 3.9, avail, 5.6, 'F'); }
+          const d = R.detail[r.entry_id + ':' + a.code]; const m = Q.medalOf(r); const tie = Q.rows.some((x) => x !== r && Q.rkOf(x) === Q.rkOf(r));
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(String(Q.rkOf(r)) + (tie ? '=' : ''), X[0] + 1.2, y);
+          doc.text(fit(r.athletes.map((x) => x.name).join(' & '), 75, 8), X[1], y); doc.setFont('helvetica', 'normal');
+          doc.text(fit((r.club || '') + (r.region ? ' · ' + r.region : ''), 64, 7.2), X[2], y);
+          doc.setFontSize(7.6);
+          (d ? [f3(d.db), f3(d.da), f3(d.a), f3(d.e), d.pen ? '-' + f3(d.pen) : '0'] : ['', '', '', '', '']).forEach((t, k) => doc.text(t, RT[k], y, { align: 'right' }));
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.text(f3(r.scores[a.code]), RT[5], y, { align: 'right' });
+          if (m) { const cl = { emas: [224, 176, 42], perak: [169, 178, 191], perunggu: [184, 112, 63] }[m]; doc.setFillColor(...cl); doc.circle(XM + 1.4, y - 1.2, 1.4, 'F'); doc.setFontSize(7.8); doc.text(MED[m], XM + 4.4, y); }
+          doc.setFont('helvetica', 'normal'); y += 5.6;
+        });
+      });
+    }
     // panel juri & petugas per sesi + alat (dari menu Petugas & panel juri)
     const ses = R.sessions || []; const ro = R.roster || {};
     const lines = [];
@@ -1063,19 +1101,25 @@
   // Batas dibulatkan kumulatif (50% lalu 80%; tepat setengah dibulatkan ke atas). Nilai seri di batas = medali yang sama (yang lebih tinggi).
   const rgFest = (c) => c.discipline === 'RG' && !/-JR$/.test(c.code || '');
   const festMedal = (rank, n) => (rank <= Math.round(n * 0.5) ? 'emas' : rank <= Math.round(n * 0.8) ? 'perak' : 'perunggu');
-  function appTable(R, a, ctx) {
-    const { esc } = ctx; const c = R.category; const rg = c.discipline === 'RG';
+  // satu hitungan untuk layar dan PDF: baris terurut, peringkat, medali, dan nilai batas tiap medali
+  function appResult(R, a) {
+    const c = R.category;
     const official = !!(c.medal_rule && c.medal_rule.apparatus_medals);
     const fest = !official && rgFest(c);
     const AR = appRanks(R);
-    const M3 = { 1: 'emas', 2: 'perak', 3: 'perunggu' }, NM = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
-    const has = (r) => r.scores && r.scores[a.code] != null;
+    const M3 = { 1: 'emas', 2: 'perak', 3: 'perunggu' };
     const rkOf = (r) => (r.app_ranks && r.app_ranks[a.code]) || AR[r.entry_id + ':' + a.code];
-    const rows = R.results.filter(has).sort((p, q) => rkOf(p) - rkOf(q) || (p.start_order || 1e9) - (q.start_order || 1e9));
-    const left = R.results.length - rows.length;
-    const seri = rows.filter((r) => rows.some((x) => x !== r && rkOf(x) === rkOf(r)));
+    const rows = R.results.filter((r) => r.scores && r.scores[a.code] != null).sort((p, q) => rkOf(p) - rkOf(q) || (p.start_order || 1e9) - (q.start_order || 1e9));
     const medalOf = (r) => (official ? (r.app_medals || {})[a.code] : c.exhibition || r.team_only ? null : fest ? festMedal(rkOf(r), rows.length) : M3[rkOf(r)]);
-    const bagi = fest && rows.length ? ['emas', 'perak', 'perunggu'].map((m) => { const g = rows.filter((r) => medalOf(r) === m); return g.length ? `<span class="nowrap"><span class="medal ${m}"></span> <b>${NM[m]} ${g.length} atlet</b> (${f3(g[0].scores[a.code])}${g.length > 1 ? ' – ' + f3(g[g.length - 1].scores[a.code]) : ''})</span>` : ''; }).filter(Boolean).join(' &nbsp; ') : '';
+    const split = ['emas', 'perak', 'perunggu'].map((m) => { const g = rows.filter((r) => medalOf(r) === m); return g.length ? { m, n: g.length, hi: g[0].scores[a.code], lo: g[g.length - 1].scores[a.code] } : null; }).filter(Boolean);
+    return { rows, rkOf, medalOf, official, fest, split, left: R.results.length - rows.length };
+  }
+  function appTable(R, a, ctx) {
+    const { esc } = ctx; const c = R.category; const rg = c.discipline === 'RG';
+    const NM = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
+    const { rows, rkOf, medalOf, official, fest, split, left } = appResult(R, a);
+    const seri = rows.filter((r) => rows.some((x) => x !== r && rkOf(x) === rkOf(r)));
+    const bagi = fest ? split.map((x) => `<span class="nowrap"><span class="medal ${x.m}"></span> <b>${NM[x.m]} ${x.n} atlet</b> (${f3(x.hi)}${x.n > 1 ? ' – ' + f3(x.lo) : ''})</span>`).join(' &nbsp; ') : '';
     const H = rg ? ['DB', 'DA', 'A', 'E', 'Pen'] : ['D', 'E', 'Pen'];
     const parts = (d) => { const pen = d.pen ? '-' + f3(d.pen) : '0'; return rg ? [f3(d.db), f3(d.da), f3(d.a), f3(d.e), pen] : [f3(d.d), f3(d.e), pen]; };
     const who = (r) => `<td class="tdres-at"><b>${r.athletes.map((x) => esc(x.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>`;
@@ -1089,7 +1133,7 @@
           <td class="nowrap">${m ? `<span class="medal ${m}"></span> ${NM[m]}` : ''}</td></tr>`; }).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td>${who(r)}${H.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada nilai terverifikasi di alat ini.</p>'}
         ${official ? '' : '<p class="tiny muted">' + (fest ? 'Pembagian medali alat: 50% teratas Emas, 30% Perak, 20% Perunggu dari ' + rows.length + ' atlet yang sudah bernilai. Nilai seri di batas mendapat medali yang sama.' : 'Medali alat menurut peringkat 1–3 alat ini.') + ' Hanya untuk dilihat: belum masuk hasil resmi, tabel medali, atau sertifikat.</p>'}
-        <p class="tiny muted">PDF dan konfirmasi di bawah tetap untuk seluruh kategori.</p>`;
+        <p class="tiny muted">PDF di bawah untuk seluruh kategori${rg ? ', termasuk peringkat dan medali setiap alat' : ''}; konfirmasi juga untuk seluruh kategori.</p>`;
   }
 
   async function tdPage(v, ctx, o) {
