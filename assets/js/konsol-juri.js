@@ -1140,20 +1140,20 @@
   async function tdPage(v, ctx, o) {
     const { esc, api } = ctx;
     await loadCats(ctx, true);
-    const ME = ctx.ME;
+    const ME = ctx.ME; const ro = ME.role === 'pemantau';   // 17 Des: pemantau = lihat & unduh PDF saja
     const embedded = o && o.embedded;
     if (S.cat && !JC.categories.some((c) => String(c.id) === String(S.cat))) S.cat = '';
     if (!S.cat) { const first = JC.categories.find((c) => c.verified > 0) || JC.categories[0]; S.cat = first ? String(first.id) : ''; }
     const sessions = (JC.sessions || []).filter((x) => !x.locked && JC.categories.some((c) => (c.session_ids || []).map(String).includes(String(x.id))));
     const sessPdf = S.pdfSess && sessions.some((x) => String(x.id) === String(S.pdfSess)) ? S.pdfSess : currentSess(sessions);
     v.innerHTML = `${embedded ? '' : '<h1>Hasil & medali</h1>'}
-      <p class="muted" style="margin-top:${embedded ? '14px' : '0'}">Setiap kategori: 1) unduh PDF hasil, 2) TD tanda tangan di kertas, 3) Konfirmasi, lalu hasil & medali tampil di situs.</p>
+      <p class="muted" style="margin-top:${embedded ? '14px' : '0'}">${ro ? 'Hanya lihat: buka hasil dan unduh PDF.' : 'Setiap kategori: 1) unduh PDF hasil, 2) TD tanda tangan di kertas, 3) Konfirmasi, lalu hasil & medali tampil di situs.'}</p>
       ${sessions.length ? `<section class="card" style="margin:0 0 16px"><div class="bar" style="margin:0"><div class="field" style="min-width:220px"><label class="f" for="ps">PDF hasil per sesi</label><select id="ps">${sessOptions(sessions, sessPdf, false)}</select></div>
         <button class="btn btn-dark btn-sm" id="sesspdf" style="align-self:end">Unduh PDF sesi</button></div>
         <p class="tiny muted" style="margin:6px 0 0">Semua kategori di sesi itu dan hasil beregunya dalam satu PDF, berisi nilai terverifikasi saat diunduh.</p></section>` : ''}
       <div class="bar"><div class="field" style="flex:1;min-width:240px"><label class="f" for="jc">Kategori</label><select id="jc">${catOptions(S.cat)}</select></div>
         <div class="field" style="min-width:190px"><label class="f" for="tapp">Alat</label><select id="tapp"><option value="">Semua alat (serba bisa)</option></select></div>
-        <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori${JC.full ? ' ' + esc(ctx.DGN[ME.group] || '') : ' hari ini'}</button></div><div id="tr"></div>`;
+        <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori${JC.full ? ' ' + esc(ctx.DGN[ME.group] || '') : JC.past ? ' sampai hari ini' : ' hari ini'}</button></div><div id="tr"></div>`;
     const box = v.querySelector('#tr');
     let last = null;
     const load = async () => {
@@ -1192,11 +1192,11 @@
         ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}`}
         <ol class="td-steps">
           <li class="${c.td_pdf_at ? 'done' : ''}"><b>PDF hasil lengkap</b> <span class="small muted">${c.td_pdf_at ? 'dibuat ' + ctx.dt(c.td_pdf_at) : 'belum dibuat'}</span><br><button class="btn btn-dark btn-sm" id="pdf">Unduh PDF hasil</button></li>
-          <li class="${c.td_confirmed_at ? 'done' : ''}"><b>Konfirmasi TD & publikasi medali</b><br>
+          ${ro ? '' : `<li class="${c.td_confirmed_at ? 'done' : ''}"><b>Konfirmasi TD & publikasi medali</b><br>
             ${c.td_confirmed_at ? (sup || ME.role === 'verifikator' ? '<button class="btn btn-bad btn-sm" id="revoke">Tarik hasil resmi</button>' : '<span class="small">Sudah resmi.</span>')
-              : `<button class="btn btn-primary btn-sm" id="conf" ${!c.td_pdf_at || R.pending || wait ? 'disabled' : ''}>Konfirmasi hasil & publikasikan medali</button>${wait ? '<br><span class="tiny muted">Konfirmasi resmi setelah semua atlet kategori ini bertanding.</span>' : ''}`}</li></ol></section>`;
+              : `<button class="btn btn-primary btn-sm" id="conf" ${!c.td_pdf_at || R.pending || wait ? 'disabled' : ''}>Konfirmasi hasil & publikasikan medali</button>${wait ? '<br><span class="tiny muted">Konfirmasi resmi setelah semua atlet kategori ini bertanding.</span>' : ''}`}</li>`}</ol></section>`;
       box.querySelector('#pdf').onclick = async () => {
-        try { if (window.__joVendors) await window.__joVendors; (await appendTeams(resultsPdf(null, R), ctx, [c], 'Semua sesi')).save(`hasil-${c.code}.pdf`); await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
+        try { if (window.__joVendors) await window.__joVendors; (await appendTeams(resultsPdf(null, R), ctx, [c], 'Semua sesi')).save(`hasil-${c.code}.pdf`); if (ro) return; await api('console_td_confirm', { p_category: c.id, p_step: 'pdf' }); load(); }
         catch (e) { ctx.toast(e.message, 'bad'); }
       };
       const conf = box.querySelector('#conf');
