@@ -56,6 +56,14 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
 .idle img{height:20vh}
 .idle h2{font-size:6vh;font-weight:900;color:var(--navy)}
 .idle p{font-size:2.8vh;color:var(--muted);font-weight:600}
+/* teks berjalan (17 Des 2026), gaya sama dengan live.html */
+.tkr{position:fixed;left:0;right:0;bottom:0;height:6.4vh;background:var(--gold);color:var(--navy);display:flex;align-items:stretch;z-index:4;overflow:hidden}
+.tkr[hidden]{display:none}
+.tkl{flex:none;display:grid;place-items:center;padding:0 2.6vw 0 1.6vw;background:var(--navy);color:#fff;font-weight:900;font-size:2.4vh;letter-spacing:.14em;clip-path:polygon(0 0,100% 0,calc(100% - 1.2vw) 100%,0 100%)}
+.tkw{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+.tk{flex:none;white-space:pre;font-size:3vh;font-weight:800;padding-left:100%;will-change:transform;animation:tick var(--tk,60s) linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+body.has-tk .tv{height:93.6vh}
 /* animasi */
 .enter .name,.enter .pic{animation:inL .6s cubic-bezier(.2,.8,.2,1) both}
 .enter .info .box{animation:inU .55s .12s cubic-bezier(.2,.8,.2,1) both}
@@ -79,6 +87,7 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
 </head>
 <body>
 <div class="tv" id="tv"><div class="idle"><p>Memuat…</p></div></div>
+<div class="tkr" id="tkr" hidden><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>
 <script src="assets/js/config.js"></script>
 <script src="assets/vendor/supabase-2.117.2.js"></script>
 <script>
@@ -140,13 +149,23 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
     for (var i = 0; i < queue.length; i++) if (idOf(queue[i]) === id) { queue[i] = F; queue.length = i + 1; return; }
     queue.push(F);
   }
+  // teks berjalan: hanya disentuh bila isinya berubah, supaya tidak mulai ulang tiap nilai baru
+  var tkTxt = '';
+  function ticker(t) {
+    t = t || ''; if (t === tkTxt) return; tkTxt = t;
+    var bar = document.getElementById('tkr'), tk = document.getElementById('tk');
+    bar.hidden = !t; document.body.classList.toggle('has-tk', !!t); tk.textContent = t;
+    if (!t) return;
+    var fit = function () { tk.style.setProperty('--tk', Math.max(20, Math.round(tk.offsetWidth / (window.innerWidth * .075))) + 's'); };
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
   function pull() {
     if (busy) return; busy = true;
     sb.rpc('public_rg_tv', { p_key: KEY }).then(function (r) {
       if (r.error) throw r.error;
       var F = r.data; okAt = Date.now();
       if (!F.rg_day && !TEST && !q.get('stay')) { location.replace('live.html' + location.search); return; }
-      take(F); next();
+      ticker(F.ticker); take(F); next();
     }).catch(function (e) {
       if (!cur) el.innerHTML = head + '<div class="idle"><h2>Gagal memuat</h2><p>' + esc(e.message || e) + ' · dicoba lagi otomatis</p></div>';
     }).then(function () { busy = false; });
