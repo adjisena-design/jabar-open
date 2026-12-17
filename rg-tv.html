@@ -117,20 +117,36 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
     photo[id] = '';
     return sb.rpc('public_rg_tv_photo', { p_key: KEY, p_entry: id }).then(function (r) { if (r.data) photo[id] = r.data; });
   }
-  var busy = false;
+  // 17 Des 2026: satu TV untuk Panel A & B. Nilai baru langsung tampil bila layar sudah >= HOLD; bila berdekatan, antre (urut kirim).
+  var HOLD = 4000, shownAt = 0, queue = [], busy = false;
+  var sigOf = function (F) { var N = F.now; return N ? N.play_id + '|' + (N.score ? N.score.total + N.score.status + N.score.at : '') + '|' + N.dns : F.off ? 'off' : 'idle'; };
+  var idOf = function (F) { return F && F.now ? F.now.play_id : null; };
+  function show(F) {
+    var N = F.now, sig = sigOf(F);
+    if (cur && cur.sig === sig) return;
+    var changed = !cur || !N || !cur.N || cur.N.play_id !== N.play_id;
+    var scored = !changed && N.score && !(cur.N.score && cur.N.score.total === N.score.total);
+    if (changed) shownAt = Date.now();
+    cur = { sig: sig, N: N };
+    render(F, changed ? 'enter' : scored ? 'reveal' : '');
+    // foto menyusul: nilai tidak menunggu foto
+    if (N && N.entry_id && !(N.entry_id in photo)) loadPhoto(N.entry_id).then(function () { if (cur.sig === sig && photo[N.entry_id]) render(F, ''); }, function () { delete photo[N.entry_id]; });
+  }
+  function next() { if (queue.length && Date.now() - shownAt >= HOLD) show(queue.shift()); }
+  function take(F) {
+    var id = idOf(F);
+    if (!id || !cur || !cur.N) { queue = []; show(F); return; }
+    if (id === cur.N.play_id) { queue = []; show(F); return; }   // koreksi nilai yang tampil, atau nilai sesudahnya ditarik
+    for (var i = 0; i < queue.length; i++) if (idOf(queue[i]) === id) { queue[i] = F; queue.length = i + 1; return; }
+    queue.push(F);
+  }
   function pull() {
     if (busy) return; busy = true;
     sb.rpc('public_rg_tv', { p_key: KEY }).then(function (r) {
       if (r.error) throw r.error;
       var F = r.data; okAt = Date.now();
       if (!F.rg_day && !TEST && !q.get('stay')) { location.replace('live.html' + location.search); return; }
-      var N = F.now;
-      var sig = N ? N.play_id + '|' + (N.score ? N.score.total + N.score.status + N.score.at : '') + '|' + N.dns : F.off ? 'off' : 'idle';
-      if (cur && cur.sig === sig) return;
-      var changed = !cur || !N || !cur.N || cur.N.play_id !== N.play_id;
-      var scored = !changed && N && N.score && !(cur.N && cur.N.score && cur.N.score.total === N.score.total);
-      cur = { sig: sig, N: N };
-      return loadPhoto(N && N.entry_id).then(function () { render(F, changed ? 'enter' : scored ? 'reveal' : ''); });
+      take(F); next();
     }).catch(function (e) {
       if (!cur) el.innerHTML = head + '<div class="idle"><h2>Gagal memuat</h2><p>' + esc(e.message || e) + ' · dicoba lagi otomatis</p></div>';
     }).then(function () { busy = false; });
@@ -149,7 +165,8 @@ html,body{height:100%;background:#fff;font-family:'Hanken Grotesk',system-ui,san
   }
   if (!KEY) { el.innerHTML = '<div class="idle"><h2>Kunci venue tidak ada</h2><p>Buka lewat gimnastikjabaropen2026.com/tv-a atau /tv-b.</p></div>'; return; }
   pull();
-  setInterval(pull, 3000);   // satu panggilan kecil tiap 3 detik per TV (2 TV)
+  setInterval(pull, 1000);   // satu panggilan kecil tiap 1 detik per TV
+  setInterval(next, 250);    // antrean tetap jalan walau jaringan lambat
   // TV yang menyala lama: muat ulang halaman tiap pukul 00.05 agar ikut versi terbaru dan hari yang benar
   setInterval(function () { var d = new Date(); if (d.getHours() === 0 && d.getMinutes() === 5) location.reload(); }, 60000);
 })();
