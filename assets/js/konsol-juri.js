@@ -1057,6 +1057,34 @@
     return levels.length ? teamsPdf(levels, T.counting, subtitle, doc) : doc;
   }
 
+  // 17 Des 2026: Hasil & medali per alat. Peringkat dari server (app_ranks, termasuk pemisah seri Artistik).
+  // Kategori dengan medali per alat resmi memakai app_medals; kategori lain (mis. Ritmik): peringkat 1-3 alat itu, hanya tampilan.
+  function appTable(R, a, ctx) {
+    const { esc } = ctx; const c = R.category; const rg = c.discipline === 'RG';
+    const official = !!(c.medal_rule && c.medal_rule.apparatus_medals);
+    const AR = appRanks(R);
+    const M3 = { 1: 'emas', 2: 'perak', 3: 'perunggu' }, NM = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
+    const has = (r) => r.scores && r.scores[a.code] != null;
+    const rkOf = (r) => (r.app_ranks && r.app_ranks[a.code]) || AR[r.entry_id + ':' + a.code];
+    const rows = R.results.filter(has).sort((p, q) => rkOf(p) - rkOf(q) || (p.start_order || 1e9) - (q.start_order || 1e9));
+    const left = R.results.length - rows.length;
+    const seri = rows.filter((r) => rows.some((x) => x !== r && rkOf(x) === rkOf(r)));
+    const medalOf = (r) => (official ? (r.app_medals || {})[a.code] : c.exhibition || r.team_only ? null : M3[rkOf(r)]);
+    const H = rg ? ['DB', 'DA', 'A', 'E', 'Pen'] : ['D', 'E', 'Pen'];
+    const parts = (d) => { const pen = d.pen ? '-' + f3(d.pen) : '0'; return rg ? [f3(d.db), f3(d.da), f3(d.a), f3(d.e), pen] : [f3(d.d), f3(d.e), pen]; };
+    const who = (r) => `<td class="tdres-at"><b>${r.athletes.map((x) => esc(x.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>`;
+    return `${left ? `<p class="note warn small">${left} atlet belum punya nilai ${esc(a.id || a.code)} terverifikasi. Peringkat alat ini masih sementara.</p>` : ''}
+        ${seri.length ? `<p class="note warn small">Nilai seri di alat ini: ${seri.map((r) => esc(r.athletes.map((x) => x.name).join(' & ')) + ' (per. ' + rkOf(r) + ')').join(', ')}. Peringkat dibagi.</p>` : ''}
+        ${rows.length ? `<div class="tbl-wrap tdres-wrap"><table class="tbl tdres" data-app="${esc(a.code)}"><thead><tr><th class="c">Per.</th><th class="tdres-at">Atlet · Klub</th>${H.map((h) => `<th class="r">${h}</th>`).join('')}<th class="r">Nilai ${esc(a.code)}</th><th>Medali alat</th></tr></thead><tbody>
+        ${rows.map((r) => { const d = R.detail[r.entry_id + ':' + a.code]; const m = medalOf(r); return `<tr><td class="c"><span class="rank">${rkOf(r)}</span></td>${who(r)}
+          ${d ? parts(d).map((x) => `<td class="r num">${x}</td>`).join('') : H.map(() => '<td class="r">–</td>').join('')}
+          <td class="r num"><strong>${f3(r.scores[a.code])}</strong>${d ? chgBadge(d.changes, esc) : ''}${d && d.flags && d.flags.length ? ' <i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}</td>
+          <td class="nowrap">${m ? `<span class="medal ${m}"></span> ${NM[m]}` : ''}</td></tr>`; }).join('')}
+        ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td>${who(r)}${H.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada nilai terverifikasi di alat ini.</p>'}
+        ${official ? '' : '<p class="tiny muted">Medali alat di sini menurut peringkat 1–3 alat ini, hanya untuk dilihat. Aturan kategori ini hanya serba bisa: medali alat tidak masuk hasil resmi, tabel medali, atau sertifikat.</p>'}
+        <p class="tiny muted">PDF dan konfirmasi di bawah tetap untuk seluruh kategori.</p>`;
+  }
+
   async function tdPage(v, ctx, o) {
     const { esc, api } = ctx;
     await loadCats(ctx, true);
@@ -1072,13 +1100,26 @@
         <button class="btn btn-dark btn-sm" id="sesspdf" style="align-self:end">Unduh PDF sesi</button></div>
         <p class="tiny muted" style="margin:6px 0 0">Semua kategori di sesi itu dan hasil beregunya dalam satu PDF, berisi nilai terverifikasi saat diunduh.</p></section>` : ''}
       <div class="bar"><div class="field" style="flex:1;min-width:240px"><label class="f" for="jc">Kategori</label><select id="jc">${catOptions(S.cat)}</select></div>
+        <div class="field" style="min-width:190px"><label class="f" for="tapp">Alat</label><select id="tapp"><option value="">Semua alat (serba bisa)</option></select></div>
         <button class="btn btn-ghost btn-sm" id="alldisc" style="align-self:end">PDF semua kategori${JC.full ? ' ' + esc(ctx.DGN[ME.group] || '') : ' hari ini'}</button></div><div id="tr"></div>`;
     const box = v.querySelector('#tr');
+    let last = null;
     const load = async () => {
       if (!S.cat) { box.innerHTML = '<p class="empty">Pilih kategori.</p>'; return; }
       ctx.loading(box);
-      const R = await api('console_td_results', { p_category: Number(S.cat) });
+      const cat = S.cat;
+      const R = await api('console_td_results', { p_category: Number(cat) });
+      if (cat !== S.cat) return;   // kategori sudah diganti saat data dimuat
+      last = R;
+      const ta = v.querySelector('#tapp');
+      ta.innerHTML = `<option value="">Semua alat (serba bisa)</option>${R.apparatus.map((a) => `<option value="${esc(a.code)}">${esc(a.id && a.id !== a.code ? a.code + ' · ' + a.id : a.code)}</option>`).join('')}`;
+      if (!R.apparatus.some((a) => a.code === S.tdApp)) S.tdApp = '';
+      ta.value = S.tdApp;
+      draw(R);
+    };
+    const draw = (R) => {
       const c = R.category; const apps = R.apparatus;
+      const one = apps.find((a) => a.code === S.tdApp);
       const ties = R.results.filter((r, i) => r.rank && R.results.some((x, j) => j !== i && x.rank === r.rank));
       const achT = R.results.some((r) => r.ach_medal);
       const wait = partialOf(R);
@@ -1088,15 +1129,15 @@
       box.innerHTML = `<section class="card"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(c.name_id)}</h2>
           ${c.td_confirmed_at ? `<span class="pill ok">Resmi · dikonfirmasi ${esc(c.td_confirmed_by_name || 'TD')} ${ctx.dt(c.td_confirmed_at)}</span>` : c.results_published ? '<span class="pill ok">Dipublikasikan</span>' : '<span class="pill">Belum resmi</span>'}</div>
         ${R.pending ? `<p class="note warn small">${R.pending} nilai belum terverifikasi. Konfirmasi baru bisa setelah semua nilai diverifikasi.</p>` : ''}
-        ${ties.length && !wait ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. ${c.discipline === 'RG' ? 'Peringkat dan medali dibagi' : 'Semua kriteria pemisah sudah sama, jadi peringkat dibagi'}; TD memutuskan bila perlu.</p>` : ''}
+        ${!one && ties.length && !wait ? `<p class="note warn small">Nilai seri: ${ties.map((r) => esc(r.athletes.map((a) => a.name).join(' & ')) + ' (per. ' + r.rank + ')').join(', ')}. ${c.discipline === 'RG' ? 'Peringkat dan medali dibagi' : 'Semua kriteria pemisah sudah sama, jadi peringkat dibagi'}; TD memutuskan bila perlu.</p>` : ''}
         ${['MAG', 'WAG'].includes(c.discipline) ? `<p class="tiny muted">Pemisah nilai seri otomatis (FIG): serba bisa = jumlah ${c.discipline === 'MAG' ? '5, 4, 3, 2, 1' : '3, 2, 1'} nilai alat terbaik, lalu total E, lalu total D. ${['WAG-PJ', 'WAG-JR', 'MAG-JR'].includes(c.code) ? 'Per alat (kategori FIG) = E lebih tinggi, lalu D; Lompat = rata-rata 2 lompatan (seri: E, lalu D); nilai serba bisa memakai Lompatan 1.' : 'Per alat (kategori Level) = nilai serba bisa lebih tinggi; Lompat 1 lompatan.'}</p>` : ''}
-        ${wait ? `<p class="note warn small">Medali serba bisa belum ditentukan: <b>${wait} atlet</b> kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${achT ? 'Festival' : 'per alat (bila ada)'}. Tabel diurutkan menurut total sementara; atlet yang belum bertanding tidak ditampilkan.</p>` : ''}
-        <div class="tbl-wrap tdres-wrap"><table class="tbl tdres"><thead><tr><th class="c">${wait ? 'No' : 'Per.'}</th><th class="tdres-at">Atlet · Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)} <span class="tdres-h">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th>${wait ? '' : `<th>${achT ? 'Serba bisa' : 'Medali'}</th>`}${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
+        ${!one && wait ? `<p class="note warn small">Medali serba bisa belum ditentukan: <b>${wait} atlet</b> kategori ini bertanding di sesi berikutnya. Yang dibagikan sekarang: medali ${achT ? 'Festival' : 'per alat (bila ada)'}. Tabel diurutkan menurut total sementara; atlet yang belum bertanding tidak ditampilkan.</p>` : ''}
+        ${one ? appTable(R, one, ctx) : `<div class="tbl-wrap tdres-wrap"><table class="tbl tdres"><thead><tr><th class="c">${wait ? 'No' : 'Per.'}</th><th class="tdres-at">Atlet · Klub</th>${apps.map((a) => `<th class="r">${esc(a.code)} <span class="tdres-h">${c.discipline === 'RG' ? 'DB / DA / A / E / Pen' : 'D / E / Pen'}</span></th>`).join('')}<th class="r">Total</th>${wait ? '' : `<th>${achT ? 'Serba bisa' : 'Medali'}</th>`}${achT ? '<th class="r">Rata-rata</th><th>Festival</th>' : ''}</tr></thead><tbody>
         ${rowsT.map((r, i) => `<tr><td class="c"><span class="rank">${wait ? i + 1 : r.rank || '–'}</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>
           ${apps.map((a) => { const d = R.detail[r.entry_id + ':' + a.code]; const rk = AR[r.entry_id + ':' + a.code]; return `<td class="r num tdres-sc">${rk ? `<i class="tdres-rk${rk <= 3 ? ' top' : ''}" title="Peringkat ${esc(a.code)}">#${rk}</i>` : ''}<b>${f3(r.scores[a.code])}</b>${d ? chgBadge(d.changes, esc) : ''}${d ? `<span>${a.code === 'VT' && r.vt1 != null ? 'L1 ' + f3(r.vt1) + ' · ' : ''}${c.discipline === 'RG' ? `${f3(d.db)} / ${f3(d.da)} / ${f3(d.a)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}` : `${f3(d.d)} / ${f3(d.e)} / ${d.pen ? '-' + f3(d.pen) : '0'}`}</span>${d.status !== 'verified' ? `<i class="pill warn">${ST_LBL[d.status]}</i>` : ''}${d.flags && d.flags.length ? '<i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}` : ''}</td>`; }).join('')}
           <td class="r num"><strong>${f3(r.total)}</strong></td>${wait ? '' : `<td class="nowrap">${r.medal ? `<span class="medal ${r.medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.medal]}` : r.mini ? `<span class="pill">Mini ${{ 4: 'Emas', 5: 'Perak', 6: 'Perunggu' }[r.award_rank] || r.award_rank}</span>` : ''}</td>`}${achT ? `<td class="r num">${r.ach_score != null ? f3(r.ach_score) : ''}</td><td class="nowrap">${r.ach_medal ? `<span class="medal ${r.ach_medal}"></span> ${{ emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' }[r.ach_medal]}` : ''}</td>` : ''}</tr>`).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td><td class="tdres-at"><b>${r.athletes.map((a) => esc(a.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>${apps.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td>${wait ? '' : '<td></td>'}${achT ? '<td></td><td></td>' : ''}</tr>`).join('')}</tbody></table></div>
-        ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}
+        ${achT ? '<p class="tiny muted">Festival (MAG L1–4, WAG L1–3): rata-rata = total serba bisa ÷ jumlah alat; dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (juga bila tidak tampil di semua alat; tanpa nilai sama sekali = tanpa medali). Serba bisa: 1 Emas, 2 Perak, 3 Perunggu, 4–6 medali mini Emas/Perak/Perunggu.</p>' : ''}`}
         <ol class="td-steps">
           <li class="${c.td_pdf_at ? 'done' : ''}"><b>PDF hasil lengkap</b> <span class="small muted">${c.td_pdf_at ? 'dibuat ' + ctx.dt(c.td_pdf_at) : 'belum dibuat'}</span><br><button class="btn btn-dark btn-sm" id="pdf">Unduh PDF hasil</button></li>
           <li class="${c.td_confirmed_at ? 'done' : ''}"><b>Konfirmasi TD & publikasi medali</b><br>
@@ -1119,6 +1160,7 @@
       };
     };
     v.querySelector('#jc').onchange = (ev) => { S.cat = ev.target.value; load(); };
+    v.querySelector('#tapp').onchange = (ev) => { S.tdApp = ev.target.value; if (last) draw(last); };
     const ps = v.querySelector('#ps'); if (ps) ps.onchange = (ev) => { S.pdfSess = ev.target.value; };
     const sp = v.querySelector('#sesspdf');
     if (sp) sp.onclick = async (ev) => {
