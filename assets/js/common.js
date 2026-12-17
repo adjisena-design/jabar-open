@@ -455,11 +455,12 @@ async function rpcGuarded(fn, args, retried) {
     let lx = 24; lx += put(logo, 'jo-logo', lx, LH) + GAP; put(gi, 'jo-gi', lx, GIH);
     const fh = LOGOW * fgi.h / fgi.w; const kw = LH * koni.w / koni.h;
     put(fgi, 'jo-fgi', W - 24 - LOGOW, fh); put(koni, 'jo-koni', W - 24 - LOGOW - GAP - kw, LH);
+    const appFest = !!c.apparatus && c.discipline === 'RG' && !/junior/i.test(c.category || '');   // 17 Des 2026: Ritmik KU = festival 50/30/20, banyak emas, bukan Juara 1
     const winner = !!c.team || !!c.medal || !!c.mini || !!c.priangan_medal;
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(34);
     doc.text('Sertifikat', W / 2, 62, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.setTextColor(91, 107, 136);
-    doc.text(c.team ? 'Juara Beregu' : c.apparatus ? 'Juara Per Alat' : winner ? 'Pemenang' : 'Peserta', W / 2, 71, { align: 'center' });
+    doc.text(c.team ? 'Juara Beregu' : c.apparatus ? (appFest ? 'Medali Per Alat' : 'Juara Per Alat') : winner ? 'Pemenang' : 'Peserta', W / 2, 71, { align: 'center' });
     doc.setFontSize(11); doc.text('diberikan kepada', W / 2, 84, { align: 'center' });
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(28);
     doc.text(c.name, W / 2, 98, { align: 'center' });
@@ -469,6 +470,7 @@ async function rpcGuarded(fn, args, retried) {
     const mName = { emas: 'Medali Emas', perak: 'Medali Perak', perunggu: 'Medali Perunggu' };
     const mRank = { emas: 1, perak: 2, perunggu: 3 };
     if (c.team) line = `sebagai Juara ${c.rank} Beregu`;
+    else if (appFest) line = `meraih ${mName[c.medal]} ${c.apparatus}`;
     else if (c.apparatus) line = `sebagai Juara ${mRank[c.medal]} ${c.apparatus} (${mName[c.medal]})`;
     else if (c.medal) line = `sebagai Juara ${c.rank} Serba Bisa (${mName[c.medal]})`;
     else if (c.mini) line = `meraih Peringkat ${c.rank} Serba Bisa`;

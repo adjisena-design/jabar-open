@@ -19,6 +19,7 @@
     h_mini: ['mini {r}', 'mini {r}'], h_mini4: ['mini emas', 'mini gold'], h_mini5: ['mini perak', 'mini silver'], h_mini6: ['mini perunggu', 'mini bronze'],
     h_aa_title: ['Serba Bisa (All Around)', 'All-Around'], h_ach_title: ['Festival (urut tampil)', 'Festival (start order)'], h_no: ['No.', 'No.'], h_aa: ['AA', 'AA'], h_score: ['Score', 'Score'], h_medal: ['Medali', 'Medal'], h_capped: ['batas klub', 'club cap'],
     h_capped_t: ['Maks. 2 pesenam per klub untuk setiap penghargaan; penghargaan turun ke pesenam berikutnya.', 'Max. 2 gymnasts per club per award; the award passes to the next gymnast.'],
+    h_rules_fest: ['Medali per alat (festival): 50% teratas emas, 30% perak, 20% perunggu, ditandai di kolom alat. Medali serba bisa untuk peringkat 1–3.', 'Apparatus medals (festival): top 50% gold, next 30% silver, 20% bronze, marked in the apparatus columns. All-around medals go to places 1–3.'],
     h_rules_app: ['Medali per alat untuk peringkat 1–3 ditandai di kolom alat.', 'Apparatus medals (places 1–3) are marked in the apparatus columns.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
@@ -83,7 +84,7 @@
       const ach = c.results.some((r) => r.ach_medal);
 
       return `<section class="card" style="margin-bottom:16px"><h2>${esc(JO.lang === 'en' ? c.name_en : c.name_id)}</h2>
-        <p class="tiny muted">${esc(t('h_published', { d: JO.fmtDateTime(c.published_at) }))}${c.exhibition ? '. ' + esc(t('h_exhibition')) : ''}${c.results.some((r) => r.app_medals && Object.keys(r.app_medals).length) ? '. ' + esc(t('h_rules_app')) : ''}${ach ? '. ' + esc(t('h_ach_note')) : ''}</p>
+        <p class="tiny muted">${esc(t('h_published', { d: JO.fmtDateTime(c.published_at) }))}${c.exhibition ? '. ' + esc(t('h_exhibition')) : ''}${c.results.some((r) => r.app_medals && Object.keys(r.app_medals).length) ? '. ' + esc(t(c.discipline === 'RG' && !/junior/i.test(c.name_id || '') ? 'h_rules_fest' : 'h_rules_app')) : ''}${ach ? '. ' + esc(t('h_ach_note')) : ''}</p>
         ${ach ? `<h3 style="margin:14px 0 6px">${esc(t('h_aa_title'))}</h3>` : ''}
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">${esc(t('h_rank'))}</th><th>${esc(t('h_name'))}</th><th>${esc(t('h_club'))}</th>
           ${apps.length > 1 ? apps.map((a) => `<th class="r" title="${esc(appName(a))}">${esc(a)}</th>`).join('') : ''}

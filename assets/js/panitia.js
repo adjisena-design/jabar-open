@@ -488,7 +488,7 @@
   // ---------------- modul terpisah (proyek, backup) ----------------
   // Dimuat hanya saat halamannya dibuka. Galat di modul hanya tampil di halaman itu;
   // pendaftaran, verifikasi, dan penilaian tidak ikut terganggu.
-  const MOD_V = '1217c';
+  const MOD_V = '1217d';
   function loadModule(name) {
     window.JO_MOD = window.JO_MOD || {};
     if (window.JO_MOD[name]) return Promise.resolve(window.JO_MOD[name]);
@@ -2624,7 +2624,7 @@
             <div class="field"><label class="f">Medali serba bisa s.d. peringkat</label><input id="mr_places" type="number" min="1" max="10" value="${(c.medal_rule && c.medal_rule.places) || 3}"></div>
             <div class="field"><label class="f">Penghargaan serba bisa s.d. peringkat</label><input id="mr_aa" type="number" min="1" max="10" value="${(c.medal_rule && (c.medal_rule.aa_places || c.medal_rule.places)) || 3}"><div class="f-hint">Mis. 6 = peringkat 4–6 medali mini</div></div>
             <div class="field"><label class="f">Maks. pesenam per klub per penghargaan</label><input id="mr_cap" type="number" min="0" max="10" value="${(c.medal_rule && c.medal_rule.club_cap) || ''}"><div class="f-hint">Kosongkan bila tanpa batas</div></div></div>
-          <label class="check"><input type="checkbox" id="mr_app" ${c.medal_rule && c.medal_rule.apparatus_medals ? 'checked' : ''}>Medali per alat (peringkat 1–3 setiap alat)</label>
+          <label class="check"><input type="checkbox" id="mr_app" ${c.medal_rule && c.medal_rule.apparatus_medals ? 'checked' : ''}>Medali per alat (${c.medal_rule && c.medal_rule.app_split ? 'festival ' + c.medal_rule.app_split.join('/') + ' persen' : 'peringkat 1–3 setiap alat'})</label>
           <label class="check"><input type="checkbox" data-b="active" ${c.active ? 'checked' : ''}>Aktif (tampil di formulir pendaftaran)</label>` : ''}
         <label class="check"><input type="checkbox" data-b="exhibition" ${c.exhibition ? 'checked' : ''}>Eksibisi (medali tidak dihitung di tabel perolehan)</label>
         <div class="field"><label class="f">Catatan internal</label><textarea data-k="note">${esc(c.note || '')}</textarea></div>
@@ -2637,7 +2637,7 @@
           const apps2 = [...d.querySelectorAll('[data-app]:checked')].map((x) => x.dataset.app); if (apps2.join() !== c.apparatus.join()) patch.apparatus = apps2;
           const mr = { type: 'rank', places: Number(d.querySelector('#mr_places').value) || 3 };
           const aa = Number(d.querySelector('#mr_aa').value) || mr.places; if (aa > mr.places) mr.aa_places = aa;
-          if (d.querySelector('#mr_app').checked) mr.apparatus_medals = true;
+          if (d.querySelector('#mr_app').checked) { mr.apparatus_medals = true; if (c.medal_rule && c.medal_rule.app_split) mr.app_split = c.medal_rule.app_split; }
           const cap = Number(d.querySelector('#mr_cap').value); if (cap > 0) mr.club_cap = cap;
           const o = c.medal_rule || {};
           const norm = (x) => JSON.stringify({ p: x.places || 3, a: x.aa_places || x.places || 3, m: !!x.apparatus_medals, c: x.club_cap || 0 });
@@ -2929,7 +2929,7 @@
     const p = r.places || 3, aa = r.aa_places || p;
     const parts = [`Medali serba bisa peringkat 1–${p}`];
     if (aa > p) parts.push(`medali mini peringkat ${p + 1}–${aa}`);
-    if (r.apparatus_medals) parts.push('medali per alat peringkat 1–3');
+    if (r.apparatus_medals) parts.push(r.app_split ? `medali per alat festival: ${r.app_split[0]}% teratas emas, ${r.app_split[1]}% perak, ${r.app_split[2]}% perunggu` : 'medali per alat peringkat 1–3');
     let txt = parts.join(', ') + '.';
     if (r.club_cap) txt += ` Maks. ${r.club_cap} pesenam per klub untuk setiap penghargaan; pesenam berikutnya dari klub yang sama dilewati.`;
     return txt + ' Setiap atlet mendapat sertifikat peserta.';

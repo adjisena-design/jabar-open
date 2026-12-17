@@ -1096,7 +1096,7 @@
   }
 
   // 17 Des 2026: Hasil & medali per alat. Peringkat dari server (app_ranks, termasuk pemisah seri Artistik).
-  // Kategori dengan medali per alat resmi memakai app_medals; kategori lain (mis. Ritmik): peringkat 1-3 alat itu, hanya tampilan.
+  // Kategori dengan medali per alat resmi memakai app_medals; kategori lain: peringkat 1-3 alat itu, hanya tampilan.
   // 17 Des 2026 (PM): Ritmik KU (semua selain Junior) = festival 50% teratas emas, 30% perak, 20% perunggu dari atlet yang bernilai di alat itu.
   // Batas dibulatkan kumulatif (50% lalu 80%; tepat setengah dibulatkan ke atas). Nilai seri di batas = medali yang sama (yang lebih tinggi).
   const rgFest = (c) => c.discipline === 'RG' && !/-JR$/.test(c.code || '');
@@ -1105,7 +1105,7 @@
   function appResult(R, a) {
     const c = R.category;
     const official = !!(c.medal_rule && c.medal_rule.apparatus_medals);
-    const fest = !official && rgFest(c);
+    const fest = rgFest(c);
     const AR = appRanks(R);
     const M3 = { 1: 'emas', 2: 'perak', 3: 'perunggu' };
     const rkOf = (r) => (r.app_ranks && r.app_ranks[a.code]) || AR[r.entry_id + ':' + a.code];
@@ -1132,7 +1132,8 @@
           <td class="r num"><strong>${f3(r.scores[a.code])}</strong>${d ? chgBadge(d.changes, esc) : ''}${d && d.flags && d.flags.length ? ' <i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}</td>
           <td class="nowrap">${m ? `<span class="medal ${m}"></span> ${NM[m]}` : ''}</td></tr>`; }).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td>${who(r)}${H.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada nilai terverifikasi di alat ini.</p>'}
-        ${official ? '' : '<p class="tiny muted">' + (fest ? 'Pembagian medali alat: 50% teratas Emas, 30% Perak, 20% Perunggu dari ' + rows.length + ' atlet yang sudah bernilai. Nilai seri di batas mendapat medali yang sama.' : 'Medali alat menurut peringkat 1–3 alat ini.') + ' Hanya untuk dilihat: belum masuk hasil resmi, tabel medali, atau sertifikat.</p>'}
+        ${fest ? `<p class="tiny muted">Pembagian medali alat: 50% teratas Emas, 30% Perak, 20% Perunggu dari ${rows.length} atlet yang sudah bernilai. Nilai seri di batas mendapat medali yang sama. Serba bisa tetap peringkat 1–3.</p>` : ''}
+        ${official ? '' : '<p class="tiny muted">Medali alat hanya untuk dilihat: aturan kategori ini hanya medali serba bisa.</p>'}
         <p class="tiny muted">PDF di bawah untuk seluruh kategori${rg ? ', termasuk peringkat dan medali setiap alat' : ''}; konfirmasi juga untuk seluruh kategori.</p>`;
   }
 
