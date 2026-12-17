@@ -1059,9 +1059,14 @@
 
   // 17 Des 2026: Hasil & medali per alat. Peringkat dari server (app_ranks, termasuk pemisah seri Artistik).
   // Kategori dengan medali per alat resmi memakai app_medals; kategori lain (mis. Ritmik): peringkat 1-3 alat itu, hanya tampilan.
+  // 17 Des 2026 (PM): Ritmik KU (semua selain Junior) = festival 50% teratas emas, 30% perak, 20% perunggu dari atlet yang bernilai di alat itu.
+  // Batas dibulatkan kumulatif (50% lalu 80%; tepat setengah dibulatkan ke atas). Nilai seri di batas = medali yang sama (yang lebih tinggi).
+  const rgFest = (c) => c.discipline === 'RG' && !/-JR$/.test(c.code || '');
+  const festMedal = (rank, n) => (rank <= Math.round(n * 0.5) ? 'emas' : rank <= Math.round(n * 0.8) ? 'perak' : 'perunggu');
   function appTable(R, a, ctx) {
     const { esc } = ctx; const c = R.category; const rg = c.discipline === 'RG';
     const official = !!(c.medal_rule && c.medal_rule.apparatus_medals);
+    const fest = !official && rgFest(c);
     const AR = appRanks(R);
     const M3 = { 1: 'emas', 2: 'perak', 3: 'perunggu' }, NM = { emas: 'Emas', perak: 'Perak', perunggu: 'Perunggu' };
     const has = (r) => r.scores && r.scores[a.code] != null;
@@ -1069,19 +1074,21 @@
     const rows = R.results.filter(has).sort((p, q) => rkOf(p) - rkOf(q) || (p.start_order || 1e9) - (q.start_order || 1e9));
     const left = R.results.length - rows.length;
     const seri = rows.filter((r) => rows.some((x) => x !== r && rkOf(x) === rkOf(r)));
-    const medalOf = (r) => (official ? (r.app_medals || {})[a.code] : c.exhibition || r.team_only ? null : M3[rkOf(r)]);
+    const medalOf = (r) => (official ? (r.app_medals || {})[a.code] : c.exhibition || r.team_only ? null : fest ? festMedal(rkOf(r), rows.length) : M3[rkOf(r)]);
+    const bagi = fest && rows.length ? ['emas', 'perak', 'perunggu'].map((m) => { const g = rows.filter((r) => medalOf(r) === m); return g.length ? `<span class="nowrap"><span class="medal ${m}"></span> <b>${NM[m]} ${g.length} atlet</b> (${f3(g[0].scores[a.code])}${g.length > 1 ? ' – ' + f3(g[g.length - 1].scores[a.code]) : ''})</span>` : ''; }).filter(Boolean).join(' &nbsp; ') : '';
     const H = rg ? ['DB', 'DA', 'A', 'E', 'Pen'] : ['D', 'E', 'Pen'];
     const parts = (d) => { const pen = d.pen ? '-' + f3(d.pen) : '0'; return rg ? [f3(d.db), f3(d.da), f3(d.a), f3(d.e), pen] : [f3(d.d), f3(d.e), pen]; };
     const who = (r) => `<td class="tdres-at"><b>${r.athletes.map((x) => esc(x.name)).join(' & ')}</b><span>${esc(r.club || '')}${r.region ? ' · ' + esc(r.region) : ''}</span></td>`;
-    return `${left ? `<p class="note warn small">${left} atlet belum punya nilai ${esc(a.id || a.code)} terverifikasi. Peringkat alat ini masih sementara.</p>` : ''}
+    return `${left ? `<p class="note warn small">${left} atlet belum punya nilai ${esc(a.id || a.code)} terverifikasi. Peringkat dan medali alat ini masih sementara.</p>` : ''}
         ${seri.length ? `<p class="note warn small">Nilai seri di alat ini: ${seri.map((r) => esc(r.athletes.map((x) => x.name).join(' & ')) + ' (per. ' + rkOf(r) + ')').join(', ')}. Peringkat dibagi.</p>` : ''}
+        ${bagi ? `<p class="small" style="margin:8px 0 12px">${bagi}</p>` : ''}
         ${rows.length ? `<div class="tbl-wrap tdres-wrap"><table class="tbl tdres" data-app="${esc(a.code)}"><thead><tr><th class="c">Per.</th><th class="tdres-at">Atlet · Klub</th>${H.map((h) => `<th class="r">${h}</th>`).join('')}<th class="r">Nilai ${esc(a.code)}</th><th>Medali alat</th></tr></thead><tbody>
         ${rows.map((r) => { const d = R.detail[r.entry_id + ':' + a.code]; const m = medalOf(r); return `<tr><td class="c"><span class="rank">${rkOf(r)}</span></td>${who(r)}
           ${d ? parts(d).map((x) => `<td class="r num">${x}</td>`).join('') : H.map(() => '<td class="r">–</td>').join('')}
           <td class="r num"><strong>${f3(r.scores[a.code])}</strong>${d ? chgBadge(d.changes, esc) : ''}${d && d.flags && d.flags.length ? ' <i class="pill warn" title="Rerata / Nilai Akhir diketik manual">Manual</i>' : ''}</td>
           <td class="nowrap">${m ? `<span class="medal ${m}"></span> ${NM[m]}` : ''}</td></tr>`; }).join('')}
         ${(R.dns || []).map((r) => `<tr class="muted"><td class="c"><span class="pill bad">DNS</span></td>${who(r)}${H.map(() => '<td class="r">–</td>').join('')}<td class="r"><strong>DNS</strong></td><td></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada nilai terverifikasi di alat ini.</p>'}
-        ${official ? '' : '<p class="tiny muted">Medali alat di sini menurut peringkat 1–3 alat ini, hanya untuk dilihat. Aturan kategori ini hanya serba bisa: medali alat tidak masuk hasil resmi, tabel medali, atau sertifikat.</p>'}
+        ${official ? '' : '<p class="tiny muted">' + (fest ? 'Pembagian medali alat: 50% teratas Emas, 30% Perak, 20% Perunggu dari ' + rows.length + ' atlet yang sudah bernilai. Nilai seri di batas mendapat medali yang sama.' : 'Medali alat menurut peringkat 1–3 alat ini.') + ' Hanya untuk dilihat: belum masuk hasil resmi, tabel medali, atau sertifikat.</p>'}
         <p class="tiny muted">PDF dan konfirmasi di bawah tetap untuk seluruh kategori.</p>`;
   }
 
