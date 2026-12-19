@@ -303,27 +303,27 @@
     ae_tr: ['Jadwal latihan resmi, Sabtu 19 Desember 2026', 'Official training slots, Saturday 19 December 2026'],
     ae_tr_l: ['Setiap kelompok bergeser tiap 30 menit: Pemanasan 1, lalu Pemanasan 2, lalu lantai pertandingan. Angka = jumlah atlet.', 'Each group moves every 30 minutes: Warm-up 1, then Warm-up 2, then the competition floor. Numbers = athletes.'],
     ae_grp: ['Kelompok', 'Group'], ae_p1: ['Pemanasan 1', 'Warm-up 1'], ae_p2: ['Pemanasan 2', 'Warm-up 2'], ae_fl: ['Lantai pertandingan', 'Competition floor'],
-    ae_pdf: ['Unduh jadwal Aerobik (PDF panitia)', 'Download Aerobic schedule (committee PDF)'], ae_who: ['Peserta', 'For'],
+    ae_pdf: ['Unduh jadwal Aerobik (PDF panitia, revisi 19 Des)', 'Download Aerobic schedule (committee PDF, revised 19 Dec)'], ae_who: ['Peserta', 'For'],
   });
   const AER_DAYS = [
     ['2026-12-18', [['ae_allday', 'Kedatangan', 'Arrival'], ['ae_allday', 'Persiapan dan set up area pertandingan', 'Competition area set-up'], ['ae_allday', 'Latihan mandiri', 'Free practice']]],
     ['2026-12-19', [['08.00 – 11.30', 'Latihan resmi sesuai jadwal', 'Official training (see slots below)'], ['10.00 – 12.00', 'Penyegaran juri', 'Judges refresher'],
       ['13.00 – 14.00', 'Technical meeting / rapat orientasi di lokasi (official delegasi, 1 orang)', 'Technical meeting / orientation, on site (1 delegation official)'], ['13.00 – 14.00', 'Latihan pembukaan disiplin gimnastik aerobik (atlet)', 'Opening ceremony rehearsal (athletes)'], ['13.00 – 14.00', 'Latihan mass dance (atlet)', 'Mass dance rehearsal (athletes)']]],
-    ['2026-12-20', [['09.00 – 19.05', 'Pembukaan, pertandingan, upacara penghormatan pemenang, penutupan', 'Opening, competition, award ceremony, closing']]],
+    ['2026-12-20', [['09.00 – 19.45', 'Pembukaan, pertandingan, upacara penghormatan pemenang, penutupan', 'Opening, competition, award ceremony, closing']]],
     ['2026-12-21', [['ae_allday', 'Kepulangan', 'Departure']]],
   ];
+  // revisi panitia 19 Des 2026 (R1912)
   const AER_COMP = [
     ['09.00 – 09.40', 'cer', 'Pembukaan Gimnastik, disiplin Gimnastik Aerobik', 'Opening, Aerobic Gymnastics'], ['09.42 – 09.47', 'cer', 'Mass Dance', 'Mass Dance'],
     ['09.47 – 09.55', 'prep', 'Persiapan pertandingan', 'Competition preparation'],
-    ['10.00 – 10.07', 'comp', 'Pre National Development Individual Men', ''], ['10.07 – 10.57', 'comp', 'Pre National Development Individual Women', ''],
-    ['11.03 – 11.15', 'brk', 'Rehat', 'Break'],
-    ['11.15 – 11.29', 'comp', 'National Development Individual Men', ''], ['11.36 – 12.11', 'comp', 'National Development Individual Women', ''],
-    ['12.18 – 13.30', 'brk', 'ISHOMA (istirahat, salat, makan)', 'Lunch and prayer break'],
-    ['13.30 – 13.44', 'comp', 'Youth Individual Men', ''], ['13.51 – 14.05', 'comp', 'Youth Mix Pair', ''], ['14.12 – 14.47', 'comp', 'Youth Individual Women', ''],
-    ['14.52 – 15.30', 'brk', 'Rehat', 'Break'],
-    ['15.30 – 15.37', 'comp', 'Junior Mix Pair', ''], ['15.43 – 15.57', 'comp', 'Junior Individual Men', ''], ['16.04 – 17.07', 'comp', 'Junior Individual Women', ''],
-    ['17.14 – 17.40', 'prep', 'Persiapan upacara penghormatan pemenang', 'Award ceremony preparation'], ['17.40 – 18.40', 'aw', 'Upacara penghormatan pemenang', 'Award ceremony'],
-    ['18.45 – 18.55', 'cer', 'Foto bersama', 'Group photo'], ['19.00 – 19.05', 'cer', 'Penutupan disiplin Gimnastik Aerobik', 'Closing, Aerobic Gymnastics'],
+    ['10.00 – 10.14', 'comp', 'Pre National Development Individual Men', ''], ['10.14 – 11.03', 'comp', 'Pre National Development Individual Women', ''],
+    ['11.03 – 11.17', 'comp', 'National Development Individual Men', ''], ['11.17 – 12.06', 'comp', 'National Development Individual Women', ''],
+    ['12.06 – 13.30', 'brk', 'ISHOMA (istirahat, salat, makan)', 'Lunch and prayer break'],
+    ['13.30 – 14.05', 'comp', 'Youth Individual Men', ''], ['14.05 – 15.08', 'comp', 'Youth Individual Women', ''],
+    ['15.08 – 15.35', 'brk', 'Rehat', 'Break'],
+    ['15.35 – 15.56', 'comp', 'Youth Mix Pair', ''], ['15.56 – 16.24', 'comp', 'Junior Individual Men', ''], ['16.24 – 17.48', 'comp', 'Junior Individual Women', ''], ['17.48 – 17.55', 'comp', 'Junior Mix Pair', ''],
+    ['17.55 – 18.20', 'prep', 'Persiapan upacara penghormatan pemenang', 'Award ceremony preparation'], ['18.20 – 19.20', 'aw', 'Upacara penghormatan pemenang', 'Award ceremony'],
+    ['19.25 – 19.35', 'cer', 'Foto bersama', 'Group photo'], ['19.35 – 19.45', 'cer', 'Penutupan disiplin Gimnastik Aerobik', 'Closing, Aerobic Gymnastics'],
   ];
   const AER_TR = [
     [[['Al Bahri Gym Club', 1], ['MAN 2 Brebes', 1], ['SAGC Jakarta', 3], ['SAGC Kota Bogor', 1]], '08.00 – 08.30', '08.30 – 09.00', '09.00 – 09.30'],
@@ -338,7 +338,7 @@
       <div class="scx-grid" style="margin-top:12px">${AER_DAYS.map(([d, items]) => `<article class="scx-card ${d === '2026-12-20' ? '' : d === '2026-12-19' ? 'pt' : 'off'}">
         <header><span class="scx-tag">${esc(JO.fmtDate(d, { weekday: 'long' }))}</span><strong class="num">${esc(JO.fmtDate(d, { day: 'numeric', month: 'long' }))}</strong></header>
         <div class="scx-body"><ul class="scx-cats ae-items">${items.map((x) => `<li><span class="num">${esc(x[0] === 'ae_allday' ? t('ae_allday') : x[0])}</span><b>${esc(en ? x[2] : x[1])}</b></li>`).join('')}</ul></div></article>`).join('')}</div>
-      <a class="btn btn-ghost sl-pdf" style="margin-top:14px" href="assets/files/Jadwal-Aerobik-Jabar-Open-2026.pdf" download>${esc(t('ae_pdf'))}</a></section>
+      <a class="btn btn-ghost sl-pdf" style="margin-top:14px" href="assets/files/Jadwal-Aerobik-Jabar-Open-2026.pdf?v=1912" download>${esc(t('ae_pdf'))}</a></section>
       <section class="card" style="margin-bottom:20px"><h2>${esc(t('ae_comp'))}</h2>
         <ol class="ae-run">${AER_COMP.map((r) => `<li class="${r[1]}"><span class="num">${esc(r[0])}</span><b>${esc(en && r[3] ? r[3] : r[2])}</b></li>`).join('')}</ol></section>
       <section class="card" style="margin-bottom:20px"><h2>${esc(t('ae_tr'))}</h2><p class="small muted" style="margin:4px 0 12px">${esc(t('ae_tr_l'))}</p>
@@ -364,8 +364,8 @@
       shown += rows.length;
       const sg = rows.some((e) => sess(e) || e.group_no);
       return `<section class="card" style="margin-bottom:16px"><h2>${esc(JO.lang === 'en' ? c.name_en : c.name_id)}</h2>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr>${sg ? `<th>${esc(t('sl_session'))}</th><th class="c">${esc(t('sl_group'))}</th>` : ''}<th class="c">${esc(t('sl_order'))}</th><th>${esc(t('sl_name'))}</th><th>${esc(t('sl_club'))}</th></tr></thead><tbody>
-        ${rows.map((e) => `<tr>${sg ? `<td class="small">${esc(sess(e))}</td><td class="c num">${e.group_no || '–'}</td>` : ''}<td class="c num"><strong>${e.start_order || '–'}</strong></td>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr>${sg ? `<th>${esc(t('sl_session'))}</th>${tab === 'AER' ? '' : `<th class="c">${esc(t('sl_group'))}</th>`}` : ''}<th class="c">${esc(t('sl_order'))}</th><th>${esc(t('sl_name'))}</th><th>${esc(t('sl_club'))}</th></tr></thead><tbody>
+        ${rows.map((e) => `<tr>${sg ? `<td class="small">${esc(sess(e))}</td>${tab === 'AER' ? '' : `<td class="c num">${e.group_no || '–'}</td>`}` : ''}<td class="c num"><strong>${e.start_order || '–'}</strong></td>
           <td>${e.athletes.map((a) => `${esc(a.name)} <span class="tiny muted">${esc(a.athlete_no || '')}</span>`).join('<br>')}${e.team_only ? ` <span class="pill gold" title="${esc(t('sl_team_only_t'))}">${esc(t('sl_team_only'))}</span>` : ''}</td>
           <td>${esc(e.club)}<br><span class="tiny muted">${esc(e.region || '')}</span></td></tr>`).join('')}
         </tbody></table></div></section>`;
@@ -392,6 +392,9 @@
       const all = await rpc('public_startlist', { p_discipline: null });
       for (const d of discs) data[d] = [];
       all.forEach((c) => (data[c.discipline] || (data[c.discipline] = [])).push(c));
+      // Aerobik: hanya yang ada di jadwal panitia, kategori menurut urutan tampil
+      const AER_ORD = [44, 45, 42, 43, 39, 40, 41, 36, 37, 38];
+      data.AER = data.AER.map((c) => ({ ...c, entries: c.entries.filter((e) => e.start_order) })).sort((p, q) => AER_ORD.indexOf(p.category_id) - AER_ORD.indexOf(q.category_id));
     } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
     render();
     loadPT();
