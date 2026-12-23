@@ -62,6 +62,31 @@ h2{margin:0 0 6px;color:var(--ink);font-size:clamp(1.35rem,2.6vw,1.8rem);letter-
 .tips b{color:var(--ink)}
 footer{border-top:1px solid var(--line);padding:22px 0 34px;font-size:14px;color:var(--muted)}
 footer a{color:var(--ink);font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center}
+@media (max-width:860px){.hero{grid-template-columns:1fr}}
+.stack{position:relative;height:440px}
+@media (max-width:860px){.stack{height:360px;margin-top:8px}}
+.pc{position:absolute;top:50%;left:50%;width:min(230px,44%);aspect-ratio:3/4;padding:9px;border-radius:26px;background:rgba(255,255,255,.7);border:1.5px solid #fff;box-shadow:0 26px 50px -24px rgba(19,40,74,.55);backdrop-filter:blur(8px);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.pc img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block}
+.pc.l{transform:translate(-112%,-46%) rotate(-9deg)}
+.pc.r{transform:translate(12%,-46%) rotate(9deg)}
+.pc.c{transform:translate(-50%,-54%);z-index:2;width:min(260px,50%)}
+.stack:hover .pc.l{transform:translate(-128%,-48%) rotate(-13deg)}
+.stack:hover .pc.r{transform:translate(28%,-48%) rotate(13deg)}
+.stack:hover .pc.c{transform:translate(-50%,-58%) scale(1.03)}
+.pc span{position:absolute;left:18px;bottom:18px;padding:6px 12px;border-radius:999px;background:rgba(19,40,74,.86);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.float{animation:float 6s ease-in-out infinite}
+.float.d2{animation-delay:-2s}.float.d3{animation-delay:-4s}
+@keyframes float{50%{translate:0 -10px}}
+.day a{padding:0;overflow:hidden}
+.day .im{aspect-ratio:16/10;overflow:hidden;background:var(--mist)}
+.day .im img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;filter:grayscale(1) contrast(1.05);transition:transform .6s,filter .6s}
+.day a:hover .im img{transform:scale(1.06);filter:grayscale(.2)}
+.day .tx{display:flex;flex-direction:column;gap:4px;padding:16px 20px 18px}
+.day .tag{top:auto;bottom:22px}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.rv.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.float{animation:none}.rv{opacity:1;transform:none}.pc{transition:none}}
 </style>
 </head>
 <body>
@@ -78,7 +103,7 @@ footer a{color:var(--ink);font-weight:600}
   <section class="hero" aria-labelledby="t">
     <span class="dots" aria-hidden="true"></span>
     <img class="star" src="../assets/img/deco/star-red.webp" alt="" width="420" height="420">
-    <p class="eyebrow">Dokumentasi resmi</p>
+    <div><p class="eyebrow">Dokumentasi resmi</p>
     <h1 id="t">Foto Jabar Open 2026, <em>semuanya di sini.</em></h1>
     <p class="lead">Dokumentasi resmi enam hari pertandingan di <b>Gymnasium Arcamanik</b>: Artistik, Ritmik, dan Aerobik. Buka langsung di Google Drive, tanpa perlu masuk akun.</p>
     <a class="btn" href="https://drive.google.com/drive/folders/1ongIx0DxuW69U7-p3AZ7FGPzO-t_r8qb" target="_blank" rel="noopener">Buka semua foto<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
@@ -86,18 +111,23 @@ footer a{color:var(--ink);font-weight:600}
       <li><b>±4.800</b>foto</li>
       <li><b>6</b>hari pertandingan</li>
       <li><b>3</b>disiplin</li>
-    </ul>
+    </ul></div>
+    <div class="stack" aria-hidden="true">
+      <div class="pc l float d2"><img src="../assets/img/dokumentasi/f3667.webp" alt="" width="580" height="720"><span>Aerobik</span></div>
+      <div class="pc r float d3"><img src="../assets/img/dokumentasi/f130.webp" alt="" width="525" height="720"><span>Artistik</span></div>
+      <div class="pc c float"><img src="../assets/img/dokumentasi/f2633.webp" alt="" width="437" height="720"><span>Ritmik</span></div>
+    </div>
   </section>
 
   <h2>Per hari dan disiplin</h2>
   <p class="sub">Pilih hari saat atletmu tampil.</p>
   <ul class="grid">
-    <li class="day art"><a href="https://drive.google.com/drive/folders/1ZrS1iZfzWGyq2ehlcl8ol5ebe5yr6tUK" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 1</span><span class="n">Artistik</span><span class="c">815 foto</span><span class="go">Buka folder →</span></a></li>
-    <li class="day art"><a href="https://drive.google.com/drive/folders/1FDoPKLZX_IYBLP_DO2tAHhIWxTgMueqT" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 2</span><span class="n">Artistik</span><span class="c">443 foto</span><span class="go">Buka folder →</span></a></li>
-    <li class="day art"><a href="https://drive.google.com/drive/folders/1_58MxMt43vnxB2BzSeQTCcf42npWLW0Q" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 3</span><span class="n">Artistik</span><span class="c">406 foto</span><span class="go">Buka folder →</span></a></li>
-    <li class="day rg"><a href="https://drive.google.com/drive/folders/1s3XRt2CU1rjlqVFSTEFxDJWVK9fCKb5P" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 4</span><span class="n">Ritmik</span><span class="c">746 foto</span><span class="go">Buka folder →</span></a></li>
-    <li class="day rg"><a href="https://drive.google.com/drive/folders/14U5VeIc8BnYSBbhRZiEheu9zyj2PyQv5" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 5</span><span class="n">Ritmik</span><span class="c">421 foto</span><span class="go">Buka folder →</span></a></li>
-    <li class="day aer"><a href="https://drive.google.com/drive/folders/1BKYJ3EwSatIz1eI-0-lizTt9rmr8rFPz" target="_blank" rel="noopener"><span class="tag" aria-hidden="true"></span><span class="d">Hari 6</span><span class="n">Aerobik</span><span class="c">2.005 foto</span><span class="go">Buka folder →</span></a></li>
+    <li class="rv day art"><a href="https://drive.google.com/drive/folders/1ZrS1iZfzWGyq2ehlcl8ol5ebe5yr6tUK" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f400.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 1</span><span class="n">Artistik</span><span class="c">815 foto</span><span class="go">Buka folder →</span></span></a></li>
+    <li class="rv day art"><a href="https://drive.google.com/drive/folders/1FDoPKLZX_IYBLP_DO2tAHhIWxTgMueqT" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f821.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 2</span><span class="n">Artistik</span><span class="c">443 foto</span><span class="go">Buka folder →</span></span></a></li>
+    <li class="rv day art"><a href="https://drive.google.com/drive/folders/1_58MxMt43vnxB2BzSeQTCcf42npWLW0Q" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f1375.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 3</span><span class="n">Artistik</span><span class="c">406 foto</span><span class="go">Buka folder →</span></span></a></li>
+    <li class="rv day rg"><a href="https://drive.google.com/drive/folders/1s3XRt2CU1rjlqVFSTEFxDJWVK9fCKb5P" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f2146.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 4</span><span class="n">Ritmik</span><span class="c">746 foto</span><span class="go">Buka folder →</span></span></a></li>
+    <li class="rv day rg"><a href="https://drive.google.com/drive/folders/14U5VeIc8BnYSBbhRZiEheu9zyj2PyQv5" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f2584.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 5</span><span class="n">Ritmik</span><span class="c">421 foto</span><span class="go">Buka folder →</span></span></a></li>
+    <li class="rv day aer"><a href="https://drive.google.com/drive/folders/1BKYJ3EwSatIz1eI-0-lizTt9rmr8rFPz" target="_blank" rel="noopener"><span class="im"><img src="../assets/img/dokumentasi/f3889.webp" alt="" loading="lazy"></span><span class="tx"><span class="tag" aria-hidden="true"></span><span class="d">Hari 6</span><span class="n">Aerobik</span><span class="c">2.005 foto</span><span class="go">Buka folder →</span></span></a></li>
   </ul>
 
   <h2>Cara cepat menemukan fotomu</h2>
@@ -111,5 +141,9 @@ footer a{color:var(--ink);font-weight:600}
 <footer>
   <div class="wrap">Jabar Open 2026 · Gimnastik Indonesia Jawa Barat · Pertanyaan: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a></div>
 </footer>
+<script>
+(function(){var els=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('on')});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e,i){if(e.isIntersecting){setTimeout(function(){e.target.classList.add('on')},i*70);io.unobserve(e.target)}})},{threshold:.15});els.forEach(function(e){io.observe(e)})})();
+</script>
 </body>
 </html>

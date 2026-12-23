@@ -34,7 +34,7 @@
     ct_faq: 'Read in the FAQ', ct_nt: 'Puspreska, formerly Puspresnas',
     ct_nd: '<b>Puspreska</b> (Pusat Pengembangan Prestasi dan Pembinaan Karakter) is the new name of <b>Puspresnas</b> (Pusat Prestasi Nasional, the National Achievement Centre) at the Ministry of Primary and Secondary Education.',
     h_t1: 'One arena.', h_t2: 'Four disciplines.', h_t3: 'Hundreds of dreams.',
-    cta_reg: 'Register now', cta_live: 'Live score', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
+    cta_reg: 'Register now', cta_doc: 'View the official photos', cta_res: 'Results & certificates', h_doc: '<b>±4,800</b> official photos · <a href="dokumentasi/">gimnastikjabaropen2026.com/dokumentasi</a>', cta_live: 'Live score', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
     h_ath_alt: "Men's and women's artistic gymnasts",
     h_medals_alt: 'Jabar Open 2026 silver, gold and bronze medals with the official lanyard',
     c_eyebrow: 'Why we compete',

@@ -154,6 +154,7 @@ em{font-style:normal;font-weight:250;color:var(--blue-2)}
 @media (max-width:520px){.btns.hero-cta .btn{flex:1 1 100%}}
 
 .hero-count{margin:16px 0 0;font-size:14.5px;color:var(--muted)}
+.hero-count a{color:var(--blue);font-weight:700;overflow-wrap:anywhere}
 .hero-count b{color:var(--blue);font-weight:800;font-size:18px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-right:2px}
 
 /* ---------- lipatan (details): rincian yang perlu ada tetapi padat ---------- */
