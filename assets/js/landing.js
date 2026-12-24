@@ -35,6 +35,7 @@
     ct_nd: '<b>Puspreska</b> (Pusat Pengembangan Prestasi dan Pembinaan Karakter) is the new name of <b>Puspresnas</b> (Pusat Prestasi Nasional, the National Achievement Centre) at the Ministry of Primary and Secondary Education.',
     h_t1: 'One arena.', h_t2: 'Four disciplines.', h_t3: 'Hundreds of dreams.',
     cta_reg: 'Register now', cta_doc: 'View the official photos', cta_res: 'Results & certificates', h_doc: '<b>±4,800</b> official photos · <a href="dokumentasi/">gimnastikjabaropen2026.com/dokumentasi</a>', cta_live: 'Live score', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
+    h3_t1: 'Thank you,', h3_t2: '1,134 athletes.', h3_t3: 'Find your name.', cta_tk: 'Find your name', cta_tk2: 'See every name', h3_doc: 'Every name is inside <b>THANK YOU</b> · <a href="terima-kasih/">gimnastikjabaropen2026.com/terima-kasih</a>', h3_alt: 'THANK YOU slides made of the names of 1,134 Jabar Open 2026 athletes',
     h2_t1: 'Your medal.', h2_t2: 'Your story.', h2_t3: 'Share it.', cta_card: 'Make an achievement card', cta_grid: 'Make a photo grid', h2_doc: 'Find the athlete, then share the result to your Instagram Story.', h2_alt: 'A gymnast raising her fist and showing her Jabar Open 2026 achievement card on a phone',
     h_ath_alt: "Men's and women's artistic gymnasts",
     h_medals_alt: 'Jabar Open 2026 silver, gold and bronze medals with the official lanyard',
@@ -145,7 +146,7 @@
   // ---------- galeri: gandakan set foto agar bisa bergerak tanpa putus ----------
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // hero bergantian: dokumentasi foto dan kartu prestasi (tiap 7 detik; berhenti saat disorot, difokus, dijeda, atau tab tidak aktif)
+  // hero bergantian: dokumentasi foto, kartu prestasi, dan terima kasih (tiap 7 detik; berhenti saat disorot, difokus, dijeda, atau tab tidak aktif)
   (function () {
     const h = document.querySelector('.hero'); if (!h) return;
     const S = [...h.querySelectorAll('[data-sl]')], B = [...h.querySelectorAll('[data-hsl]')], pp = h.querySelector('.hero-pp'), T = 7000;
