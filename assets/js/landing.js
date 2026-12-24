@@ -35,6 +35,7 @@
     ct_nd: '<b>Puspreska</b> (Pusat Pengembangan Prestasi dan Pembinaan Karakter) is the new name of <b>Puspresnas</b> (Pusat Prestasi Nasional, the National Achievement Centre) at the Ministry of Primary and Secondary Education.',
     h_t1: 'One arena.', h_t2: 'Four disciplines.', h_t3: 'Hundreds of dreams.',
     cta_reg: 'Register now', cta_doc: 'View the official photos', cta_res: 'Results & certificates', h_doc: '<b>±4,800</b> official photos · <a href="dokumentasi/">gimnastikjabaropen2026.com/dokumentasi</a>', cta_live: 'Live score', cta_fee: 'Agenda & fees', h_days: 'days to 12 December',
+    h2_t1: 'Your medal.', h2_t2: 'Your story.', h2_t3: 'Share it.', cta_card: 'Make an achievement card', cta_grid: 'Make a photo grid', h2_doc: 'Find the athlete, then share the result to your Instagram Story.', h2_alt: 'A gymnast raising her fist and showing her Jabar Open 2026 achievement card on a phone',
     h_ath_alt: "Men's and women's artistic gymnasts",
     h_medals_alt: 'Jabar Open 2026 silver, gold and bronze medals with the official lanyard',
     c_eyebrow: 'Why we compete',
@@ -143,6 +144,28 @@
 
   // ---------- galeri: gandakan set foto agar bisa bergerak tanpa putus ----------
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // hero bergantian: dokumentasi foto dan kartu prestasi (tiap 7 detik; berhenti saat disorot, difokus, dijeda, atau tab tidak aktif)
+  (function () {
+    const h = document.querySelector('.hero'); if (!h) return;
+    const S = [...h.querySelectorAll('[data-sl]')], B = [...h.querySelectorAll('[data-hsl]')], pp = h.querySelector('.hero-pp'), T = 7000;
+    if (S.length < 2) return; let i = 0, tm = null, off = reduce, hold = false, seen = true, tch = false;
+    const lab = () => { const en = document.documentElement.lang === 'en'; B.forEach((b) => b.setAttribute('aria-label', b.dataset[en ? 'en' : 'id'])); pp.setAttribute('aria-label', pp.dataset[en ? 'en' : 'id'].split('|')[off ? 1 : 0]); };
+    const arm = () => { clearTimeout(tm); const run = !off && !hold && seen && !document.hidden; h.classList.toggle('is-run', run); h.classList.toggle('is-off', off); if (run) tm = setTimeout(() => go(i + 1), T); };
+    function go(n) {
+      const p = i; i = (n + S.length) % S.length; if (p !== i) S.forEach((s, k) => { s.classList.toggle('is-on', k === i); s.classList.toggle('is-out', k === p); s.inert = k !== i; });
+      B.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); arm();
+    }
+    B.forEach((b, k) => b.addEventListener('click', () => { hold = false; go(k); }));
+    pp.addEventListener('click', () => { off = !off; hold = false; lab(); arm(); });
+    h.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hold = true; arm(); } }); h.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hold = false; arm(); } });
+    h.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { hold = true; arm(); } }); h.addEventListener('focusout', () => { hold = false; arm(); });
+    document.addEventListener('visibilitychange', arm);
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { seen = e[0].isIntersecting; arm(); }, { threshold: .25 }).observe(h);
+    let x0 = 0, y0 = 0; h.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    h.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+    new MutationObserver(lab).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); lab(); arm();
+  })();
   const strip = document.querySelector('.mem-strip');
   if (strip && !reduce) {
     const set = strip.querySelector('.mem-set');

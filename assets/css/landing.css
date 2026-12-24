@@ -152,6 +152,24 @@ em{font-style:normal;font-weight:250;color:var(--blue-2)}
   .hero-star{display:none}
 }
 @media (max-width:520px){.btns.hero-cta .btn{flex:1 1 100%}}
+/* dua hero bergantian */
+.hero{display:grid;grid-template-columns:minmax(0,1fr)}
+.hero-sl{grid-area:1/1;transform:translateX(100%);visibility:hidden;transition:transform .85s cubic-bezier(.65,0,.2,1),visibility 0s .85s}
+.hero-sl.is-on{transform:none;visibility:visible;transition:transform .85s cubic-bezier(.65,0,.2,1),visibility 0s}
+.hero-sl.is-out{transform:translateX(-100%)}
+.hero-b .hero-star{left:43.5%;top:13%}
+.hero-b .hero-athletes{left:49.5%;top:5%;width:43.5%;transform:none}
+.hero-nav{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:4px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 6px 20px -8px rgba(19,40,74,.35);backdrop-filter:blur(8px)}
+.hero-nav button{display:grid;place-items:center;min-width:44px;height:44px;padding:0 5px;border:0;background:none;color:var(--ink);cursor:pointer}
+.hero-nav i{position:relative;display:block;width:34px;height:6px;border-radius:4px;background:rgba(19,40,74,.2);overflow:hidden}
+.hero-nav [aria-current] i{width:58px;background:rgba(19,40,74,.26)}
+.hero-nav [aria-current] i::after{content:'';position:absolute;inset:0;border-radius:4px;background:var(--ink)}
+.hero.is-run .hero-nav [aria-current] i::after{animation:hsl 7s linear both}
+@keyframes hsl{from{transform:translateX(-100%)}to{transform:none}}
+.hero-nav svg{width:15px;height:15px}.hero-pp .pl,.hero.is-off .hero-pp .pa{display:none}.hero.is-off .hero-pp .pl{display:block}
+@media (max-width:1100px){.hero-sl{display:flex;flex-direction:column}.hero-sl .hero-stage{margin-top:auto;flex:none}
+  .hero-b .hero-star{left:auto;top:-40px}.hero-b .hero-athletes{left:50%;right:auto;top:auto;bottom:-4%;width:auto;height:100%;transform:translateX(-50%)}.hero-nav{bottom:6px;padding:0 6px}.hero-nav button{height:38px;min-width:40px}}
+@media (prefers-reduced-motion:reduce){.hero-sl,.hero-sl.is-on{transition:none}}
 
 .hero-count{margin:16px 0 0;font-size:14.5px;color:var(--muted)}
 .hero-count a{color:var(--blue);font-weight:700;overflow-wrap:anywhere}

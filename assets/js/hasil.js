@@ -28,6 +28,7 @@
     h_rules_max2: ['Setiap atlet maksimal mendapat 2 medali alat, jadi medali bisa turun ke atlet berikutnya.', 'Each athlete can win at most 2 apparatus medals, so a medal may pass to the next athlete.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
+    h_hero: ['Hasil &amp; <em>perolehan medali.</em>', 'Results &amp; <em>medal table.</em>'], h_hero_alt: ['Pesenam putri menunjukkan kartu prestasi Jabar Open 2026 di ponsel', 'A gymnast showing her Jabar Open 2026 achievement card on a phone'],
     h_cele: ['Rayakan di Instagram', 'Celebrate on Instagram'], h_w_card: ['Medali dan nilai', 'Medals and scores'], h_w_grid: ['Untuk Add Yours', 'For Add Yours'],
     h_q_ath: ['Ketik nama atlet', 'Type an athlete\'s name'], h_want_card: ['Ketik nama atlet, lalu ketuk namanya untuk membuat kartu prestasi.', 'Type a name, then tap it to make the achievement card.'], h_want_grid: ['Ketik nama atlet, lalu ketuk namanya untuk membuat grid foto.', 'Type a name, then tap it to make the photo grid.'],
     h_grid: ['Buat grid foto', 'Make a photo grid'], h_grid_s: ['Untuk Add Yours di Instagram', 'For Add Yours on Instagram'],
@@ -275,11 +276,14 @@
   }
   function render() {
     const tabs = [['medals', t('h_medals')], ...DISCS.map((d) => [d, dname(d)])];
-    const mk = (k, a, b, img) => `<button type="button" class="hh-c is-${k}" data-want="${k}" aria-pressed="${want === k}"><img src="assets/img/hasil/${img}.webp" alt="" width="540" height="960"><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
-    app.innerHTML = `<section class="hh"><img class="hh-s" src="assets/img/deco/star-gold.webp" alt="" width="420" height="420"><div class="hh-t"><h1>${esc(t('h_title'))}</h1><p>${esc(t('h_lead'))}</p>
+    const mk = (k, a, b, img) => `<button type="button" class="hh-c" data-want="${k}" aria-pressed="${want === k}"><img src="assets/img/hasil/${img}.webp" alt="" width="540" height="960"><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
+    app.innerHTML = `<section class="hh"><img class="hh-s" src="assets/img/deco/star-red.webp" alt="" width="420" height="420">
+      <h1>${t('h_hero')}</h1>
+      <div class="hh-v"><img src="assets/img/hero/atlet-kartu.webp" srcset="assets/img/hero/atlet-kartu-640.webp 640w, assets/img/hero/atlet-kartu.webp 1090w" sizes="(max-width:760px) 62vw, 42vw" alt="${esc(t('h_hero_alt'))}" width="1090" height="1228" fetchpriority="high"></div>
+      <div class="hh-t"><p>${esc(t('h_lead'))}</p>
       <div class="hq">${ic.find}<label class="sr-only" for="hq">${esc(t('h_q'))}</label><input id="hq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t(want ? 'h_q_ath' : 'h_q'))}" value="${esc(q)}"><button type="button" class="hq-x" aria-label="${esc(t('h_q_clear'))}" ${q ? '' : 'hidden'}>${ic.x}</button></div>
-      <p class="hh-n" role="status">${want ? esc(t('h_want_' + want)) : ''}</p></div>
-      <div class="hh-v"><p>${esc(t('h_cele'))}</p>${mk('card', 'k_title', 'h_w_card', 'contoh-kartu')}${mk('grid', 'g_title', 'h_w_grid', 'contoh-grid')}</div></section>
+      <p class="hh-n" role="status">${want ? esc(t('h_want_' + want)) : ''}</p>
+      <p class="hh-k">${esc(t('h_cele'))}</p><div class="hh-b">${mk('card', 'k_title', 'h_w_card', 'contoh-kartu')}${mk('grid', 'g_title', 'h_w_grid', 'contoh-grid')}</div></div></section>
       <div class="tabs htabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(l)}</button>`).join('')}</div>
       <div id="tabbox"></div>`;
     const inp = app.querySelector('#hq'), x = app.querySelector('.hq-x'); let tm;
@@ -425,13 +429,14 @@
   async function init() {
     JO.header('hasil.html'); JO.footer(); JO.applyI18n();
     if (/^#(MAG|WAG|RG|AER|medals)$/.test(location.hash)) tab = location.hash.slice(1);
+    if (/^#(kartu|grid)$/.test(location.hash)) want = location.hash === '#grid' ? 'grid' : 'card';   // dari hero beranda
     history.replaceState(null, '', location.href);
     try {
       const [res, cfg, tr] = await Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]);
       R = res; TR = tr || []; K = cfg.registration.team_counting || 4;
       window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d]));
     } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
-    index(); render(); JO.onLang(() => { render(); if (stack.length) paint(); });
+    index(); render(); if (want && window.matchMedia('(hover:hover)').matches) app.querySelector('#hq').focus({ preventScroll: true }); JO.onLang(() => { render(); if (stack.length) paint(); });
     const up = document.createElement('button'); up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', t('h_top')); up.innerHTML = ic.chev; document.body.appendChild(up);
     const st = () => up.classList.toggle('on', window.scrollY > 900); window.addEventListener('scroll', st, { passive: true }); st();
     const bar0 = document.querySelector('.topbar'); const hh = () => document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); hh(); window.addEventListener('resize', hh);
