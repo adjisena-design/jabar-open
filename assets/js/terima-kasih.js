@@ -13,7 +13,7 @@
   box.innerHTML = L.split('').map((c, k) => {
     const list = N.map((n, j) => [n, j]).filter(([, j]) => I[j] === k);
     return `<details id="h${k}" class="rv"><summary><span class="lt">${c}</span><span><b>Huruf ${c} · slide ${k + 2} dari 9</b><small>${count[k]} nama · ${esc(list[0][0])} – ${esc(list[list.length - 1][0])}</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="body"><img loading="lazy" src="${slide(k)}" alt="Slide huruf ${c} berisi nama atlet" width="540" height="720"><ul>${list.map(([n, j]) => `<li data-j="${j}">${esc(n)}</li>`).join('')}</ul></div></details>`;
+      <div class="body"><div><img class="zoomable" data-k="${k + 1}" loading="lazy" src="${slide(k)}" alt="Slide huruf ${c} berisi nama atlet" width="540" height="720"><span class="lb-hint">Ketuk untuk ukuran penuh</span></div><ul>${list.map(([n, j]) => `<li data-j="${j}">${esc(n)}</li>`).join('')}</ul></div></details>`;
   }).join('');
 
   // pencarian
@@ -105,6 +105,29 @@
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Terima kasih, Jabar Open 2026' }); } catch (e) { /* dibatalkan */ } }
     else $('save').click();
   });
+
+
+  // penampil slide ukuran penuh
+  const lb = $('lb'), lbi = $('lbi'), lbs = $('lbs'), FILES = ['slide_01_cover'].concat(L.split('').map((c, k) => `slide_${String(k + 2).padStart(2, '0')}_${c}`));
+  let li = 0;
+  function show(k) {
+    li = (k + FILES.length) % FILES.length; lbs.classList.remove('big');
+    const src = `../assets/img/terima-kasih/${FILES[li]}-full.webp`;
+    lbi.style.opacity = .3; lbi.onload = () => (lbi.style.opacity = 1); lbi.src = src;
+    lbi.alt = li ? `Slide huruf ${L[li - 1]}` : 'Sampul THANK YOU';
+    $('lbt').textContent = li ? `Huruf ${L[li - 1]} · slide ${li + 1} dari 9` : 'Sampul · slide 1 dari 9';
+    $('lbd').href = src; $('lbd').download = `jabar-open-2026-thank-you-${li + 1}.webp`;
+    if (!lb.open) lb.showModal();
+  }
+  document.addEventListener('click', (e) => { const z = e.target.closest('.zoomable'); if (z) { e.preventDefault(); show(+z.dataset.k); } });
+  $('lbx').addEventListener('click', () => lb.close());
+  $('lbp').addEventListener('click', () => show(li - 1));
+  $('lbn').addEventListener('click', () => show(li + 1));
+  lbi.addEventListener('click', () => lbs.classList.toggle('big'));
+  lb.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(li - 1); if (e.key === 'ArrowRight') show(li + 1); });
+  let sx = null;
+  lbs.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && !lbs.classList.contains('big')) sx = e.touches[0].clientX; else sx = null; }, { passive: true });
+  lbs.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(li + (dx < 0 ? 1 : -1)); sx = null; });
 
   // muncul saat digulir
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: 0.08 }) : null;

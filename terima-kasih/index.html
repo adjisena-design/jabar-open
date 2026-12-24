@@ -114,6 +114,24 @@ dialog.card::backdrop{background:rgba(19,40,74,.55);backdrop-filter:blur(3px)}
 .letters li.hit{color:var(--ink);font-weight:800;background:#fff4d9;border-radius:6px;padding:3px 6px;margin:0 -6px}
 .rv{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.rv.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+.zoomable{cursor:zoom-in}
+.zoomable:hover{filter:brightness(1.03)}
+.lb-hint{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600;color:var(--blue)}
+dialog.lb{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:rgba(10,20,40,.94);color:#fff}
+dialog.lb::backdrop{background:rgba(10,20,40,.94)}
+.lb .stage{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+.lb .stage img{display:block;max-width:min(96vw,1080px);max-height:calc(100dvh - 120px);width:auto;height:auto;border-radius:12px;box-shadow:0 30px 80px -30px #000;cursor:zoom-in;transition:opacity .2s}
+.lb .stage.big{place-items:start center}
+.lb .stage.big img{max-width:none;max-height:none;width:min(1600px,190vw);cursor:zoom-out;margin:70px auto}
+.lb .bar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:linear-gradient(rgba(10,20,40,.85),transparent);z-index:2}
+.lb .bar b{font-size:15px}
+.lb button{font:inherit;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;cursor:pointer}
+.lb .x{width:42px;height:42px;font-size:22px}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;font-size:24px;z-index:2}
+.lb .prev{left:12px}.lb .next{right:12px}
+.lb .dl{padding:9px 16px;font-size:14px;font-weight:700;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px}
+@media (max-width:560px){.lb .nav{top:auto;bottom:18px;transform:none}}
 </style>
 </head>
 <body>
@@ -143,9 +161,9 @@ dialog.card::backdrop{background:rgba(19,40,74,.55);backdrop-filter:blur(3px)}
       <ul class="res" id="res" aria-live="polite"></ul>
       <p class="empty" id="emp" hidden>Nama belum ditemukan. Coba ketik nama depan atau nama belakang saja.</p>
     </div>
-    <div class="peek" aria-hidden="true">
-      <img src="../assets/img/terima-kasih/slide_02_T.webp" alt="" width="540" height="720">
-      <img src="../assets/img/terima-kasih/slide_01_cover.webp" alt="" width="540" height="720">
+    <div class="peek">
+      <img class="zoomable" data-k="1" src="../assets/img/terima-kasih/slide_02_T.webp" alt="Slide huruf T" width="540" height="720">
+      <img class="zoomable" data-k="0" src="../assets/img/terima-kasih/slide_01_cover.webp" alt="Sampul THANK YOU" width="540" height="720">
     </div>
   </section>
 
@@ -154,6 +172,12 @@ dialog.card::backdrop{background:rgba(19,40,74,.55);backdrop-filter:blur(3px)}
   <div class="letters" id="letters"></div>
 </main>
 
+<dialog class="lb" id="lb" aria-label="Slide ukuran penuh">
+  <div class="bar"><b id="lbt">THANK YOU</b><span style="display:flex;gap:8px;align-items:center"><a class="dl" id="lbd" download>Unduh</a><button class="x" type="button" id="lbx" aria-label="Tutup">×</button></span></div>
+  <div class="stage" id="lbs"><img id="lbi" alt=""></div>
+  <button class="nav prev" type="button" id="lbp" aria-label="Slide sebelumnya">‹</button>
+  <button class="nav next" type="button" id="lbn" aria-label="Slide berikutnya">›</button>
+</dialog>
 <dialog class="card" id="dlg" aria-labelledby="dt">
   <div class="in">
     <div class="hd"><h3 id="dt">Kartu terima kasih</h3><button class="x" type="button" id="xx" aria-label="Tutup">×</button></div>
@@ -167,6 +191,6 @@ dialog.card::backdrop{background:rgba(19,40,74,.55);backdrop-filter:blur(3px)}
   <div class="wrap">Jabar Open 2026 · Gimnastik Indonesia Jawa Barat · Pertanyaan: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a></div>
 </footer>
 <script src="../assets/js/terima-kasih-data.js?v=2412b"></script>
-<script src="../assets/js/terima-kasih.js?v=2412a"></script>
+<script src="../assets/js/terima-kasih.js?v=2412c"></script>
 </body>
 </html>
