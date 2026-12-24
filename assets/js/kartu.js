@@ -16,6 +16,7 @@
     k_hold: ['Tekan lama gambar di atas, lalu pilih Simpan.', 'Press and hold the image above, then choose Save.'],
     k_saved: ['Gambar tersimpan.', 'Image saved.'], k_badphoto: ['Foto ini tidak bisa dibuka. Pilih foto lain (JPG atau PNG).', 'This photo could not be opened. Choose another (JPG or PNG).'],
     k_more: ['+{n} prestasi lain', '+{n} more'], k_rank: ['Peringkat', 'Rank'], k_of: ['dari {n}', 'of {n}'], k_part: ['Saya tampil di', 'I competed at'],
+    k_mode: ['Jenis gambar', 'Image type'], k_m_grid: ['Grid foto', 'Photo grid'],
     k_prev: ['Pratinjau kartu prestasi {n}', 'Preview of the achievement card for {n}'],
   });
   const W = 1080, H = 1920, P = { x: 500, y: 348, w: 510, h: 680, r: 34 }, F = "'Hanken Grotesk', system-ui, sans-serif";
@@ -31,8 +32,9 @@
   let theme = 'navy';
   const keep = new Map();   // foto pilihan pengunjung, selama halaman terbuka
 
+  const modes = (cur) => `<div class="seg kt-m" role="radiogroup" aria-label="${esc(t('k_mode'))}">${[['card', 'k_title'], ['grid', 'k_m_grid']].map(([k, l]) => `<label><input type="radio" name="kmode" value="${k}" ${k === cur ? 'checked' : ''}>${esc(t(l))}</label>`).join('')}</div>`;
   function html(d) {
-    return `<div class="kt"><h2>${esc(t('k_title'))}</h2>
+    return `<div class="kt"><h2>${esc(t('k_title'))}</h2>${modes('card')}
       <div class="kt-g"><div class="kt-pv"><canvas width="${W}" height="${H}" role="img" aria-label="${esc(t('k_prev', { n: d.name }))}"></canvas>
         <label class="kt-drop" hidden><input type="file" accept="image/*" data-kf><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${esc(t('k_add'))}</span></label><div class="kt-pan" hidden></div></div>
       <div class="kt-c"><div class="kt-st" role="radiogroup" aria-label="${esc(t('k_style'))}">${Object.keys(TH).map((k) => `<label><input type="radio" name="kth" value="${k}" ${k === theme ? 'checked' : ''}><i style="background:linear-gradient(135deg,${TH[k].bg2},${TH[k].bg})"></i>${esc(t('k_' + k))}</label>`).join('')}</div>
@@ -47,20 +49,31 @@
     if (d.path) { try { const r = await JO.sb.storage.from('dokumen').createSignedUrl(d.path, 600); if (r.data && r.data.signedUrl) { const b = await (await fetch(r.data.signedUrl)).blob(); const i = await fromBlob(b); if (i) return i; } } catch (e) { /* foto kecil */ } }
     return d.thumb ? load(d.thumb) : null;
   }
-  async function fromBlob(b) {
+  async function fromBlob(b, mx) {
     const u = URL.createObjectURL(b);
     try {
       const i = await new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = u; });
-      const k = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+      const k = Math.min(1, (mx || 1800) / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c;
     } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
+  }
+
+  const fname = (n, x) => 'jabar-open-2026-' + (x ? x + '-' : '') + n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg';
+  function actions(el, cv, get, hide, show) {   // tombol Bagikan dan Simpan, dipakai kartu dan grid
+    const h = el.querySelector('[data-khint]'), sh = el.querySelector('[data-kshare]'); h.textContent = t(sh ? 'k_hint' : 'k_hint_save');
+    const save = () => {
+      const f = get(); if (!f) return; const old = el.querySelector('.kt-out'); if (old) old.remove();
+      if (inApp) { const i = document.createElement('img'), r = new FileReader(); i.className = 'kt-out'; i.alt = cv.getAttribute('aria-label'); r.onload = () => { i.src = r.result; }; r.readAsDataURL(f); cv.hidden = true; cv.after(i); hide(); h.textContent = t('k_hold'); cv.parentNode.scrollIntoView({ block: 'nearest' }); if (show) el.addEventListener('change', () => { i.remove(); cv.hidden = false; show(); }, { once: true }); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); h.textContent = t('k_saved');
+    };
+    el.querySelector('[data-ksave]').onclick = save;
+    if (sh) sh.onclick = () => { const f = get(); if (f) navigator.share({ files: [f] }).catch((e) => { if (e && e.name !== 'AbortError') save(); }); };
   }
 
   function mount(root, d) {
     const el = root.querySelector('.kt'), $ = (s) => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d');
     const S = { img: null, own: false, z: 1, ox: .5, oy: .3, blob: null, n: 0 }; let site = null, tm = null, first = true;
     const alive = () => document.contains(cv), iw = (i) => i.naturalWidth || i.width, ih = (i) => i.naturalHeight || i.height;
-    const fname = 'jabar-open-2026-' + d.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg';
     const ready = (on) => el.querySelectorAll('[data-kshare],[data-ksave]').forEach((b) => { b.disabled = !on; });
     const hint = (k) => { $('[data-khint]').textContent = t(k); };
     function ui() {
@@ -76,7 +89,7 @@
         document.fonts ? Promise.all(['500 30px ', '700 30px ', '850 30px '].map((f) => document.fonts.load(f + F))).catch(() => 0) : 0]);
       if (n !== S.n || !alive()) return;
       paint(g, d, S, th, { bigStar, pop, lg, gi, med, kl });
-      tm = setTimeout(() => cv.toBlob((b) => { if (n === S.n && b) { S.blob = new File([b], fname, { type: 'image/jpeg' }); ready(true); } }, 'image/jpeg', .93), 160);
+      tm = setTimeout(() => cv.toBlob((b) => { if (n === S.n && b) { S.blob = new File([b], fname(d.name), { type: 'image/jpeg' }); ready(true); } }, 'image/jpeg', .93), 160);
     }
     async function pick(f) {
       if (!f) return; const i = await fromBlob(f); if (!alive()) return;
@@ -93,13 +106,7 @@
       if (fx > 1) S.ox = c(p0.ox - (e.clientX - p0.x) / b.width * P.w / fx); if (fy > 1) S.oy = c(p0.oy - (e.clientY - p0.y) / b.height * P.h / fy); draw();
     });
     ['pointerup', 'pointercancel'].forEach((k) => pan.addEventListener(k, () => { p0 = null; }));
-    const save = () => {
-      if (!S.blob) return;
-      if (inApp) { const i = document.createElement('img'), r = new FileReader(); i.className = 'kt-out'; i.alt = cv.getAttribute('aria-label'); r.onload = () => { i.src = r.result; }; r.readAsDataURL(S.blob); cv.hidden = true; cv.after(i); $('.kt-pan').hidden = true; $('.kt-drop').hidden = true; hint('k_hold'); return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(S.blob); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); hint('k_saved');
-    };
-    $('[data-ksave]').onclick = save;
-    if ($('[data-kshare]')) $('[data-kshare]').onclick = () => { if (S.blob) navigator.share({ files: [S.blob] }).catch((e) => { if (e && e.name !== 'AbortError') save(); }); };
+    actions(el, cv, () => S.blob, () => { $('.kt-pan').hidden = true; $('.kt-drop').hidden = true; });
     ui(); draw();
     sitePhoto(d).then((i) => { if (!alive()) return; first = false; site = i; const own = keep.get(d.id); S.img = own || i; S.own = !!own; ui(); draw(); });
   }
@@ -109,10 +116,14 @@
   const font = (g, w, s, ls) => { g.font = `${w} ${s}px ${F}`; if ('letterSpacing' in g) g.letterSpacing = (ls || 0) + 'px'; };
   const fit = (g, s, max) => { if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; };
   const star = (g, im, cx, cy, s, a, rot) => { if (!im) return; g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(rot || 0); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore(); };
-  function lines(g, name, max) {   // satu atau dua baris, sebesar mungkin
+  function ribbon(g, cx, bw, bot) {   // tali medali dari tepi atas sampai bot
+    g.save(); g.beginPath(); g.rect(cx - bw / 2, 0, bw, bot); g.clip(); g.fillStyle = '#f5f6fa'; g.fillRect(cx - bw / 2, 0, bw, bot); const u = bw / 113;
+    [['#e9722b', 0, 34], ['#1d3f86', 62, 26], ['#7fa6d8', 104, 12]].forEach(([c, o, w]) => { g.fillStyle = c; for (let y = -300 * u; y < bot + 200 * u; y += 168 * u) { g.beginPath(); g.moveTo(cx - bw / 2, y + o * u); g.lineTo(cx + bw / 2, y + (o + 74) * u); g.lineTo(cx + bw / 2, y + (o + 74 + w) * u); g.lineTo(cx - bw / 2, y + (o + w) * u); g.fill(); } }); g.restore();
+  }
+  function lines(g, name, max, sc) {   // satu atau dua baris, sebesar mungkin
     const w = name.split(/\s+/); let best = null;
     for (let i = 1; i <= w.length; i++) { const L = i === w.length ? [name] : [w.slice(0, i).join(' '), w.slice(i).join(' ')]; font(g, 850, 100, -3); const ws = L.map((s) => g.measureText(s).width), m = Math.max(...ws), s = Math.min(L.length === 1 ? 124 : 108, 100 * max / m), v = (L.length === 1 ? .86 : 1) * s - (L.length === 1 ? 0 : 6 * Math.abs(ws[0] - ws[1]) / m); if (!best || v > best.v) best = { L, s, v }; }
-    return best;
+    best.s = Math.min(best.s, 108 * (sc || 1.2)); return best;
   }
   function paint(g, d, S, th, I) {
     const M = 70; g.clearRect(0, 0, W, H); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
@@ -167,5 +178,5 @@
     // kaki
     font(g, 700, 32, -.3); g.fillStyle = th.tx; g.fillText('gimnastikjabaropen2026.com', M, 1800); g.textAlign = 'right'; g.fillStyle = th.ac; g.fillText('@gimnastikjabar', W - M, 1800); g.textAlign = 'left';
   }
-  window.JO_KARTU = { html, mount };
+  window.JO_KARTU = { html, mount, util: { TH, ORD, F, load, fromBlob, canShare, actions, modes, fname, font, fit, rr, star, lines, ribbon } };
 })();

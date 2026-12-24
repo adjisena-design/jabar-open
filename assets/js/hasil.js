@@ -28,6 +28,9 @@
     h_rules_max2: ['Setiap atlet maksimal mendapat 2 medali alat, jadi medali bisa turun ke atlet berikutnya.', 'Each athlete can win at most 2 apparatus medals, so a medal may pass to the next athlete.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
+    h_cele: ['Rayakan di Instagram', 'Celebrate on Instagram'], h_w_card: ['Medali dan nilai', 'Medals and scores'], h_w_grid: ['Untuk Add Yours', 'For Add Yours'],
+    h_q_ath: ['Ketik nama atlet', 'Type an athlete\'s name'], h_want_card: ['Ketik nama atlet, lalu ketuk namanya untuk membuat kartu prestasi.', 'Type a name, then tap it to make the achievement card.'], h_want_grid: ['Ketik nama atlet, lalu ketuk namanya untuk membuat grid foto.', 'Type a name, then tap it to make the photo grid.'],
+    h_grid: ['Buat grid foto', 'Make a photo grid'], h_grid_s: ['Untuk Add Yours di Instagram', 'For Add Yours on Instagram'],
     h_festival: ['Festival', 'Festival'], h_card_team: ['Juara {r} Beregu', 'Team, place {r}'],
     h_team_name: ['Tim', 'Team'], h_members: ['Anggota', 'Members'],
     h_q: ['Cari atlet, klub, atau kota', 'Search athlete, club or city'], h_q_clear: ['Hapus pencarian', 'Clear search'],
@@ -54,7 +57,7 @@
   const app = document.getElementById('app');
   const DISCS = ['MAG', 'WAG', 'RG', 'AER'], LOGO = window.JO_KLUB_LOGO || {}, MED = ['emas', 'perak', 'perunggu'];
   let R = [], TR = [], K = 4;
-  let tab = 'medals', pri = false, mdisc = '', mside = 'region', q = '', chip = '', club = '';
+  let tab = 'medals', pri = false, mdisc = '', mside = 'region', q = '', chip = '', club = '', want = '';
   const open = new Set(), view = {}, full = {}, fest = {};   // status tiap kategori
   let ATH = new Map(), ENT = [];
 
@@ -124,10 +127,10 @@
     }
   }
   function faces(root) {
-    if (!io) io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); want(x.target); } }), { rootMargin: '160px' }) : { observe: want, unobserve() {} };
+    if (!io) io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); wantFace(x.target); } }), { rootMargin: '160px' }) : { observe: wantFace, unobserve() {} };
     root.querySelectorAll('.ph[data-pid]:not([data-ok])').forEach((el) => io.observe(el));
   }
-  function want(el) {
+  function wantFace(el) {
     const id = el.dataset.pid;
     if (PH.has(id)) { if (!el.dataset.ok) { el.dataset.ok = 1; putFace(el, PH.get(id)); } return; }
     queue.add(id); if (!qt) qt = setTimeout(flush, 90);
@@ -240,7 +243,7 @@
   // ---------- pencarian ----------
   function athRow(x, o) {   // baris atlet di pencarian dan rincian
     o = o || {}; const E = x.ent.filter((e) => o.pri == null || !!e.c.jabar_only === o.pri).filter((e) => !o.disc || e.c.discipline === o.disc);
-    return `<button type="button" class="ar" data-open="athlete" data-key="${esc(x.id)}">${face(x)}<span class="ar-t"><b>${esc(x.name)}</b>${o.noclub ? '' : `<small>${logo(x.mclub, 'xs')}<span>${esc(x.club)}</span></small>`}
+    return `<button type="button" class="ar" data-open="${o.to || 'athlete'}" data-key="${esc(x.id)}">${face(x)}<span class="ar-t"><b>${esc(x.name)}</b>${o.noclub ? '' : `<small>${logo(x.mclub, 'xs')}<span>${esc(x.club)}</span></small>`}
       ${E.map((e) => { const ms = e.dns ? [] : medalsOf(e); const extra = e.dns ? t('h_dns') : e.r.mini ? miniLabel(e.r) : e.r.ach_medal && !ms.length ? t('h_fest', { m: t('medal_' + e.r.ach_medal).toLowerCase() }) : '';
         return `<span class="ar-e"><span class="ar-c">${esc(dname(e.c.discipline))} · ${esc(ccat(e.c))}</span>${ms.length ? `<span class="ar-m">${ms.map((m) => `<span class="mp ${m.m}">${dot(m.m)}<span>${esc(m.l)}</span></span>`).join('')}</span>` : extra ? `<span class="ar-x">${esc(extra)}</span>` : ''}</span>`; }).join('')}</span>${ic.chev}</button>`;
   }
@@ -254,7 +257,7 @@
     if (!hit.length && !pl.length) return `<p class="empty">${esc(t('h_q_none', { q }))}</p>`;
     const N = 20, L = full.q ? hit.slice(0, 200) : hit.slice(0, N);
     return `${pl.length ? `<h2 class="sh">${esc(t('h_places'))}</h2><div class="pls">${pl.slice(0, 8).map(([k, l]) => `<button type="button" class="pl" data-open="${k}" data-key="${esc(l)}">${k === 'club' ? logo(l, 'sm') : `<span class="klogo sm is-pin">${ic.pin}</span>`}<b>${esc(l)}</b></button>`).join('')}</div>` : ''}
-      <h2 class="sh">${esc(t('h_q_n', { n: hit.length }))}</h2><div class="als two">${L.map((x) => athRow(x)).join('')}</div>
+      <h2 class="sh">${esc(t('h_q_n', { n: hit.length }))}</h2><div class="als two">${L.map((x) => athRow(x, { to: want && x.ent.some((e) => !e.dns) ? want : '' })).join('')}</div>
       ${hit.length > N && !full.q ? `<button type="button" class="btn btn-ghost more" data-full="q">${esc(t('h_show_all', { n: hit.length }))}</button>` : ''}`;
   }
 
@@ -262,14 +265,21 @@
   function box(keep) {
     const b = app.querySelector('#tabbox'); if (!b) return;
     const y = keep ? window.scrollY : null;
-    app.querySelector('.tabs').hidden = q.length > 1;
+    app.querySelector('.tabs').hidden = q.length > 1; app.querySelector('.hh').classList.toggle('is-q', q.length > 1);
     b.innerHTML = q.length > 1 ? searchHtml() : tab === 'medals' ? medalsHtml() : discHtml();
     faces(b); if (y != null) window.scrollTo(0, y);
   }
+  function setWant() {   // dari hero: hasil pencarian langsung membuka kartu atau grid atlet itu
+    app.querySelectorAll('[data-want]').forEach((z) => z.setAttribute('aria-pressed', z.dataset.want === want));
+    app.querySelector('#hq').placeholder = t(want ? 'h_q_ath' : 'h_q'); app.querySelector('.hh-n').textContent = want ? t('h_want_' + want) : ''; if (q.length > 1) box();
+  }
   function render() {
     const tabs = [['medals', t('h_medals')], ...DISCS.map((d) => [d, dname(d)])];
-    app.innerHTML = `<div class="page-head"><h1>${esc(t('h_title'))}</h1><p>${esc(t('h_lead'))}</p></div>
-      <div class="hq">${ic.find}<label class="sr-only" for="hq">${esc(t('h_q'))}</label><input id="hq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t('h_q'))}" value="${esc(q)}"><button type="button" class="hq-x" aria-label="${esc(t('h_q_clear'))}" ${q ? '' : 'hidden'}>${ic.x}</button></div>
+    const mk = (k, a, b, img) => `<button type="button" class="hh-c is-${k}" data-want="${k}" aria-pressed="${want === k}"><img src="assets/img/hasil/${img}.webp" alt="" width="540" height="960"><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
+    app.innerHTML = `<section class="hh"><img class="hh-s" src="assets/img/deco/star-gold.webp" alt="" width="420" height="420"><div class="hh-t"><h1>${esc(t('h_title'))}</h1><p>${esc(t('h_lead'))}</p>
+      <div class="hq">${ic.find}<label class="sr-only" for="hq">${esc(t('h_q'))}</label><input id="hq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t(want ? 'h_q_ath' : 'h_q'))}" value="${esc(q)}"><button type="button" class="hq-x" aria-label="${esc(t('h_q_clear'))}" ${q ? '' : 'hidden'}>${ic.x}</button></div>
+      <p class="hh-n" role="status">${want ? esc(t('h_want_' + want)) : ''}</p></div>
+      <div class="hh-v"><p>${esc(t('h_cele'))}</p>${mk('card', 'k_title', 'h_w_card', 'contoh-kartu')}${mk('grid', 'g_title', 'h_w_grid', 'contoh-grid')}</div></section>
       <div class="tabs htabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(l)}</button>`).join('')}</div>
       <div id="tabbox"></div>`;
     const inp = app.querySelector('#hq'), x = app.querySelector('.hq-x'); let tm;
@@ -289,6 +299,7 @@
 
   document.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s); let b;
+    if ((b = g('[data-want]'))) { want = want === b.dataset.want ? '' : b.dataset.want; setWant(); if (want) { const i = app.querySelector('#hq'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center', behavior: STILL ? 'auto' : 'smooth' }); } return; }
     if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); box(); return; }
     if ((b = g('[data-open]'))) { const s = window.getSelection && String(window.getSelection()); if (s && !e.target.closest('button')) return; push({ k: b.dataset.open, id: b.dataset.key, pri: q.length > 1 || (tab !== 'medals' && !stack.length) ? null : stack.length ? stack[stack.length - 1].pri : pri, disc: tab === 'medals' && !stack.length && !pri ? mdisc : '' }, b); return; }
     if ((b = g('[data-toggle]'))) { const c = b.dataset.toggle; if (open.has(c)) open.delete(c); else open.add(c); redrawCat(c); const r = b.getBoundingClientRect(); if (r.top < 60) toCat(c); return; }
@@ -309,6 +320,7 @@
   function ensureDlg() {
     if (dlg) return; dlg = document.createElement('dialog'); dlg.className = 'adlg hdlg'; document.body.appendChild(dlg);
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('.dx')) history.go(-stack.length); else if (e.target.closest('.dbk')) history.back(); else { const c = e.target.closest('[data-dd]'); if (c) { stack[stack.length - 1].disc = c.dataset.dd; paint(); } } });
+    dlg.addEventListener('change', (e) => { if (e.target.name === 'kmode') { stack[stack.length - 1].k = e.target.value; paint(true); const r = dlg.querySelector('[name=kmode]:checked'); if (r) r.focus({ preventScroll: true }); } });
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); });
   }
   function push(v, btn) {
@@ -321,12 +333,17 @@
     stack.length = d;
     if (!d) { document.documentElement.classList.remove('dlg-on'); dlg.close(); if (opener && document.contains(opener)) opener.focus({ preventScroll: true }); } else paint();
   });
+  const show = () => { if (!dlg.open) { document.documentElement.classList.add('dlg-on'); dlg.showModal(); } };
   function paint(fresh) {
     const v = stack[stack.length - 1];
-    if (v.k === 'card') { const d = cardData(v.id); dlg.innerHTML = bar() + JO_KARTU.html(d); dlg.setAttribute('aria-label', t('k_title')); dlg.scrollTop = 0; JO_KARTU.mount(dlg, d); return; }
+    if ((v.k === 'card' || v.k === 'grid') && !BIO.has(v.id) && !v.tried) {   // dibuka langsung dari hero: ambil data foto dulu
+      dlg.innerHTML = bar() + '<div class="empty"><span class="spinner"></span></div>'; show();
+      v.tried = true; loadBio(v).then(() => { if (stack[stack.length - 1] === v) paint(true); }); return;
+    }
+    if (v.k === 'card' || v.k === 'grid') { const d = cardData(v.id), X = v.k === 'grid' ? JO_GRID : JO_KARTU; dlg.innerHTML = bar() + X.html(d); show(); dlg.setAttribute('aria-label', t(v.k === 'grid' ? 'g_title' : 'k_title')); dlg.scrollTop = 0; X.mount(dlg, d); return; }
     dlg.innerHTML = v.k === 'athlete' ? athView(v) : placeView(v);
     dlg.setAttribute('aria-label', v.k === 'athlete' ? ATH.get(v.id).name : v.id);
-    if (!dlg.open) { document.documentElement.classList.add('dlg-on'); dlg.showModal(); }
+    show();
     dlg.scrollTop = fresh ? 0 : v.y || 0; faces(dlg);
     if (v.k === 'athlete') loadBio(v);
   }
@@ -354,6 +371,7 @@
         ${rest.length ? `<details class="oth" ${win.length ? '' : 'open'}><summary>${ic.chev}${esc(t('h_others'))} (${rest.length})</summary><div class="als">${rest.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div></details>` : ''}</div>`;
   }
 
+  const shareBtn = (id, k, a, b, p) => `<button type="button" class="kt-open is-${k}" data-open="${k}" data-key="${esc(id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">${p}</svg><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
   const BIO = new Map();
   const teamsOf = (id) => TR.flatMap((lv) => lv.results.filter((r) => r.members.some((m) => m.athlete_id === id && !m.dns)).map((r) => ({ lv, r })));
   function cardData(id) {   // isi kartu Instagram (assets/js/kartu.js)
@@ -368,7 +386,7 @@
     items.sort((a, b) => (MED.indexOf(a.m) + 4) % 4 - (MED.indexOf(b.m) + 4) % 4);
     const top = ran.filter((e) => e.r.rank && e.r.rank <= 10).sort((a, b) => a.r.rank - b.r.rank)[0];
     if (!items.length) ran.forEach((e) => items.push({ m: '', l: ccat(e.c), c: '', s: f3(e.r.total) }));
-    return { id, name: x.name, ini: ini(x.name), club: x.club, logo: LOGO[x.club] ? `assets/img/klub/${LOGO[x.club]}.webp` : '', count, items,
+    return { id, discs: [...new Set(x.ent.map((e) => e.c.discipline))], name: x.name, ini: ini(x.name), club: x.club, logo: LOGO[x.club] ? `assets/img/klub/${LOGO[x.club]}.webp` : '', count, items,
       sub: [...new Set(ran.map((e) => dname(e.c.discipline)))].concat(many ? [] : ran.map((e) => ccat(e.c))).join(' · '), rank: top ? { r: top.r.rank, n: top.c.results.filter((z) => z.rank != null).length } : null,
       thumb: B.photo || '', path: B.photo_path || '', hidden: !!B.photo_hidden, medali: (l) => (JO.lang === 'en' ? l + ' medal' + (Object.values(count).reduce((a, b) => a + b, 0) > 1 ? 's' : '') : 'Medali ' + l.toLowerCase()) };
   }
@@ -381,7 +399,7 @@
         <button type="button" class="pf-k" data-open="club" data-key="${esc(x.mclub)}">${logo(x.mclub, 'sm')}<b>${esc(x.club)}</b>${ic.chev}</button>${place ? `<p class="pf-city">${ic.pin}<span>${esc(place)}</span></p>` : ''}</div></header>
       <div class="db"><h3 class="dsec">${esc(t('h_achieve'))}</h3>${x.ent.map((e) => entry(x, e)).join('')}
         ${teams.map(({ lv, r }) => `<section class="en"><h4>${esc(t('h_team_res', { n: r.name }))}<small>${esc(dname(lv.discipline))} · ${esc(lv.level)}</small></h4><p class="en-r"><strong>${esc(t('h_place', { r: r.rank, n: lv.results.length }))}</strong> · ${f3(r.total)}</p></section>`).join('')}
-        ${B && x.ent.some((e) => !e.dns) ? `<button type="button" class="kt-open" data-open="card" data-key="${esc(x.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg><span><b>${esc(t('k_open'))}</b><small>${esc(t('k_open_s'))}</small></span>${ic.chev}</button>` : ''}
+        ${B && x.ent.some((e) => !e.dns) ? `<div class="kt-two">${shareBtn(x.id, 'card', 'k_open', 'k_open_s', '<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/>')}${shareBtn(x.id, 'grid', 'h_grid', 'h_grid_s', '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13.5v6M13.5 16.5h6"/>')}</div>` : ''}
         <details class="cert"><summary><span class="cert-b">${ic.dl}<span>${esc(t('h_cert'))}</span></span><span class="cert-s">${ic.lock}${esc(t('h_cert_s'))}${ic.chev}</span></summary><p>${esc(t('h_cert_t'))}</p></details>
         ${B && B.photo_hidden ? `<p class="tiny muted pdp">${ic.lock}<span>${esc(t('h_pdp'))}</span></p>` : ''}</div>`;
   }
@@ -400,6 +418,7 @@
   async function loadBio(v) {
     if (BIO.has(v.id)) return;
     try { BIO.set(v.id, (await rpc('public_result_bio', { p_id: v.id })) || {}); } catch (e) { return; }
+    if (v.k !== 'athlete') return;
     if (stack.length && stack[stack.length - 1] === v) { const y = dlg.scrollTop; v.y = y; paint(); }
   }
 
