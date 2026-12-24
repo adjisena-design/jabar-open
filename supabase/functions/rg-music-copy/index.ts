@@ -3,7 +3,16 @@
 // satu per satu, agar beban database dan Storage tetap kecil. Database hanya disentuh lewat 2 fungsi kecil.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+// Kunci admin: secret key baru (SUPABASE_SECRET_KEYS, otomatis dari Supabase) bila ada; service_role lama hanya cadangan.
+function adminKey(): string {
+  try {
+    const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}")?.default;
+    if (typeof k === "string" && k) return k;
+  } catch { /* pakai cadangan */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
+
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, adminKey(), {
   auth: { persistSession: false },
 });
 const MAX = 25 * 1024 * 1024;

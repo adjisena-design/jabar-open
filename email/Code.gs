@@ -11,7 +11,7 @@
  *     (mis. jabaropen2026@gmail.com), buat proyek baru, tempel seluruh file ini.
  *  2. Project Settings (ikon roda gigi) -> Script properties -> tambahkan:
  *       SUPABASE_URL = https://eyacnqlmhyyyatnlwhbe.supabase.co
- *       SUPABASE_KEY = (anon public key, sama dengan di assets/js/config.js)
+ *       SUPABASE_KEY = (publishable key, sama dengan di assets/js/config.js)
  *       SECRET       = (secret_email dari hasil setup.sql)
  *       REPLY_TO     = jabaropen2026@gmail.com   (opsional; balasan peserta masuk ke sini)
  *  3. Pilih fungsi `ujiKoneksi` lalu Run. Izinkan akses saat diminta.
