@@ -28,7 +28,7 @@
     dk_btn: 'View the photos', dk_nt: 'Short link', dk_l1: 'Days 1 to 3 · Artistic', dk_l2: 'Days 4 and 5 · Rhythmic', dk_l3: 'Day 6 · Aerobic',
     ct_eyebrow: 'Official notice',
     ct_title: 'Certificates are <em>not available yet.</em>',
-    ct_lead: 'As directed by <b>Puspreska</b>, Jabar Open 2026 certificates can be downloaded from the <a href="hasil.html">Results</a> page within a few days after the event ends on <b>20 December 2026</b>.',
+    ct_lead: 'Jabar Open 2026 certificates are awaiting issuance by <b>Puspreska</b>. No date has been set yet; once issued, they can be downloaded from the <a href="hasil.html">Results</a> page, and we will announce it here and on Instagram <b>@gimnastikjabar</b>.',
     ct_logo: 'Former logo (Puspresnas)', ct_logo_alt: 'Former Puspresnas logo: Kemendikdasmen, Pusat Prestasi Nasional',
     ct_l1: 'About the name change (Balai Bahasa Jateng, Kemendikdasmen, in Indonesian)', ct_l2: 'Ministerial Regulation No. 13 of 2026 (PDF, in Indonesian)',
     ct_faq: 'Read in the FAQ', ct_nt: 'Puspreska, formerly Puspresnas',
