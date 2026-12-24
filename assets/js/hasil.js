@@ -28,6 +28,7 @@
     h_rules_max2: ['Setiap atlet maksimal mendapat 2 medali alat, jadi medali bisa turun ke atlet berikutnya.', 'Each athlete can win at most 2 apparatus medals, so a medal may pass to the next athlete.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
+    h_festival: ['Festival', 'Festival'], h_card_team: ['Juara {r} Beregu', 'Team, place {r}'],
     h_team_name: ['Tim', 'Team'], h_members: ['Anggota', 'Members'],
     h_q: ['Cari atlet, klub, atau kota', 'Search athlete, club or city'], h_q_clear: ['Hapus pencarian', 'Clear search'],
     h_q_none: ['Tidak ada yang cocok dengan “{q}”. Coba sebagian nama saja.', 'Nothing matches “{q}”. Try part of the name.'],
@@ -322,6 +323,7 @@
   });
   function paint(fresh) {
     const v = stack[stack.length - 1];
+    if (v.k === 'card') { const d = cardData(v.id); dlg.innerHTML = bar() + JO_KARTU.html(d); dlg.setAttribute('aria-label', t('k_title')); dlg.scrollTop = 0; JO_KARTU.mount(dlg, d); return; }
     dlg.innerHTML = v.k === 'athlete' ? athView(v) : placeView(v);
     dlg.setAttribute('aria-label', v.k === 'athlete' ? ATH.get(v.id).name : v.id);
     if (!dlg.open) { document.documentElement.classList.add('dlg-on'); dlg.showModal(); }
@@ -353,15 +355,33 @@
   }
 
   const BIO = new Map();
+  const teamsOf = (id) => TR.flatMap((lv) => lv.results.filter((r) => r.members.some((m) => m.athlete_id === id && !m.dns)).map((r) => ({ lv, r })));
+  function cardData(id) {   // isi kartu Instagram (assets/js/kartu.js)
+    const x = ATH.get(id), B = BIO.get(id) || {}, count = { emas: 0, perak: 0, perunggu: 0 }, items = [], ran = x.ent.filter((e) => !e.dns), many = ran.length > 1;
+    ran.forEach((e) => {
+      const { c, r } = e, cc = many ? ccat(c) : '', one = (c.apparatus || []).length < 2;
+      medalsOf(e).forEach((y, i) => { count[y.m]++; const a = (c.apparatus || []).find((z) => apn(c.discipline, z) === y.l && r.app_medals && r.app_medals[z]); items.push({ m: y.m, l: one ? ccat(c) : y.l, c: one ? '' : cc, s: f3(a && !(i === 0 && r.medal) ? r.scores[a] : r.total) }); });
+      if (r.ach_medal) { count[r.ach_medal]++; items.push({ m: r.ach_medal, l: t('h_festival'), c: cc, s: f3(r.ach_score) }); }
+      if (r.mini) items.push({ m: '', l: miniLabel(r), c: cc, s: r.medal ? '' : f3(r.total) });
+    });
+    teamsOf(id).filter(({ r }) => r.rank && r.rank <= 3).forEach(({ lv, r }) => items.push({ m: MED[r.rank - 1], l: t('h_card_team', { r: r.rank }), c: lv.level, s: f3(r.total) }));
+    items.sort((a, b) => (MED.indexOf(a.m) + 4) % 4 - (MED.indexOf(b.m) + 4) % 4);
+    const top = ran.filter((e) => e.r.rank && e.r.rank <= 10).sort((a, b) => a.r.rank - b.r.rank)[0];
+    if (!items.length) ran.forEach((e) => items.push({ m: '', l: ccat(e.c), c: '', s: f3(e.r.total) }));
+    return { id, name: x.name, ini: ini(x.name), club: x.club, logo: LOGO[x.club] ? `assets/img/klub/${LOGO[x.club]}.webp` : '', count, items,
+      sub: [...new Set(ran.map((e) => dname(e.c.discipline)))].concat(many ? [] : ran.map((e) => ccat(e.c))).join(' · '), rank: top ? { r: top.r.rank, n: top.c.results.filter((z) => z.rank != null).length } : null,
+      thumb: B.photo || '', path: B.photo_path || '', hidden: !!B.photo_hidden, medali: (l) => (JO.lang === 'en' ? l + ' medal' + (Object.values(count).reduce((a, b) => a + b, 0) > 1 ? 's' : '') : 'Medali ' + l.toLowerCase()) };
+  }
   function athView(v) {
     const x = ATH.get(v.id), B = BIO.get(x.id), meta = [B && B.age ? t('h_age', { n: B.age }) : '', x.gender === 'M' ? t('h_m') : x.gender === 'F' ? t('h_f') : '', [...new Set(x.ent.map((e) => dname(e.c.discipline)))].join(', ')].filter(Boolean);
     const place = B ? [...new Set([B.kab_kota, B.province].filter(Boolean))].join(', ') : x.region;
     const pic = B && B.photo ? `<img class="pf-pic" src="${esc(B.photo)}" alt="${esc(x.name)}">` : `<span class="pf-pic pf-ini"><b>${esc(ini(x.name))}</b>${B && B.photo_hidden ? `<span class="pf-lock">${ic.lock}</span>` : ''}</span>`;
-    const teams = TR.flatMap((lv) => lv.results.filter((r) => r.members.some((m) => m.athlete_id === x.id)).map((r) => ({ lv, r })));
+    const teams = teamsOf(x.id);
     return `${bar()}<header class="pf">${pic}<div class="pf-info">${x.no ? `<span class="bib">${esc(x.no)}</span>` : ''}<h2>${esc(x.name)}</h2><p class="pf-meta">${esc(meta.join(' · '))}</p>
         <button type="button" class="pf-k" data-open="club" data-key="${esc(x.mclub)}">${logo(x.mclub, 'sm')}<b>${esc(x.club)}</b>${ic.chev}</button>${place ? `<p class="pf-city">${ic.pin}<span>${esc(place)}</span></p>` : ''}</div></header>
       <div class="db"><h3 class="dsec">${esc(t('h_achieve'))}</h3>${x.ent.map((e) => entry(x, e)).join('')}
         ${teams.map(({ lv, r }) => `<section class="en"><h4>${esc(t('h_team_res', { n: r.name }))}<small>${esc(dname(lv.discipline))} · ${esc(lv.level)}</small></h4><p class="en-r"><strong>${esc(t('h_place', { r: r.rank, n: lv.results.length }))}</strong> · ${f3(r.total)}</p></section>`).join('')}
+        ${B && x.ent.some((e) => !e.dns) ? `<button type="button" class="kt-open" data-open="card" data-key="${esc(x.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg><span><b>${esc(t('k_open'))}</b><small>${esc(t('k_open_s'))}</small></span>${ic.chev}</button>` : ''}
         <details class="cert"><summary><span class="cert-b">${ic.dl}<span>${esc(t('h_cert'))}</span></span><span class="cert-s">${ic.lock}${esc(t('h_cert_s'))}${ic.chev}</span></summary><p>${esc(t('h_cert_t'))}</p></details>
         ${B && B.photo_hidden ? `<p class="tiny muted pdp">${ic.lock}<span>${esc(t('h_pdp'))}</span></p>` : ''}</div>`;
   }
