@@ -9,7 +9,7 @@
   const count = L.split('').map((_, k) => I.filter((x) => x === k).length);
 
   // huruf: daftar nama per huruf (dilipat)
-  const slide = (k) => `../assets/img/terima-kasih/slide_${String(k + 2).padStart(2, '0')}_${L[k]}.webp`;
+  const slide = (k) => `../assets/img/terima-kasih/slide_${String(k + 2).padStart(2, '0')}_${L[k]}.webp?v=p`;
   box.innerHTML = L.split('').map((c, k) => {
     const list = N.map((n, j) => [n, j]).filter(([, j]) => I[j] === k);
     return `<details id="h${k}" class="rv"><summary><span class="lt">${c}</span><span><b>Huruf ${c} · slide ${k + 2} dari 9</b><small>${count[k]} nama · ${esc(list[0][0])} – ${esc(list[list.length - 1][0])}</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -112,7 +112,7 @@
   let li = 0;
   function show(k) {
     li = (k + FILES.length) % FILES.length; lbs.classList.remove('big');
-    const src = `../assets/img/terima-kasih/${FILES[li]}-full.webp`;
+    const src = `../assets/img/terima-kasih/${FILES[li]}-full.webp?v=p`;
     lbi.style.opacity = .3; lbi.onload = () => (lbi.style.opacity = 1); lbi.src = src;
     lbi.alt = li ? `Slide huruf ${L[li - 1]}` : 'Sampul THANK YOU';
     $('lbt').textContent = li ? `Huruf ${L[li - 1]} · slide ${li + 1} dari 9` : 'Sampul · slide 1 dari 9';
