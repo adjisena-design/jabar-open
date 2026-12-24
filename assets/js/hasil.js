@@ -100,7 +100,7 @@
       const ms = medalsOf(e); if (!ms.length) return;
       const k = key === 'region' ? e.r.region : (e.r.medal_club || e.r.club);
       let x = m.get(k); if (!x) { x = { label: k, region: e.r.region, emas: 0, perak: 0, perunggu: 0, total: 0 }; m.set(k, x); }
-      if (e.r.region < x.region) x.region = e.r.region;
+      if (e.r.region !== x.region) x.region = '';
       ms.forEach((y) => { x[y.m]++; x.total++; });
     });
     return [...m.values()].sort((a, b) => b.emas - a.emas || b.perak - a.perak || b.perunggu - a.perunggu || a.label.localeCompare(b.label));
@@ -140,7 +140,7 @@
     return `<div class="mt" role="table"><div class="mt-h" role="row"><span role="columnheader">#</span><span role="columnheader">${esc(t(kind === 'region' ? 'h_name' : 'h_club'))}</span>
         ${MED.map((m) => `<span role="columnheader" class="c">${dot(m)}</span>`).join('')}<span role="columnheader" class="c">${esc(t('h_total'))}</span><span></span></div>
       ${L.map((r, i) => `<button type="button" class="mt-r" role="row" data-open="${kind}" data-key="${esc(r.label)}"><span class="mt-n" role="cell">${i + 1}</span>
-        <span class="mt-l" role="cell">${kind === 'club' ? logo(r.label) : ''}<span><b>${esc(r.label)}</b>${kind === 'club' ? `<small>${esc(r.region || '')}</small>` : ''}</span></span>
+        <span class="mt-l" role="cell">${kind === 'club' ? logo(r.label) : ''}<span><b>${esc(r.label)}</b>${kind === 'club' && r.region ? `<small>${esc(r.region)}</small>` : ''}</span></span>
         ${MED.map((m) => `<span role="cell" class="c num ${r[m] ? '' : 'z'}">${r[m]}</span>`).join('')}<span role="cell" class="c num mt-t">${r.total}</span>${ic.chev}</button>`).join('')}</div>
       ${rows.length > N ? `<button type="button" class="btn btn-ghost more" data-full="${id}">${esc(full[id] ? t('h_show_less') : t('h_show_all', { n: rows.length }))}</button>` : ''}`;
   }

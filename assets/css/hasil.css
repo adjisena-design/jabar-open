@@ -224,7 +224,7 @@ td.small .nm{display:inline;font-weight:500}
 }
 @media (max-width:620px){
   .page-head{margin-bottom:16px}
-  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none;width:100vw;flex:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none;width:calc(100% + 32px);flex:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{min-height:42px}
   .hdlg .chips{margin:0 -16px 4px;width:auto}
@@ -245,7 +245,7 @@ td.small .nm{display:inline;font-weight:500}
   .fsum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cb-top .seg{width:100%}.cb-top .seg label{flex:1}
   .seg label{min-height:40px}
-  .hdlg{width:100vw;max-width:100vw}
+  .hdlg{width:100%;max-width:100%}
   .plh{padding-left:16px;padding-right:16px}.plh .klogo.lg{width:68px;height:68px}
   .tl li{grid-template-columns:auto 1fr;padding:8px 9px;column-gap:8px}.tl img{width:28px}.tl b{font-size:1.2rem}.tl span{font-size:.75rem}
   .hdlg .db{padding:14px 16px calc(24px + env(safe-area-inset-bottom))}
