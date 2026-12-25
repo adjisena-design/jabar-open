@@ -328,3 +328,5 @@ body[data-page=hasil]{overflow-x:clip}
 /* medali Festival di rincian klub dan kota */
 .tl-h{grid-column:1/-1;margin:4px 0 -4px;font-size:.88rem;font-weight:700;color:var(--ink)}
 .ar-e .ar-m + .ar-x{margin-top:3px}
+
+.mt-note{margin:12px 0 0}

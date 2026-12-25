@@ -2905,8 +2905,9 @@
       const draw = async () => {
         const box = rbox.querySelector('#mt'); loading(box);
         data = await api('console_medal_table', { p_priangan: rbox.querySelector('input[name=mk]:checked').value === '1', p_published_only: !rbox.querySelector('#mu').checked });
+        const same = (a, b) => a.emas === b.emas && a.perak === b.perak && a.perunggu === b.perunggu;   // medali sama = peringkat sama
         const tbl = (rows, label) => rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>${label}</th><th class="c">Emas</th><th class="c">Perak</th><th class="c">Perunggu</th><th class="c">Total</th></tr></thead><tbody>
-          ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.label)}</td><td class="c">${r.emas}</td><td class="c">${r.perak}</td><td class="c">${r.perunggu}</td><td class="c"><strong>${r.total}</strong></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada medali.</p>';
+          ${rows.map((r) => `<tr><td>${rows.findIndex((q) => same(q, r)) + 1}</td><td>${esc(r.label)}</td><td class="c">${r.emas}</td><td class="c">${r.perak}</td><td class="c">${r.perunggu}</td><td class="c"><strong>${r.total}</strong></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada medali.</p>';
         box.innerHTML = `<div class="grid-2" style="align-items:start"><div><h2>Per kabupaten/kota</h2>${tbl(data.by_region, 'Kab/kota')}</div><div><h2>Per klub</h2>${tbl(data.by_club, 'Klub')}</div></div>`;
       };
       rbox.querySelectorAll('input[name=mk]').forEach((r) => r.onchange = draw);

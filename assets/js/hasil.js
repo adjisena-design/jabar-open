@@ -16,6 +16,8 @@
     h_pri_note: ['Khusus kategori Ritmik Priangan.', 'Rhythmic Priangan categories only.'],
     h_exhibition: ['Eksibisi: medali tidak dihitung dalam perolehan.', 'Exhibition: medals do not count toward the table.'],
     h_rank: ['Per.', 'Rank'],
+    h_fest_note_c: ['Medali sama, peringkat sama. Klub yang hanya meraih medali Festival tidak masuk urutan ini. Cari nama klub untuk melihat medalinya.', 'Equal medals share a rank. Clubs with only Festival medals are not ranked here. Search for the club to see its medals.'],
+    h_fest_note_r: ['Medali sama, peringkat sama. Kab/kota yang hanya meraih medali Festival tidak masuk urutan ini. Cari nama kab/kota untuk melihat medalinya.', 'Equal medals share a rank. Cities with only Festival medals are not ranked here. Search for the city to see its medals.'],
     h_ach_note: ['Medali Festival: Score = total serba bisa ÷ jumlah alat (Putri 4, Putra 6), dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (tetap diberikan walau tidak tampil di semua alat). Serba bisa peringkat 1–6: Emas, Perak, Perunggu, lalu medali mini Emas, Perak, Perunggu.', 'Festival medals: Score = all-around total ÷ number of apparatus (women 4, men 6), truncated to 3 decimals; ≥ 9.000 Gold, 8.500–8.999 Silver, below 8.500 Bronze (also given when not all apparatus were performed). All-around places 1–6: Gold, Silver, Bronze, then mini Gold, Silver, Bronze.'],
     h_published: ['Dipublikasikan {d}', 'Published {d}'],
     h_mini: ['mini {r}', 'mini {r}'], h_mini4: ['mini emas', 'mini gold'], h_mini5: ['mini perak', 'mini silver'], h_mini6: ['mini perunggu', 'mini bronze'],
@@ -109,7 +111,9 @@
       if (e.r.region !== x.region) x.region = '';
       ms.forEach((y) => { x[y.m]++; x.total++; });
     });
-    return [...m.values()].sort((a, b) => b.emas - a.emas || b.perak - a.perak || b.perunggu - a.perunggu || a.label.localeCompare(b.label));
+    const L = [...m.values()].sort((a, b) => b.emas - a.emas || b.perak - a.perak || b.perunggu - a.perunggu || a.label.localeCompare(b.label));
+    L.forEach((x, i) => { const q = L[i - 1]; x.rk = q && MED.every((y) => q[y] === x[y]) ? q.rk : i + 1; });   // medali sama = peringkat sama
+    return L;
   }
 
   // ---------- foto: dimuat hanya saat terlihat, 24 per permintaan ----------
@@ -139,16 +143,21 @@
   }
 
   // ---------- tabel perolehan medali ----------
+  function festOnly(kind, rows) {   // ada klub/wilayah yang hanya meraih medali Festival di pilihan ini
+    if (pri) return false;
+    const has = new Set(rows.map((x) => x.label));
+    return ENT.some((e) => e.r.ach_medal && !e.c.exhibition && !e.c.jabar_only && (!mdisc || e.c.discipline === mdisc) && !has.has(kind === 'region' ? e.r.region : (e.r.medal_club || e.r.club)));
+  }
   function medalTable(kind) {
     const rows = tally(kind, { pri, disc: mdisc }), id = 'm-' + kind, N = 12;
     if (!rows.length) return `<p class="empty">${esc(t('h_empty_medal'))}</p>`;
     const L = full[id] ? rows : rows.slice(0, N);
     return `<div class="mt" role="table"><div class="mt-h" role="row"><span role="columnheader">#</span><span role="columnheader">${esc(t(kind === 'region' ? 'h_name' : 'h_club'))}</span>
         ${MED.map((m) => `<span role="columnheader" class="c">${dot(m)}</span>`).join('')}<span role="columnheader" class="c">${esc(t('h_total'))}</span><span></span></div>
-      ${L.map((r, i) => `<button type="button" class="mt-r" role="row" data-open="${kind}" data-key="${esc(r.label)}"><span class="mt-n" role="cell">${i + 1}</span>
+      ${L.map((r) => `<button type="button" class="mt-r" role="row" data-open="${kind}" data-key="${esc(r.label)}"><span class="mt-n" role="cell">${r.rk}</span>
         <span class="mt-l" role="cell">${kind === 'club' ? logo(r.label) : ''}<span><b>${esc(r.label)}</b>${kind === 'club' && r.region ? `<small>${esc(r.region)}</small>` : ''}</span></span>
         ${MED.map((m) => `<span role="cell" class="c num ${r[m] ? '' : 'z'}">${r[m]}</span>`).join('')}<span role="cell" class="c num mt-t">${r.total}</span>${ic.chev}</button>`).join('')}</div>
-      ${rows.length > N ? `<button type="button" class="btn btn-ghost more" data-full="${id}">${esc(full[id] ? t('h_show_less') : t('h_show_all', { n: rows.length }))}</button>` : ''}`;
+      ${rows.length > N ? `<button type="button" class="btn btn-ghost more" data-full="${id}">${esc(full[id] ? t('h_show_less') : t('h_show_all', { n: rows.length }))}</button>` : ''}${festOnly(kind, rows) ? `<p class="small muted mt-note">${esc(t(kind === 'region' ? 'h_fest_note_r' : 'h_fest_note_c'))}</p>` : ''}`;
   }
   const chips = (list, cur, attr) => `<div class="chips" role="group">${list.map(([v, l]) => `<button type="button" class="chip" aria-pressed="${v === cur}" data-${attr}="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
   function medalsHtml() {
