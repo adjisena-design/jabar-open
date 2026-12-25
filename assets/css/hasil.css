@@ -324,3 +324,7 @@ td.small .nm{display:inline;font-weight:500}
   .hh .hh-k{margin:16px 0 8px}.hh-b{gap:8px}.hh-c{grid-template-columns:50px minmax(0,1fr);border-radius:14px}.hh-c img{width:40px;margin:8px 0 0 10px}.hh-c span{padding:9px 6px}.hh-c b{font-size:.94rem}.hh-c small{font-size:.76rem;line-height:1.25}.hh-c > .ic{display:none}
   .hh.is-q h1,.hh.is-q .hh-v,.hh.is-q .hh-t > p:first-child{display:none}.hh.is-q .hh-t{padding-top:2px}.hh.is-q .hh-t::before{display:none}}
 body[data-page=hasil]{overflow-x:clip}
+
+/* medali Festival di rincian klub dan kota */
+.tl-h{grid-column:1/-1;margin:4px 0 -4px;font-size:.88rem;font-weight:700;color:var(--ink)}
+.ar-e .ar-m + .ar-x{margin-top:3px}

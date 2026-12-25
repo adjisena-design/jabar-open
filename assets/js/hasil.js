@@ -46,6 +46,7 @@
     h_top: ['Kembali ke atas', 'Back to top'], h_close: ['Tutup', 'Close'], h_back: ['Kembali', 'Back'],
     h_medalists: ['Peraih medali', 'Medallists'], h_others: ['Atlet lainnya', 'Other athletes'], h_athletes: ['Atlet', 'Athletes'],
     h_clubs_here: ['Klub', 'Clubs'], h_pair_note: ['Medali pasangan dihitung satu.', 'A pair medal counts as one.'],
+    h_tl_main: ['Medali serba bisa dan alat', 'All-around and apparatus medals'], h_tl_fest: ['Medali Festival', 'Festival medals'], h_fest_win: ['Peraih medali Festival', 'Festival medallists'], h_fest_more: ['Peraih medali Festival lainnya', 'Other Festival medallists'],
     h_no_medal: ['Belum ada medali serba bisa atau alat.', 'No all-around or apparatus medals.'],
     h_achieve: ['Prestasi', 'Achievements'], h_place: ['Peringkat {r} dari {n}', 'Place {r} of {n}'], h_fest: ['Festival {m}', 'Festival {m}'],
     h_age: ['{n} tahun', '{n} years old'], h_m: ['Putra', 'Men'], h_f: ['Putri', 'Women'], h_dns: ['Tidak tampil', 'Did not start'],
@@ -245,8 +246,8 @@
   function athRow(x, o) {   // baris atlet di pencarian dan rincian
     o = o || {}; const E = x.ent.filter((e) => o.pri == null || !!e.c.jabar_only === o.pri).filter((e) => !o.disc || e.c.discipline === o.disc);
     return `<button type="button" class="ar" data-open="${o.to || 'athlete'}" data-key="${esc(x.id)}">${face(x)}<span class="ar-t"><b>${esc(x.name)}</b>${o.noclub ? '' : `<small>${logo(x.mclub, 'xs')}<span>${esc(x.club)}</span></small>`}
-      ${E.map((e) => { const ms = e.dns ? [] : medalsOf(e); const extra = e.dns ? t('h_dns') : e.r.mini ? miniLabel(e.r) : e.r.ach_medal && !ms.length ? t('h_fest', { m: t('medal_' + e.r.ach_medal).toLowerCase() }) : '';
-        return `<span class="ar-e"><span class="ar-c">${esc(dname(e.c.discipline))} · ${esc(ccat(e.c))}</span>${ms.length ? `<span class="ar-m">${ms.map((m) => `<span class="mp ${m.m}">${dot(m.m)}<span>${esc(m.l)}</span></span>`).join('')}</span>` : extra ? `<span class="ar-x">${esc(extra)}</span>` : ''}</span>`; }).join('')}</span>${ic.chev}</button>`;
+      ${E.map((e) => { const ms = e.dns ? [] : medalsOf(e); const extra = e.dns ? t('h_dns') : e.r.mini ? miniLabel(e.r) : '', fe = e.dns ? '' : e.r.ach_medal;
+        return `<span class="ar-e"><span class="ar-c">${esc(dname(e.c.discipline))} · ${esc(ccat(e.c))}</span>${ms.length || fe ? `<span class="ar-m">${ms.map((m) => `<span class="mp ${m.m}">${dot(m.m)}<span>${esc(m.l)}</span></span>`).join('')}${fe ? `<span class="mp ${fe}">${dot(fe)}<span>${esc(t('h_fest', { m: t('medal_' + fe).toLowerCase() }))}</span></span>` : ''}</span>` : ''}${extra ? `<span class="ar-x">${esc(extra)}</span>` : ''}</span>`; }).join('')}</span>${ic.chev}</button>`;
   }
   function searchHtml() {
     const words = norm(q).split(/\s+/).filter(Boolean);
@@ -364,15 +365,20 @@
     const sc = (y) => { const c = [0, 0, 0]; y.ent.forEach((e) => { if (!e.dns && !e.c.exhibition) medalsOf(e).forEach((m) => c[MED.indexOf(m.m)]++); }); return c; };
     cur.forEach((y) => { y.s = sc(y); });
     const by = (a, b) => b.s[0] - a.s[0] || b.s[1] - a.s[1] || b.s[2] - a.s[2] || a.x.name.localeCompare(b.x.name);
-    const win = cur.filter((y) => y.s.some(Boolean)).sort(by), rest = cur.filter((y) => !y.s.some(Boolean)).sort(by);
+    // medali Festival dihitung terpisah: tidak masuk tabel perolehan medali
+    const F = { emas: 0, perak: 0, perunggu: 0 }; mine.forEach((y) => y.ent.forEach((e) => { if (!e.dns && !e.c.exhibition && e.r.ach_medal && e.r.athletes[0].id === y.x.id) F[e.r.ach_medal]++; }));
+    const nF = F.emas + F.perak + F.perunggu, isF = (y) => y.ent.some((e) => !e.dns && !e.c.exhibition && e.r.ach_medal), fr = (y) => Math.min(...y.ent.map((e) => (e.r && e.r.ach_medal ? MED.indexOf(e.r.ach_medal) : 9)));
+    const tiles = (O, c) => `<ul class="tl ${c}">${MED.map((m) => `<li class="${m}"><img src="assets/img/medali-${m}.webp" alt="" width="156" height="180"><b class="num">${O[m]}</b><span>${esc(t('medal_' + m))}</span></li>`).join('')}</ul>`;
+    const win = cur.filter((y) => y.s.some(Boolean)).sort(by), fes = cur.filter((y) => !y.s.some(Boolean) && isF(y)).sort((a, b) => fr(a) - fr(b) || a.x.name.localeCompare(b.x.name)), rest = cur.filter((y) => !y.s.some(Boolean) && !isF(y)).sort(by);
     const pair = win.some((y) => y.ent.some((e) => e.r.athletes.length > 1 && medalsOf(e).length));
     const clubs = isC ? [] : [...new Set(cur.map((y) => y.x.mclub))].sort((a, b) => a.localeCompare(b));
     return `${bar()}<header class="plh">${isC ? logo(v.id, 'lg') : `<span class="klogo lg is-pin">${ic.pin}</span>`}<div><h2>${esc(v.id)}</h2><p>${isC && T.region ? esc(T.region) + ' · ' : ''}${esc(t('h_n_ath', { n: cur.length }))}${v.pri ? ' · ' + esc(t('h_priangan')) : ''}</p></div>
-        <ul class="tl">${MED.map((m) => `<li class="${m}"><img src="assets/img/medali-${m}.webp" alt="" width="156" height="180"><b class="num">${T[m]}</b><span>${esc(t('medal_' + m))}</span></li>`).join('')}</ul></header>
+        ${T.total || !nF ? (nF ? `<p class="tl-h">${esc(t('h_tl_main'))}</p>` : '') + tiles(T, '') : ''}${nF ? `<p class="tl-h">${esc(t('h_tl_fest'))}</p>` + tiles(F, 'is-f') : ''}</header>
       <div class="db">${discs.length > 1 ? chips([['', t('h_all')], ...discs.map((d) => [d, dname(d)])], v.disc || '', 'dd') : ''}
         ${clubs.length > 1 ? `<h3 class="dsec">${esc(t('h_clubs_here'))} (${clubs.length})</h3><div class="pls">${clubs.map((l) => `<button type="button" class="pl" data-open="club" data-key="${esc(l)}">${logo(l, 'sm')}<b>${esc(l)}</b></button>`).join('')}</div>` : ''}
-        <h3 class="dsec">${esc(t('h_medalists'))} (${win.length})</h3>${win.length ? `<div class="als">${win.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div>${pair ? `<p class="tiny muted hnote">${esc(t('h_pair_note'))}</p>` : ''}` : `<p class="small muted">${esc(t('h_no_medal'))}</p>`}
-        ${rest.length ? `<details class="oth" ${win.length ? '' : 'open'}><summary>${ic.chev}${esc(t('h_others'))} (${rest.length})</summary><div class="als">${rest.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div></details>` : ''}</div>`;
+        ${win.length || !fes.length ? `<h3 class="dsec">${esc(t('h_medalists'))} (${win.length})</h3>` : ''}${win.length ? `<div class="als">${win.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div>${pair ? `<p class="tiny muted hnote">${esc(t('h_pair_note'))}</p>` : ''}` : fes.length ? '' : `<p class="small muted">${esc(t('h_no_medal'))}</p>`}
+        ${fes.length ? `<h3 class="dsec">${esc(t(win.length ? 'h_fest_more' : 'h_fest_win'))} (${fes.length})</h3><div class="als">${fes.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div>` : ''}
+        ${rest.length ? `<details class="oth" ${win.length || fes.length ? '' : 'open'}><summary>${ic.chev}${esc(t('h_others'))} (${rest.length})</summary><div class="als">${rest.map((y) => athRow(y.x, { ...o, noclub: isC })).join('')}</div></details>` : ''}</div>`;
   }
 
   const shareBtn = (id, k, a, b, p) => `<button type="button" class="kt-open is-${k}" data-open="${k}" data-key="${esc(id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">${p}</svg><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
