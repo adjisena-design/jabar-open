@@ -16,6 +16,8 @@
     h_pri_note: ['Khusus kategori Ritmik Priangan.', 'Rhythmic Priangan categories only.'],
     h_exhibition: ['Eksibisi: medali tidak dihitung dalam perolehan.', 'Exhibition: medals do not count toward the table.'],
     h_rank: ['Per.', 'Rank'],
+    h_tie_w: ['Total sama: urutan ditentukan dari jumlah 3 nilai alat terbaik. Masih sama: 2 terbaik, lalu 1 terbaik, lalu total nilai E, lalu total nilai D.', 'Equal totals: order is decided by the sum of the 3 best apparatus scores. Still equal: best 2, then best 1, then total E, then total D.'],
+    h_tie_m: ['Total sama: urutan ditentukan dari jumlah 5 nilai alat terbaik. Masih sama: 4, 3, 2, lalu 1 terbaik, lalu total nilai E, lalu total nilai D.', 'Equal totals: order is decided by the sum of the 5 best apparatus scores. Still equal: best 4, 3, 2, then 1, then total E, then total D.'],
     h_fest_note_c: ['Medali sama, peringkat sama. Klub yang hanya meraih medali Festival tidak masuk urutan ini. Cari nama klub untuk melihat medalinya.', 'Equal medals share a rank. Clubs with only Festival medals are not ranked here. Search for the club to see its medals.'],
     h_fest_note_r: ['Medali sama, peringkat sama. Kab/kota yang hanya meraih medali Festival tidak masuk urutan ini. Cari nama kab/kota untuk melihat medalinya.', 'Equal medals share a rank. Cities with only Festival medals are not ranked here. Search for the city to see its medals.'],
     h_ach_note: ['Medali Festival: Score = total serba bisa ÷ jumlah alat (Putri 4, Putra 6), dipotong 3 desimal; ≥ 9,000 Emas, 8,500–8,999 Perak, di bawah 8,500 Perunggu (tetap diberikan walau tidak tampil di semua alat). Serba bisa peringkat 1–6: Emas, Perak, Perunggu, lalu medali mini Emas, Perak, Perunggu.', 'Festival medals: Score = all-around total ÷ number of apparatus (women 4, men 6), truncated to 3 decimals; ≥ 9.000 Gold, 8.500–8.999 Silver, below 8.500 Bronze (also given when not all apparatus were performed). All-around places 1–6: Gold, Silver, Bronze, then mini Gold, Silver, Bronze.'],
@@ -185,13 +187,15 @@
     const all = c.results.filter((r) => !club || r.club === club), dns = (c.dns || []).filter((r) => !club || r.club === club);
     const isFull = full[c.code] || club, L = isFull ? all : all.slice(0, N);
     if (!all.length && !dns.length) return `<p class="empty">${esc(t('h_no_filter'))}</p>`;
+    const tk = { WAG: 'h_tie_w', MAG: 'h_tie_m' }[c.discipline];   // catatan pemisah nilai seri, hanya bila ada total sama yang tampil
+    const tie = tk && L.some((r) => r.total != null && c.results.some((q) => q !== r && q.total != null && +q.total === +r.total));
     return `<div class="tw"><table class="rt"><thead><tr>${c.no_aa ? '' : `<th class="c">${esc(t('h_rank'))}</th>`}<th>${esc(t('h_name'))}</th>${apps.map((a) => `<th class="r ap" title="${esc(apn(c.discipline, a))}">${esc(a)}</th>`).join('')}<th class="r">${esc(t('h_total'))}</th></tr></thead><tbody>
       ${L.map((r) => `<tr data-open="athlete" data-key="${esc(first(r))}" class="${r.medal ? 'top' : ''}">${c.no_aa ? '' : `<td class="c rk"><span class="rank">${r.rank || '–'}</span>${r.medal ? ' ' + dot(r.medal) : ''}${r.mini ? `<small>${esc(miniLabel(r))}</small>` : ''}${r.capped ? `<small title="${esc(t('h_capped_t'))}">${esc(t('h_capped'))}</small>` : ''}</td>`}
         <td class="who"><span class="wh">${logo(r.club, 'sm')}<span>${r.athletes.map(nameBtn).join('')}<small>${esc(r.club)}${r.region ? ' · ' + esc(r.region) : ''}</small>${apLine(c, r)}</span></span></td>
         ${apps.map((a) => apCell(c, r, a)).join('')}<td class="r num tot">${f3(r.total)}</td></tr>`).join('')}
       ${isFull || all.length <= N ? dns.map((r) => `<tr class="is-dns" data-open="athlete" data-key="${esc(first(r))}">${c.no_aa ? '' : '<td class="c rk">–</td>'}<td class="who"><span class="wh">${logo(r.club, 'sm')}<span>${r.athletes.map(nameBtn).join('')}<small>${esc(r.club)}</small></span></span></td>${apps.map(() => '<td class="r ap">–</td>').join('')}<td class="r"><span class="pill bad">DNS</span></td></tr>`).join('') : ''}
       </tbody></table></div>
-      ${!club && all.length > N ? `<button type="button" class="btn btn-ghost more" data-full="${esc(c.code)}">${esc(full[c.code] ? t('h_show_less') : t('h_show_all', { n: all.length }))}</button>` : ''}`;
+      ${!club && all.length > N ? `<button type="button" class="btn btn-ghost more" data-full="${esc(c.code)}">${esc(full[c.code] ? t('h_show_less') : t('h_show_all', { n: all.length }))}</button>` : ''}${tie ? `<p class="small muted mt-note">${esc(t(tk))}</p>` : ''}`;
   }
   function festTable(c) {
     const apps = c.apparatus || [], N = 30, key = c.code + ':f', fm = fest[c.code] || '';
