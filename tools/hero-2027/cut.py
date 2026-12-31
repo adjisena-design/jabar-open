@@ -76,12 +76,12 @@ if MODE=='d':
     shots=[lambda:triple([('C0037.mp4',.95,1,(0,60,1040),.92),('C0028.mp4',0,1,(0,250,860),1.1),('C0029.mp4',2.0,1,(60,120,980),1.1)],4.6),
      lambda:ai(0,1.68,True), lambda:wide('C0005.mp4',2.85,3.8,620,1,1.15),
      lambda:triple([('C0040.mp4',0,1,(0,0,1080),.95),('C0029.mp4',4.2,1,(60,120,980),1.1),('C0062.mp4',1.0,2,(0,0,1080),1.2)],5.0),
-     lambda:ai(2.04,1.5,False), lambda:wide('C0059.mp4',0,3.4,740,2,.95), lambda:wide('C0042.mp4',.6,3.6,960,2,1.15,.09),
-     lambda:triple([('C0032.mp4',2.0,2,(0,0,1080),1.15),('C0037.mp4',3.3,1,(0,60,1040),.92),('C0005.mp4',1.6,1,(0,0,1080),1.12)],5.4)]
+     lambda:ai(2.04,1.5,False), lambda:wide('C0059.mp4',0,3.4,740,2,.95), lambda:wide('C0040.mp4',.75,2.6,900,1,.95),
+     lambda:triple([('C0032.mp4',2.0,2,(0,0,1080),1.15),('C0037.mp4',3.3,1,(0,60,1040),.92),('C0005.mp4',1.6,1,(0,0,1080),1.12)],6.0)]
 else:
     shots=[lambda:port('C0037.mp4',.95,3.6,1,(0,60,1040),.92), lambda:ai(0,1.68,True,330,1250), lambda:port('C0028.mp4',0,3.4,1,(0,250,860),1.1),
      lambda:port('C0005.mp4',2.85,3.4,1,(0,0,1080),1.15), lambda:ai(2.04,1.5,False,430,1080),
-     lambda:port('C0029.mp4',2.0,4.4,1,(60,120,980),1.1), lambda:port('C0042.mp4',.4,2.4,2,(0,0,1080),1.15), lambda:port('C0037.mp4',3.3,3.2,1,(0,60,1040),.92), lambda:port('C0059.mp4',0,2.6,2,(0,0,1080),.95), lambda:port('C0040.mp4',0,3.0,1,(0,0,1080),.95)]
+     lambda:port('C0029.mp4',2.0,4.4,1,(60,120,980),1.1), lambda:port('C0032.mp4',.2,2.4,2,(0,0,1080),1.15), lambda:port('C0037.mp4',3.3,3.2,1,(0,60,1040),.92), lambda:port('C0059.mp4',0,2.6,2,(0,0,1080),.95), lambda:port('C0040.mp4',0,3.0,1,(0,0,1080),.95)]
 X=8; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-an','-c:v','libx264','-preset','slow','-crf','14','-pix_fmt','yuv420p',f'master_{MODE}.mp4'],stdin=subprocess.PIPE)
 put=lambda f:p.stdin.write(np.clip(f,0,255).astype(np.uint8).tobytes())
 first=None; tail=None; N=0
