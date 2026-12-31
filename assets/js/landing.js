@@ -21,7 +21,7 @@
     cl_q4: 'Is Aerobic closing too?',
     cl_a4: 'No. Aerobic registration stays open until <b>30 November 2026, 23.59 WIB</b>, with the same payment deadline.',
     cl_q5: 'My registration was cancelled automatically, but I had transferred.',
-    cl_a5: 'Your registration data is not deleted. Send the transfer proof and your registration code to <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a>; the committee will check and restore it if the payment is recorded.',
+    cl_a5: 'Your registration data is not deleted. Send the transfer proof and your registration code to <a href="mailto:info@gimnastikjabar.or.id">info@gimnastikjabar.or.id</a>; the committee will check and restore it if the payment is recorded.',
     cl_status: 'Check status & upload payment proof', cl_faq: 'Read in the FAQ',
     dk_eyebrow: 'Official photos', dk_title: 'Jabar Open 2026 photos <em>are ready to download.</em>',
     dk_lead: 'About <b>4,800 photos</b> from six competition days of Artistic, Rhythmic and Aerobic, sorted by day and discipline.',

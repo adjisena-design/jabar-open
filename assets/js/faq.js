@@ -22,7 +22,7 @@
     document.getElementById('faq-help').innerHTML = `<h2>${esc(t('f_help_t'))}</h2>
       <div class="faq-contacts">
         <div><p class="small muted" style="margin:0 0 2px">${esc(t('f_mail_t'))}</p>
-          <p style="margin:0"><a href="mailto:jabaropen2026@gmail.com"><strong>jabaropen2026@gmail.com</strong></a></p>
+          <p style="margin:0"><a href="mailto:info@gimnastikjabar.or.id"><strong>info@gimnastikjabar.or.id</strong></a></p>
           <p class="small" style="margin:4px 0 0">${esc(t('f_mail_d'))}</p></div>
         <div><p class="small muted" style="margin:0 0 2px">Instagram</p>
           <p style="margin:0"><a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener"><strong>@gimnastikjabar</strong></a></p>

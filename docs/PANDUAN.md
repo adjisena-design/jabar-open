@@ -32,8 +32,8 @@ Kode akses bisa ditambah kapan saja dari **Konsol → Kode akses**. Kode hanya t
 5. **Pengirim email** (10 menit):
    1. Buka `script.google.com` dengan akun Gmail pengirim (`jabaropen2026@gmail.com`).
    2. Proyek baru → tempel isi `email/Code.gs`.
-   3. Project Settings → Script properties: `SUPABASE_URL`, `SUPABASE_KEY` (anon key), `SECRET` (secret_email dari setup), `REPLY_TO` = `jabaropen2026@gmail.com`.
-   4. Kontak di situs dan footer email: semua pertanyaan ke `jabaropen2026@gmail.com` (pengaturan `contact_email`). Email Project Manager tidak lagi ditampilkan (`pm_email` dikosongkan).
+   3. Project Settings → Script properties: `SUPABASE_URL`, `SUPABASE_KEY` (anon key), `SECRET` (secret_email dari setup), `REPLY_TO` = `info@gimnastikjabar.or.id`.
+   4. Kontak di situs dan footer email: semua pertanyaan ke `info@gimnastikjabar.or.id` (pengaturan `contact_email`). Email Project Manager tidak lagi ditampilkan (`pm_email` dikosongkan).
    5. Jalankan `ujiKoneksi`, izinkan akses. Lalu jalankan `pasangJadwal`.
    6. Cek **Konsol → Pengaturan → Pengirim email**: status "Terakhir terhubung" muncul.
 6. **Periksa tabel kategori** (Konsol → Kategori) terhadap asumsi di bagian 6.

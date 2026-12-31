@@ -305,7 +305,7 @@ async function rpcGuarded(fn, args, retried) {
     f.innerHTML = `<div class="footer-in">
       <div class="logos"><img class="jo" src="${base}assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246"><img src="${base}assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240"></div>
       <div><div data-i18n="footer_org"></div>
-      <div><span data-i18n="footer_contact"></span>: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a> · Instagram <a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener">@gimnastikjabar</a></div>
+      <div><span data-i18n="footer_contact"></span>: <a href="mailto:info@gimnastikjabar.or.id">info@gimnastikjabar.or.id</a> · Instagram <a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener">@gimnastikjabar</a></div>
       <div><a href="${base}juri.html" data-i18n="footer_jury"></a> · <a href="${base}verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
       <address><span data-i18n="footer_sec"></span>: Jl. Padjajaran No. 37A, Pasir Kaliki, Kec. Cicendo, Kota Bandung 40171</address></div>
       </div>`;
