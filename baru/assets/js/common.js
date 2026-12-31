@@ -47,7 +47,7 @@
 
   addDict({
     nav_home: ['Beranda', 'Home'], nav_register: ['Daftar', 'Register'], nav_status: ['Cek status', 'Check status'],
-    nav_startlist: ['Jadwal', 'Schedule'], nav_athletes: ['Atlet', 'Athletes'], nav_results: ['Hasil', 'Results'], nav_faq: ['FAQ', 'FAQ'], nav_partner: ['Mitra', 'Partners'], nav_contact: ['Kontak', 'Contact'], nav_moments: ['Momen', 'Moments'], footer_sec27: ['Sekretariat', 'Secretariat'], footer_built: ['Dibangun dan dikelola oleh', 'Built and maintained by'],
+    nav_startlist: ['Jadwal', 'Schedule'], nav_athletes: ['Atlet', 'Athletes'], nav_results: ['Hasil', 'Results'], nav_faq: ['FAQ', 'FAQ'], nav_partner: ['Mitra', 'Partners'], nav_contact: ['Kontak', 'Contact'], nav_moments: ['Momen', 'Moments'], nav_news: ['Berita', 'News'], footer_sec27: ['Sekretariat', 'Secretariat'], footer_built: ['Dibangun dan dikelola oleh', 'Built and maintained by'],
     menu: ['Menu', 'Menu'],
     footer_org: ['Diselenggarakan oleh Gimnastik Indonesia (GI) Jawa Barat', 'Organised by Gimnastik Indonesia (GI) West Java'],
     footer_contact: ['Pertanyaan pendaftaran', 'Registration questions'],
@@ -280,8 +280,8 @@ async function rpcGuarded(fn, args, retried) {
   function header(active) {
     const base = relRoot();
     const g = GI27();
-    const links = g ? [['baru/', 'nav_home'], ['baru/#momen', 'nav_moments'], ['baru/hasil.html', 'nav_results'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['status.html', 'nav_status']]
-      : [['baru/', 'nav_home'], ['daftar.html', 'nav_register'], ['status.html', 'nav_status'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['baru/hasil.html', 'nav_results']];
+    const links = g ? [['baru/', 'nav_home'], ['baru/#momen', 'nav_moments'], ['baru/berita/', 'nav_news'], ['baru/hasil.html', 'nav_results'], ['baru/startlist.html', 'nav_startlist'], ['baru/atlet.html', 'nav_athletes'], ['baru/status.html', 'nav_status']]
+      : [['baru/', 'nav_home'], ['baru/daftar.html', 'nav_register'], ['baru/status.html', 'nav_status'], ['baru/startlist.html', 'nav_startlist'], ['baru/atlet.html', 'nav_athletes'], ['baru/hasil.html', 'nav_results']];
     const tail = g ? `<a href="${base}baru/#mitra" data-i18n="nav_partner"></a><a href="${base}baru/#kontak" data-i18n="nav_contact"></a>` : '';
     const h = document.createElement('header');
     h.className = 'topbar';
@@ -290,7 +290,7 @@ async function rpcGuarded(fn, args, retried) {
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="topnav" data-i18n="menu">Menu</button>
       <nav class="topnav" id="topnav">
         ${links.map(([href, key]) => `<a href="${base}${href}" data-i18n="${key}" ${active === href.replace('baru/', '') ? 'aria-current="page"' : ''}${href === 'atlet.html' && active !== href ? ' data-athletes-nav hidden' : ''}></a>`).join('')}
-        <a href="${base}faq.html" data-i18n="nav_faq" data-faq-nav ${active === 'faq.html' ? 'aria-current="page"' : 'hidden'}></a>${tail}
+        <a href="${base}baru/faq.html" data-i18n="nav_faq" data-faq-nav ${active === 'faq.html' ? 'aria-current="page"' : 'hidden'}></a>${tail}
         <span class="lang" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button></span>
       </nav></div>`;
     document.body.prepend(h);
@@ -314,7 +314,7 @@ async function rpcGuarded(fn, args, retried) {
       <div><div data-i18n="footer_org"></div>
       <address><span data-i18n="footer_sec27"></span>: Jl. Tera No. 24, Bandung</address>
       <div><span data-i18n="footer_contact"></span>: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a> · Instagram <a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener">@gimnastikjabar</a></div>
-      <div><a href="${base}verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
+      <div><a href="${base}baru/verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
       <div class="f-built"><span data-i18n="footer_built"></span> <a href="https://adjisena.com" target="_blank" rel="noopener">Daffa Adjisena, M.B.A.</a></div></div>
       </div>`;
       document.body.appendChild(f); return;
@@ -323,7 +323,7 @@ async function rpcGuarded(fn, args, retried) {
       <div class="logos"><img class="jo" src="${base}assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246"><img src="${base}assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240"></div>
       <div><div data-i18n="footer_org"></div>
       <div><span data-i18n="footer_contact"></span>: <a href="mailto:jabaropen2026@gmail.com">jabaropen2026@gmail.com</a> · Instagram <a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener">@gimnastikjabar</a></div>
-      <div><a href="${base}juri.html" data-i18n="footer_jury"></a> · <a href="${base}verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
+      <div><a href="${base}juri.html" data-i18n="footer_jury"></a> · <a href="${base}baru/verifikasi.html" data-i18n="footer_verify"></a> · <a href="${base}panitia/" data-i18n="footer_console"></a></div>
       <address><span data-i18n="footer_sec"></span>: Jl. Padjajaran No. 37A, Pasir Kaliki, Kec. Cicendo, Kota Bandung 40171</address></div>
       </div>`;
     document.body.appendChild(f);
