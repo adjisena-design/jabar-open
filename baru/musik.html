@@ -7,7 +7,7 @@
 <title>Halaman uji · Gimnastik Indonesia (GI) Jawa Barat</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#13284A;font:17px/1.5 'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
-form{width:min(360px,calc(100% - 40px));text-align:center}
+form[hidden]{display:none}form{width:min(360px,calc(100% - 40px));text-align:center}
 svg{width:54px;height:54px;margin-bottom:18px}
 h1{font-size:26px;letter-spacing:-.03em;margin:0 0 6px}p{margin:0 0 20px;color:#34476a}
 input{width:100%;min-height:58px;border-radius:999px;border:1.5px solid #13284A;font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;padding:0 0 0 .4em;color:#13284A;background:#fff}
@@ -40,7 +40,9 @@ button:disabled{opacity:.6}
       .then(function (b) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: u(D.salt), iterations: D.iter }, b, 256); });
   }
   var simpan = null; try { simpan = sessionStorage.getItem(SS); } catch (e) {}
-  if (simpan) addEventListener('DOMContentLoaded', function () { buka(u(simpan).buffer).catch(function () { try { sessionStorage.removeItem(SS); } catch (e) {} }); });
+  // kunci tersimpan: sembunyikan formulir, lalu buka setelah halaman selesai dimuat (menulis ulang dokumen sebelum 'load' membuat skrip halaman tidak jalan)
+  if (simpan) { f.hidden = true; var mulai = function () { setTimeout(function () { buka(u(simpan).buffer).catch(function () { try { sessionStorage.removeItem(SS); } catch (e) {} f.hidden = false; }); }, 0); };
+    if (document.readyState === 'complete') mulai(); else addEventListener('load', mulai); }
   f.addEventListener('submit', function (e) {
     e.preventDefault(); var b = f.querySelector('button'); b.disabled = true; m.textContent = '';
     turunkan(k.value.trim()).then(buka).catch(function () { m.textContent = 'Kode belum tepat.'; b.disabled = false; k.select(); });
