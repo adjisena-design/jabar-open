@@ -280,7 +280,7 @@ async function rpcGuarded(fn, args, retried) {
   function header(active) {
     const base = relRoot();
     const g = GI27();
-    const links = g ? [['index.html', 'nav_home'], ['index.html#momen', 'nav_moments'], ['berita/', 'nav_news'], ['hasil.html', 'nav_results'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['status.html', 'nav_status']]
+    const links = g ? [['index.html', 'nav_home'], ['index.html#momen', 'nav_moments'], ['berita/', 'nav_news'], ['hasil.html', 'nav_results'], ['atlet.html', 'nav_athletes'], ['verifikasi.html', 'footer_verify']].concat(['startlist.html', 'status.html'].includes(active) ? [[active, active === 'status.html' ? 'nav_status' : 'nav_startlist']] : [])
       : [['index.html', 'nav_home'], ['daftar.html', 'nav_register'], ['status.html', 'nav_status'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['hasil.html', 'nav_results']];
     const tail = g ? `<a href="${base}index.html#mitra" data-i18n="nav_partner"></a><a href="${base}index.html#kontak" data-i18n="nav_contact"></a>` : '';
     const h = document.createElement('header');
