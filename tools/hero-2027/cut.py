@@ -47,7 +47,12 @@ def wide(f,t,d,y,step=2,gain=1.05,push=.05):
     return out
 ease=lambda t:1-(1-np.clip(t,0,1))**4
 def triple(specs,d):
-    n=S(d); G=16; pw=(W-2*G)//3; cols=[]
+    n=S(d); G=26; pw=(W-2*G)//3; cols=[]
+    M=np.zeros((H,W),np.float32)
+    for k in range(3):
+        x=k*(pw+G); r=46; cv2.rectangle(M,(x+r,0),(x+pw-r,H),1,-1); cv2.rectangle(M,(x,r),(x+pw,H-r),1,-1)
+        for cx,cy in ((x+r,r),(x+pw-r,r),(x+r,H-r),(x+pw-r,H-r)): cv2.circle(M,(cx,cy),r,1,-1,cv2.LINE_AA)
+    M=cv2.GaussianBlur(M,(0,0),.8)[...,None]
     for f,t,step,(x,y,w),g in specs:
         h=w*H/pw; cols.append([tone(crop(a,x,min(y,1920-h),w,h,pw,H),g) for a in read(f,t,n,step,True,1.35 if f=='C0028.mp4' else 0)])
     out=[]
@@ -59,7 +64,7 @@ def triple(specs,d):
             if vis<2: continue
             if k==1: c[:vis,x:x+pw]=a[:vis]
             else: c[H-vis:,x:x+pw]=a[H-vis:]
-        out.append(c)
+        out.append(c*M+255*(1-M))
     return out
 def ai(t,d,rib,x0=0,w=1920):
     n=S(d); fr=read('ai.mp4',t,n,1,False)

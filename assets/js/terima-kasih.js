@@ -9,12 +9,14 @@
   const count = L.split('').map((_, k) => I.filter((x) => x === k).length);
 
   // huruf: daftar nama per huruf (dilipat)
-  const slide = (k) => `../assets/img/terima-kasih/slide_${String(k + 2).padStart(2, '0')}_${L[k]}.webp?v=q`;
-  box.innerHTML = L.split('').map((c, k) => {
+  const slide = (k) => `assets/img/terima-kasih/slide_${String(k + 2).padStart(2, '0')}_${L[k]}.webp?v=q`;
+  const EN = () => document.documentElement.lang === 'en';
+  const build = () => { box.innerHTML = L.split('').map((c, k) => {
     const list = N.map((n, j) => [n, j]).filter(([, j]) => I[j] === k);
-    return `<details id="h${k}" class="rv"><summary><span class="lt">${c}</span><span><b>Huruf ${c} · slide ${k + 2} dari 9</b><small>${count[k]} nama · ${esc(list[0][0])} – ${esc(list[list.length - 1][0])}</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="body"><div><img class="zoomable" data-k="${k + 1}" loading="lazy" src="${slide(k)}" alt="Slide huruf ${c} berisi nama atlet" width="540" height="720"><span class="lb-hint">Ketuk untuk ukuran penuh</span></div><ul>${list.map(([n, j]) => `<li data-j="${j}">${esc(n)}</li>`).join('')}</ul></div></details>`;
-  }).join('');
+    return `<details id="h${k}"><summary><span class="lt">${c}</span><span><b>${EN() ? 'Letter' : 'Huruf'} ${c} · slide ${k + 2} ${EN() ? 'of' : 'dari'} 9</b><small>${count[k]} ${EN() ? 'names' : 'nama'} · ${esc(list[0][0])} – ${esc(list[list.length - 1][0])}</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="body"><div><img class="zoomable" data-k="${k + 1}" loading="lazy" src="${slide(k)}" alt="Slide huruf ${c} berisi nama atlet" width="540" height="720"><span class="lb-hint">${EN() ? 'Tap for full size' : 'Ketuk untuk ukuran penuh'}</span></div><ul>${list.map(([n, j]) => `<li data-j="${j}">${esc(n)}</li>`).join('')}</ul></div></details>`;
+  }).join(''); };
+  build();
 
   // pencarian
   let last = [];
@@ -25,7 +27,7 @@
     last = [];
     for (let j = 0; j < N.length && last.length < 12; j++) if (parts.every((p) => KEY[j].split(' ').some((w) => w.startsWith(p)) || KEY[j].includes(p))) last.push(j);
     emp.hidden = last.length > 0;
-    res.innerHTML = last.map((j) => `<li><button type="button" data-j="${j}"><span><b>${esc(N[j])}</b><small>Ada di huruf ${L[I[j]]} · slide ${I[j] + 2}</small></span><span class="lt">${L[I[j]]}</span></button></li>`).join('');
+    res.innerHTML = last.map((j) => `<li><button type="button" data-j="${j}"><span><b>${esc(N[j])}</b><small>${EN() ? 'In letter' : 'Ada di huruf'} ${L[I[j]]} · slide ${I[j] + 2}</small></span><span class="lt">${L[I[j]]}</span></button></li>`).join('');
   }
   q.addEventListener('input', search);
   res.addEventListener('click', (e) => { const b = e.target.closest('button[data-j]'); if (b) pick(+b.dataset.j); });
@@ -44,7 +46,7 @@
   async function load() {
     if (assets) return assets;
     await Promise.all(['300 96px', '400 46px', '800 150px', '700 30px'].map((f) => document.fonts.load(f + ' "Hanken Grotesk"').catch(() => 0)));
-    const [jo, gi, wm, star, str] = await Promise.all(['../assets/img/brand/jabar-open-white.webp', '../assets/img/brand/gi-jabar-white.webp', '../assets/img/terima-kasih/wm-white.png', '../assets/img/deco/star-red.webp', '../assets/img/deco/string-red.webp'].map(img));
+    const [jo, gi, wm, star, str] = await Promise.all(['assets/img/brand/jabar-open-white.webp', 'assets/img/brand/gi-jabar-white.webp', 'assets/img/terima-kasih/wm-white.png', 'assets/img/deco/star-red.webp', 'assets/img/deco/string-red.webp'].map(img));
     assets = { jo, gi, wm, star, str }; return assets;
   }
   const FONT = '"Hanken Grotesk", system-ui, sans-serif';
@@ -112,10 +114,10 @@
   let li = 0;
   function show(k) {
     li = (k + FILES.length) % FILES.length; lbs.classList.remove('big');
-    const src = `../assets/img/terima-kasih/${FILES[li]}-full.webp?v=q`;
+    const src = `assets/img/terima-kasih/${FILES[li]}-full.webp?v=q`;
     lbi.style.opacity = .3; lbi.onload = () => (lbi.style.opacity = 1); lbi.src = src;
     lbi.alt = li ? `Slide huruf ${L[li - 1]}` : 'Sampul THANK YOU';
-    $('lbt').textContent = li ? `Huruf ${L[li - 1]} · slide ${li + 1} dari 9` : 'Sampul · slide 1 dari 9';
+    $('lbt').textContent = EN() ? (li ? `Letter ${L[li - 1]} · slide ${li + 1} of 9` : 'Cover · slide 1 of 9') : (li ? `Huruf ${L[li - 1]} · slide ${li + 1} dari 9` : 'Sampul · slide 1 dari 9');
     $('lbd').href = src; $('lbd').download = `jabar-open-2026-thank-you-${li + 1}.webp`;
     if (!lb.open) lb.showModal();
   }
@@ -129,7 +131,5 @@
   lbs.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && !lbs.classList.contains('big')) sx = e.touches[0].clientX; else sx = null; }, { passive: true });
   lbs.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(li + (dx < 0 ? 1 : -1)); sx = null; });
 
-  // muncul saat digulir
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: 0.08 }) : null;
-  document.querySelectorAll('.rv').forEach((el) => (io ? io.observe(el) : el.classList.add('on')));
+  new MutationObserver(() => { build(); search(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();
