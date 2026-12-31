@@ -10,9 +10,9 @@ import path from 'node:path';
 const kode = process.env.GI_KODE; const out = process.argv[2]; const sub = process.argv[3] || 'baru';
 if (!kode || !out) { console.error('GI_KODE dan folder keluaran wajib ada'); process.exit(1); }
 const ITER = 600000;
-const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-app.css', 'assets/js/gi-2027.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
+const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-app.css', 'assets/js/gi-2027.js', 'assets/js/gi-berita.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
 const DIRS = ['assets/img/gi'];
-const HALAMAN = ['index.html', 'hasil.html'];
+const HALAMAN = ['index.html', 'hasil.html', ...fs.readdirSync('berita').filter((f) => f.endsWith('.html')).map((f) => 'berita/' + f)];
 const b64 = (u) => Buffer.from(u).toString('base64');
 
 function salin(src, dst) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
@@ -25,12 +25,20 @@ function ubahJs(s) {
     .replaceAll('${base}index.html#', '${base}' + sub + '/#').replaceAll('href="${base}index.html"', 'href="${base}' + sub + '/"')
     .replaceAll("active === href ?", `active === href.replace('${sub}/', '') ?`);
 }
+// halaman berita ada satu folder lebih dalam dan memakai alamat relatif, tanpa <base>
+function ubahBerita(s) {
+  s = s.replace('<head>', '<head>\n<meta name="robots" content="noindex,nofollow,noarchive">');
+  s = s.replaceAll('../assets/', '../../assets/');
+  for (const f of BARU) s = s.replaceAll('../../' + f, '../' + f);
+  return s.replaceAll('href="../index.html#', 'href="../#').replaceAll('href="../index.html"', 'href="../"');
+}
 function ubahHtml(s, nama) {
+  if (nama.startsWith('berita/')) return ubahBerita(s);
   s = s.replace('<head>', '<head>\n<base href="../">\n<meta name="robots" content="noindex,nofollow,noarchive">');
   for (const f of BARU) s = s.replaceAll(f, sub + '/' + f);
   for (const d of DIRS) s = s.replaceAll(d + '/', sub + '/' + d + '/');
   s = s.replace(/href="#([^"]*)"/g, (m, h) => `href="${sub}/${nama === 'index.html' ? '' : nama}#${h}"`);
-  s = s.replace(/href="hasil\.html/g, `href="${sub}/hasil.html`).replace(/href="index\.html/g, `href="${sub}/`);
+  s = s.replace(/href="berita\//g, `href="${sub}/berita/`).replace(/href="hasil\.html/g, `href="${sub}/hasil.html`).replace(/href="index\.html/g, `href="${sub}/`);
   return s;
 }
 const KUNCI = (judul) => `<!doctype html>
@@ -94,8 +102,8 @@ for (const nama of HALAMAN) {
   const html = ubahHtml(fs.readFileSync(nama, 'utf8'), nama);
   const iv = wc.getRandomValues(new Uint8Array(12));
   const data = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(html)));
-  const n = nama.replace('.html', '');
-  fs.writeFileSync(path.join(out, `isi-${n}.js`), `window.GI_UJI=${JSON.stringify({ iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`);
+  const n = path.basename(nama, '.html'); fs.mkdirSync(path.dirname(path.join(out, nama)), { recursive: true });
+  fs.writeFileSync(path.join(path.dirname(path.join(out, nama)), `isi-${n}.js`), `window.GI_UJI=${JSON.stringify({ iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`);
   fs.writeFileSync(path.join(out, nama), KUNCI('Halaman uji · Gimnastik Indonesia (GI) Jawa Barat').replace('isi-NAMA.js', `isi-${n}.js`));
 }
 for (const f of BARU) { if (f.endsWith('.js')) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), ubahJs(fs.readFileSync(f, 'utf8'))); } else salin(f, path.join(out, f)); }

@@ -161,6 +161,7 @@ head = f'''<!doctype html>
       <li><a href="#disiplin" data-en="Disciplines">Disiplin</a></li>
       <li><a href="#jabar-open">Jabar Open</a></li>
       <li><a href="#momen" data-en="Moments">Momen</a></li>
+      <li><a href="#berita" data-en="News">Berita</a></li>
       <li><a href="hasil.html" data-i18n="n_results">Hasil</a></li>
       <li><a href="startlist.html" data-i18n="n_startlist">Jadwal</a></li>
       <li data-athletes-nav hidden><a href="atlet.html" data-i18n="n_athletes">Atlet</a></li>
@@ -604,13 +605,103 @@ potensi = f"""
 </section>
 """
 
+# ---------- berita: ringkasan dengan gaya sendiri, tautan ke media asal ----------
+BERITA = json.loads((T / 'berita.json').read_text())
+BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+BLN_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+def tgl(iso):
+    y, m, d = [int(x) for x in iso.split('-')]
+    return '<time datetime="%s" data-en="%d %s %d">%d %s %d</time>' % (iso, d, BLN_EN[m - 1], y, d, BLN[m - 1], y)
+def foto_b(b, besar=False):
+    if not b['foto']:
+        return f'<span class="bf rusak"><i class="bf-k" aria-hidden="true">{tile1("bintang", "#FFE3DB", "#FF5436")}</i></span>'
+    return f'<span class="bf" data-warna><img src="{e(b["foto"])}" alt="" referrerpolicy="no-referrer" loading="{"eager" if besar else "lazy"}" decoding="async"><i class="bf-k" aria-hidden="true">{tile1("bintang", "#FFE3DB", "#FF5436")}</i></span>'
+def kartu_b(b, akar=''):
+    return f'<article class="bk rv"><a class="bk-a" href="{akar}berita/{b["slug"]}.html">{foto_b(b)}<span class="bk-m">{tgl(b["tgl"])} · {e(b["media"])}</span><h3 data-en="{e(b["judul_en"])}">{b["judul"]}</h3><span class="bk-go">{t("Baca ringkasan", "Read the summary")}{ARROW}</span></a></article>'
+berita = f"""
+<!-- ============ BERITA ============ -->
+<section class="sec berita27" id="berita">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Gimnastik Jawa Barat', 'West Java gymnastics')} <em data-en="in the news.">dalam berita.</em></h2>
+      <a class="btn btn-ghost" href="berita/">{t('Semua berita', 'All news')}{ARROW}</a>
+    </div>
+    <div class="bks">{''.join(kartu_b(b) for b in [x for x in BERITA if x['foto']][:4])}</div>
+  </div>
+</section>
+"""
+def hal_berita(judul, isi, aktif=''):
+    return f"""<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{judul} · Gimnastik Indonesia (GI) Jawa Barat</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101a">
+</head>
+<body class="gi27 hal-berita">
+<header class="nav scrolled" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="../index.html" aria-label="Gimnastik Indonesia Jawa Barat, beranda"><img class="gi" src="../assets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>
+    <ul class="nav-links nb-links">
+      <li><a href="../index.html" data-en="Home">Beranda</a></li>
+      <li><a href="./"{' class="on"' if aktif == 'daftar' else ''} data-en="News">Berita</a></li>
+      <li><a href="../hasil.html" data-en="Results">Hasil</a></li>
+      <li><a href="../index.html#kontak" data-en="Contact">Kontak</a></li>
+    </ul>
+    <div class="nav-right"><span class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id" aria-pressed="true">ID</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span></div>
+  </div>
+</header>
+<main id="main">
+{isi}
+</main>
+<footer class="footer"><div class="footer-bottom">
+  <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
+  <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
+</div></footer>
+<script src="../assets/js/gi-berita.js?v=0101a"></script>
+</body>
+</html>
+"""
+def tulis_berita():
+    d = R / 'berita'; d.mkdir(exist_ok=True)
+    daftar = f"""<section class="sec"><div class="wrap">
+  <div class="sec-head"><h1 class="h2">{t('Gimnastik Jawa Barat', 'West Java gymnastics')} <em data-en="in the news.">dalam berita.</em></h1>
+  <p class="lead" data-en="Short summaries in our own words. Each one links to the original article.">Ringkasan singkat dengan kata-kata kami sendiri. Setiap ringkasan menaut ke artikel aslinya.</p></div>
+  <div class="bks bks-semua">{''.join(kartu_b(b, '../') for b in BERITA)}</div>
+</div></section>"""
+    (d / 'index.html').write_text(hal_berita('Berita', daftar, 'daftar'))
+    for k, b in enumerate(BERITA):
+        lain = [x for x in BERITA if x is not b and x['foto']][:3]
+        isi = f"""<article class="sec ba"><div class="wrap ba-in">
+  <a class="ba-kembali" href="./">{ARROW}<span data-en="All news">Semua berita</span></a>
+  <p class="ba-m">{tgl(b['tgl'])} · {e(b['kota'])}</p>
+  <h1 data-en="{e(b['judul_en'])}">{b['judul']}</h1>
+  <figure class="ba-f">{foto_b(b, True)}<figcaption>{(t('Foto:', 'Photo:') + ' ' + e(b['kredit'])) if b['foto'] else t('Foto tersedia di artikel asli.', 'The photo is in the original article.')}</figcaption></figure>
+  <p class="ba-isi" data-en="{e(b['isi_en'])}">{b['isi']}</p>
+  <div class="ba-asal">
+    <p><small data-en="Source">Sumber</small><b>{e(b['media'])}</b>{('<span>' + e(b['penulis']) + '</span>') if b['penulis'] else ''}</p>
+    <a class="btn btn-utama" href="{e(b['url'])}" target="_blank" rel="noopener">{t('Baca artikel asli', 'Read the original article')}{chip(OUT)}</a>
+  </div>
+</div></article>
+<section class="sec mist"><div class="wrap"><div class="sec-head"><h2 class="h2" data-en="More news">Berita lainnya</h2></div><div class="bks">{''.join(kartu_b(x, '../') for x in lain)}</div></div></section>"""
+        (d / (b['slug'] + '.html')).write_text(hal_berita(b['judul'], isi))
+    print('berita', len(BERITA))
+
 def bersih(x):
     x = re.sub(r'\s*<p class="eyebrow"[^>]*>.*?</p>', '', x)
     return x
 tentang = re.sub(r'<span class="no">0(\d)</span>', lambda m: tile1(['bintang', 'lengkung', 'bulat'][int(m.group(1)) - 1], *WARNA[[2, 0, 4][int(m.group(1)) - 1]]), tentang)
 cert, tentang, faq = bersih(cert), bersih(tentang), bersih(sec('faq'))
-html = head + hero + disiplin + hub + '\n' + cert + '\n' + momen + tk + jeda + '\n' + tentang + '\n' + dua + '\n' + faq + '\n' + potensi + mitra + kontak + arsip + footer
+html = head + hero + disiplin + hub + '\n' + cert + '\n' + momen + tk + jeda + '\n' + tentang + '\n' + dua + berita + '\n' + faq + '\n' + potensi + mitra + kontak + arsip + footer
 for bad in ('deco/', 'juri.html', 'paket Gold', 'penutupan-awal', 'zoom.us', 'btn-gold', 'h27-kick', 'class="eyebrow"', 'class="no"'):
     assert bad not in html, bad
 (R / 'index.html').write_text(html)
 print('index.html', len(html))
+tulis_berita()

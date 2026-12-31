@@ -201,6 +201,13 @@
   if (location.hash === '#terima-kasih') muatTK();
   addEventListener('hashchange', () => { if (location.hash === '#terima-kasih') muatTK(); });
 
+  // ---------- foto berita: cadangan bila foto media asal tidak termuat; berwarna saat disentuh ----------
+  $$('.bf').forEach((f) => {
+    const im = $('img', f); if (!im) return; const rusak = () => f.classList.add('rusak');
+    if (im.complete && !im.naturalWidth) rusak(); else im.addEventListener('error', rusak);
+    f.closest('a').addEventListener('touchstart', () => f.classList.add('warna'), { passive: true });
+  });
+
   // ---------- menu lipat: tutup setelah memilih ----------
   const links = $('#nav-links'), burger = $('.burger');
   if (links && burger) links.addEventListener('click', (e) => { if (e.target.closest('a')) { links.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); } });
