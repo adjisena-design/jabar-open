@@ -18,7 +18,7 @@
     tr.forEach((el) => { el.textContent = e ? el.dataset.en : el.dataset.idn; });
     ph.forEach((el) => { el.placeholder = e ? el.dataset.enPh : el.dataset.idnPh; });
     angka.forEach((el) => tulisAngka(el, el.dataset.n));
-    label();
+    label(); document.dispatchEvent(new Event('gi-bahasa'));
   }
   new MutationObserver(bahasa).observe(root, { attributes: true, attributeFilter: ['lang'] });
 
@@ -55,13 +55,14 @@
 
   // ---------- angka odometer: tiap digit bergulir ke tempatnya ----------
   function pasang(el) {
+    if (el._teks) { el.textContent = fmt(el.dataset.n); return; }
     const s = fmt(el.dataset.n), jalan = el._sudah || diam;
     el.setAttribute('aria-label', s);
     el.innerHTML = '<span class="od' + (jalan ? ' jalan' : '') + '" aria-hidden="true">' + [...s].map((ch, k) => /\d/.test(ch)
       ? '<span class="od-k"><span style="--d:' + ch + ';transition-delay:' + (k * 70) + 'ms"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span>' : '<span>' + ch + '</span>').join('') + '</span>';
   }
   tulisAngka = pasang;
-  const ioA = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ioA.unobserve(e.target); e.target._sudah = true; const o = e.target.firstElementChild; if (o) requestAnimationFrame(() => o.classList.add('jalan')); } }), { threshold: .6 });
+  const ioA = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ioA.unobserve(e.target); e.target._sudah = true; const o = e.target.firstElementChild; if (o) requestAnimationFrame(() => o.classList.add('jalan')); setTimeout(() => { const el = e.target; el.textContent = fmt(el.dataset.n); el.removeAttribute('aria-label'); el._teks = true; }, 2200); } }), { threshold: .6 });
   angka.forEach((a) => { pasang(a); ioA.observe(a); });
 
   // ---------- jeda: kata menyala saat terlihat ----------
@@ -71,21 +72,29 @@
   // ---------- potensi: sorot berpindah, ketuk untuk memilih ----------
   const pr = $('#pt-row');
   if (pr) {
-    const ks = $$('.pt-k', pr), sec = $('#potensi'); let n = 2, t = null, lihat = false;
+    const ks = $$('.pt-k', pr), sec = $('#potensi'), kal = $('#pt-kal'); let n = 2, t = null, lihat = false;
     ioJ.observe(sec);
-    const pilih = (k) => {
+    const tulis = () => { kal.textContent = root.lang === 'en' ? ks[n].dataset.en2 : ks[n].dataset.id; kal.classList.remove('ganti'); };
+    const pilih = (k, geser) => {
       n = (k + ks.length) % ks.length;
       ks.forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', String(i === n)); });
-      const lebih = pr.scrollWidth - pr.parentElement.clientWidth;
-      const x = lebih > 4 ? Math.max(-lebih, Math.min(0, pr.parentElement.clientWidth / 2 - (ks[n].offsetLeft + ks[n].offsetWidth / 2))) : 0;
-      pr.style.transform = 'translateX(' + x + 'px)';
+      kal.classList.add('ganti'); setTimeout(tulis, diam ? 0 : 300);
+      if (geser && pr.scrollWidth > pr.clientWidth + 4) pr.scrollTo({ left: ks[n].offsetLeft + ks[n].offsetWidth / 2 - pr.clientWidth / 2, behavior: diam ? 'auto' : 'smooth' });
     };
-    const atur = () => { clearInterval(t); t = null; if (!diam && lihat && !document.hidden) t = setInterval(() => pilih(n + 1), 2800); };
-    ks.forEach((b, i) => { b.addEventListener('click', () => { pilih(i); atur(); }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pilih(i); atur(); } }); });
+    const atur = () => { clearInterval(t); t = null; if (!diam && lihat && !document.hidden) t = setInterval(() => pilih(n + 1, true), 3000); };
+    ks.forEach((b, i) => { b.addEventListener('click', () => { pilih(i, true); atur(); }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pilih(i); atur(); } }); });
     new IntersectionObserver((e) => { lihat = e[0].isIntersecting; atur(); }, { threshold: .3 }).observe(sec);
-    document.addEventListener('visibilitychange', atur); addEventListener('resize', () => pilih(n));
+    document.addEventListener('visibilitychange', atur); document.addEventListener('gi-bahasa', tulis);
     pilih(n);
   }
+
+  // ---------- disiplin: rincian memudar masuk di dalam kartu yang sama ----------
+  $$('.dc-tb').forEach((b) => b.addEventListener('click', () => {
+    const k = b.closest('.dc'), buka = !k.classList.contains('buka');
+    $$('.dc.buka').forEach((x) => { x.classList.remove('buka'); $('.dc-tb', x).setAttribute('aria-expanded', 'false'); });
+    k.classList.toggle('buka', buka); b.setAttribute('aria-expanded', String(buka));
+  }));
+  $$('.dis27 .dc').forEach((k) => k.addEventListener('touchstart', () => { $$('.dc.warna').forEach((x) => x !== k && x.classList.remove('warna')); k.classList.add('warna'); }, { passive: true }));
 
   // ---------- momen: foto terbuka dari tempatnya, lalu kembali ke sana ----------
   const mw = $('#mw'), fv = $('#fv'), td = $('#td');

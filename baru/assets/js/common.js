@@ -280,7 +280,7 @@ async function rpcGuarded(fn, args, retried) {
   function header(active) {
     const base = relRoot();
     const g = GI27();
-    const links = g ? [['baru/', 'nav_home'], ['baru/#momen', 'nav_moments'], ['baru/berita/', 'nav_news'], ['baru/hasil.html', 'nav_results'], ['baru/startlist.html', 'nav_startlist'], ['baru/atlet.html', 'nav_athletes'], ['baru/status.html', 'nav_status']]
+    const links = g ? [['baru/', 'nav_home'], ['baru/#momen', 'nav_moments'], ['baru/berita/', 'nav_news'], ['baru/hasil.html', 'nav_results'], ['baru/atlet.html', 'nav_athletes'], ['baru/verifikasi.html', 'footer_verify']].concat(['baru/startlist.html', 'status.html'].includes(active) ? [[active, active === 'status.html' ? 'nav_status' : 'nav_startlist']] : [])
       : [['baru/', 'nav_home'], ['baru/daftar.html', 'nav_register'], ['baru/status.html', 'nav_status'], ['baru/startlist.html', 'nav_startlist'], ['baru/atlet.html', 'nav_athletes'], ['baru/hasil.html', 'nav_results']];
     const tail = g ? `<a href="${base}baru/#mitra" data-i18n="nav_partner"></a><a href="${base}baru/#kontak" data-i18n="nav_contact"></a>` : '';
     const h = document.createElement('header');
