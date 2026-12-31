@@ -1,0 +1,44 @@
+/* =====================================================================
+   Halaman aplikasi bergaya Identitas Visual 2027 (body.gi27), dimuat setelah app.css.
+   Merah-oranye memimpin, navy untuk teks dan tombol, putih sebagai dasar.
+   ===================================================================== */
+.gi27{--blue:#13284a;--blue-d:#0c1c36;--blue-2:#13284a;--blue-lt:#FFF1EC;--ro:#FF5436;--pink:#FFE3DB;--pink-2:#FFF4F0;--paper:#fff;--e27:cubic-bezier(.16,1,.3,1)}
+.gi27 h1 em,.gi27 h2 em,.gi27 .hh h1 em{color:var(--ro);font-weight:300}
+.gi27 :focus-visible{outline:3px solid var(--ro);outline-offset:3px}
+.gi27 a{color:var(--ink)}
+/* bilah atas: logo GI Jawa Barat dan menu lengkap */
+.gi27 .topbar{background:rgba(255,255,255,.94)}
+.gi27 .topbar-in{max-width:1320px;min-height:72px;padding:10px clamp(16px,3vw,40px)}
+.gi27 .topbar .brand img{height:40px}
+.gi27 .topnav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.gi27 .topnav a:hover{background:var(--pink-2)}
+.gi27 .topnav a[aria-current="page"]{background:var(--ink);color:#fff;font-weight:700}
+.gi27 .lang{padding:2px}
+.gi27 .lang button{min-width:44px;min-height:40px;font-size:12.5px}
+.gi27 .menu-btn{min-height:46px;border:1.5px solid var(--ink);font-weight:700}
+@media (max-width:1100px){
+  .gi27 .menu-btn{display:block}
+  .gi27 .topnav{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 24px 30px -24px rgba(19,40,74,.35);padding:6px 16px 16px;margin:0;transform-origin:50% 0}
+  .gi27 .topnav.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:stretch;animation:gi-turun .45s var(--e27)}
+  .gi27 .topnav a{border-radius:0;padding:13px 2px;border-bottom:1px solid var(--line);font-size:17px;min-height:52px}
+  .gi27 .topnav a[aria-current="page"]{background:none;color:var(--ro)}
+  .gi27 .lang{justify-self:start;align-self:center;margin:10px 0 0}
+}
+@keyframes gi-turun{from{opacity:0;transform:scaleY(.94)}}
+@media (max-width:760px){.gi27 .topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}.gi27 .topbar .brand img{height:34px}}
+/* pembuka halaman hasil */
+.gi27 .hh{background:var(--pink-2);border-bottom:0;border-radius:0 0 clamp(26px,3.2vw,44px) clamp(26px,3.2vw,44px)}
+.gi27 .hh-s{left:auto;right:clamp(16px,4vw,60px);top:clamp(16px,2.4vw,34px);width:clamp(40px,4.4vw,68px);display:block}
+.gi27 .hh-s svg{display:block;width:100%;height:auto;animation:gi-putar 70s linear infinite}
+@keyframes gi-putar{to{transform:rotate(360deg)}}
+.gi27 .hh .hh-n{color:var(--ink)}
+.gi27 .hh-c{border-radius:18px;border-color:var(--line-2)}
+.gi27 .hh-c:hover,.gi27 .hh-c[aria-pressed="true"]{border-color:var(--ink)}
+.gi27 .hh-c>.ic{color:var(--ro)}
+.gi27 .hq input{min-height:54px;font-size:17px}
+.gi27 .hq input:focus{border-color:var(--ink)}
+/* kaki halaman */
+.gi27 .footer{border-top:1.5px solid var(--ink);background:#fff}
+.gi27 .footer a{color:var(--ink);font-weight:600;display:inline-block;padding:10px 0;margin:-6px 0}
+.gi27 .f-built{margin-top:6px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.gi27 .hh-s svg,.gi27 .topnav.open{animation:none}}
