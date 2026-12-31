@@ -102,7 +102,7 @@
       g.restore();
     });
     if (Y.card) tile(g, d, th, I, Y.card, S.n === 4 ? 20 : 28);
-    font(g, 700, 32, -.3); g.fillStyle = th.tx; g.fillText('gimnastikjabaropen2026.com', G.x, 1810); g.textAlign = 'right'; g.fillStyle = th.ac; g.fillText('@gimnastikjabar', G.x + G.w, 1810); g.textAlign = 'left';
+    font(g, 700, 32, -.3); g.fillStyle = th.tx; g.fillText('gimnastikjabar.or.id', G.x, 1810); g.textAlign = 'right'; g.fillStyle = th.ac; g.fillText('@gimnastikjabar', G.x + G.w, 1810); g.textAlign = 'left';
   }
   function tile(g, d, th, I, c, R) {   // kartu medali ringkas, ukuran dasar 480x598
     const k = c.w / 480, h = c.h / k, inv = th === TH.terang ? { bg: '#13284a', tx: '#fff', mu: '#b9c7e4', ac: '#f0d48a' } : { bg: '#ffffff', tx: '#13244a', mu: '#52648a', ac: '#b3301e' };

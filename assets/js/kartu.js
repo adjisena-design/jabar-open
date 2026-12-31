@@ -176,7 +176,7 @@
     });
     if (L.length < N) { const [x0, cy] = cell(L.length); g.fillStyle = th.line; g.fillRect(x0, cy, cw, 2); font(g, 600, 32); g.fillStyle = th.mu; g.fillText(t('k_more', { n: N - L.length }), x0 + (dots ? 46 : 0), cy + rh / 2 + 12); }
     // kaki
-    font(g, 700, 32, -.3); g.fillStyle = th.tx; g.fillText('gimnastikjabaropen2026.com', M, 1800); g.textAlign = 'right'; g.fillStyle = th.ac; g.fillText('@gimnastikjabar', W - M, 1800); g.textAlign = 'left';
+    font(g, 700, 32, -.3); g.fillStyle = th.tx; g.fillText('gimnastikjabar.or.id', M, 1800); g.textAlign = 'right'; g.fillStyle = th.ac; g.fillText('@gimnastikjabar', W - M, 1800); g.textAlign = 'left';
   }
   window.JO_KARTU = { html, mount, util: { TH, ORD, F, load, fromBlob, canShare, actions, modes, fname, font, fit, rr, star, lines, ribbon } };
 })();

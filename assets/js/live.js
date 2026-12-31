@@ -50,7 +50,7 @@
   var DS = { MAG: 'MAG', WAG: 'WAG', RG: 'Ritmik', AER: 'Aerobik' };
   var DORD = ['WAG', 'MAG', 'RG', 'AER'];
   var DUMMY_TXT = 'SIMULASI PANITIA — BUKAN NILAI RESMI';
-  var UNOFF = 'Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html';
+  var UNOFF = 'Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabar.or.id/hasil.html';
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var IMG = 'assets/img/';
@@ -703,7 +703,7 @@
       '<div class="rv-app">' + esc(appName(b, ev.code)) + '</div>' +
       '<div class="rv-chips">' + chips.map(function (x, i) { return '<div class="chip" style="--i:' + i + '"><small>' + x[0] + '</small><b data-v="' + (x[1] == null ? '' : x[1]) + '">' + (x[1] == null ? '–' : '0.000') + '</b></div>'; }).join('') + '</div>' +
       '<div class="rv-total"><small>Total</small><b data-to="' + Number(a.total || 0) + '">0.000</b><span class="ring"></span></div>' + badge + '</div>' +
-      '<div class="rv-unoff">Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabaropen2026.com/hasil.html</div>' +
+      '<div class="rv-unoff">Nilai sementara, belum diverifikasi panitia · Hasil resmi di gimnastikjabar.or.id/hasil.html</div>' +
       (!ach && me && me.rank === 1 ? '<div class="burst">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<span style="--a:' + (i * 30) + 'deg">' + STAR + '</span>'; }).join('') + '</div>' : '');
   }
   // urutan dramatis: D, E, (A), Pen bergulir satu per satu, lalu Total bergulir dari 0 dan "mendarat" (emas + hentakan),

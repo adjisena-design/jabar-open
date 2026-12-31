@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Ganti domain lama -> baru dan email kontak publik di berkas situs.
+
+    python3 tools/domain-switch/apply.py domain
+    python3 tools/domain-switch/apply.py email
+
+Aman diulang. Bila cabang beranda baru (gi-jabar-2027) digabung, jalankan lagi:
+generator berandanya (tools/hero-2027) ikut diganti, lalu index.html dibuat ulang.
+SQL lama yang bersifat catatan (setup.sql, seed, migrasi, patch) sengaja tidak diubah.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+R = Path(__file__).resolve().parents[2]
+OLD, NEW = 'gimnastikjabaropen2026.com', 'gimnastikjabar.or.id'
+OLD_MAIL, NEW_MAIL = 'jabaropen2026@gmail.com', 'info@gimnastikjabar.or.id'
+VERSION = '0101dom'
+DB = ['supabase/src/30_email.sql', 'supabase/kerangka-2027/kerangka.sql', 'supabase/kerangka-2027/isi_awal.sql']
+
+
+def site_files():
+    names = subprocess.check_output(['git', 'ls-files', '*.html', 'assets/js/*.js', 'tools/hero-2027/*'], cwd=R, text=True).split('\n')
+    return [R / n for n in names if n.endswith(('.html', '.js', '.py')) and '/vendor/' not in n]
+
+
+def swap(paths, old, new):
+    changed = []
+    for p in paths:
+        s = p.read_text(encoding='utf-8')
+        if old in s:
+            p.write_text(s.replace(old, new), encoding='utf-8')
+            changed.append(p)
+    return changed
+
+
+def bump(changed):
+    """Naikkan ?v= berkas JS yang berubah supaya browser tidak memakai salinan lama."""
+    names = [p.name for p in changed if p.suffix == '.js']
+    for p in site_files():
+        if p.suffix == '.js':
+            continue
+        s = t = p.read_text(encoding='utf-8')
+        for n in names:
+            t = re.sub(r'(assets/js/' + re.escape(n) + r')(\?v=[\w.]+)?(?=["\'])', r'\1?v=' + VERSION, t)
+        if t != s:
+            p.write_text(t, encoding='utf-8')
+
+
+def main(what):
+    if what == 'domain':
+        changed = swap(site_files() + [R / f for f in DB] + [R / 'CNAME'], OLD, NEW)
+    elif what == 'email':
+        changed = swap(site_files() + [R / 'supabase/kerangka-2027/isi_awal.sql'], OLD_MAIL, NEW_MAIL)
+    else:
+        sys.exit(__doc__)
+    bump(changed)
+    if (R / 'tools/hero-2027/merge.py').exists():
+        subprocess.check_call([sys.executable, 'tools/hero-2027/merge.py'], cwd=R)
+    for p in changed:
+        print(p.relative_to(R))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else '')

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   async function page(v) {
-    const url = (window.JO_CONFIG && window.JO_CONFIG.siteUrl || 'https://gimnastikjabaropen2026.com/') + 'foto.html';
+    const url = (window.JO_CONFIG && window.JO_CONFIG.siteUrl || 'https://gimnastikjabar.or.id/') + 'foto.html';
     v.innerHTML = `<h1>Mode foto</h1>
       <p class="muted">Layar untuk atlet berfoto di depan TV setelah tampil: nama, klub, medali atau peringkat, nilai, dan pas foto.</p>
       <section class="card">

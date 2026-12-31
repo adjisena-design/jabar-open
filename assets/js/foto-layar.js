@@ -43,7 +43,7 @@
     var m = it.medal || ''; var place = it.place || (m === 'emas' ? 1 : m === 'perak' ? 2 : m === 'perunggu' ? 3 : '');
     return '<div class="md ' + esc(m || 'none') + '"><b>' + (it.ach ? '★' : esc(place)) + '</b></div>';
   };
-  var TMP = '<p class="interim">Nilai sementara · belum resmi · hasil resmi di gimnastikjabaropen2026.com</p>';
+  var TMP = '<p class="interim">Nilai sementara · belum resmi · hasil resmi di gimnastikjabar.or.id</p>';
 
   function render(p) {
     p = p || { kind: 'blank' };
@@ -161,7 +161,7 @@
   var isClosed = false;
   var closed = function () {
     isClosed = true; render(); ui.style.display = 'none';
-    stage.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto sudah ditutup</b><p>Terima kasih telah berpartisipasi di Jabar Open 2026. Hasil resmi ada di gimnastikjabaropen2026.com/hasil.html.</p></div></div>');
+    stage.insertAdjacentHTML('beforeend', '<div class="gate"><div><b>Mode foto sudah ditutup</b><p>Terima kasih telah berpartisipasi di Jabar Open 2026. Hasil resmi ada di gimnastikjabar.or.id/hasil.html.</p></div></div>');
   };
   var signPhotos = function (paths) {
     var now = Date.now();

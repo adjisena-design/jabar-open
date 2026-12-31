@@ -6,7 +6,7 @@
 
 Dua situs, satu backend.
 
-- **Situs publik** (`https://gimnastikjabaropen2026.com/`; alamat lama `adjisena-design.github.io/jabar-open/` dialihkan otomatis): beranda, pendaftaran, pendaftaran juri (`juri.html`), cek status & e-ticket, ganti musik Ritmik (`musik.html`), start list, hasil & medali, verifikasi QR.
+- **Situs publik** (`https://gimnastikjabar.or.id/`; alamat lama `gimnastikjabaropen2026.com` dan `adjisena-design.github.io/jabar-open/` dialihkan otomatis): beranda, pendaftaran, pendaftaran juri (`juri.html`), cek status & e-ticket, ganti musik Ritmik (`musik.html`), start list, hasil & medali, verifikasi QR.
 - **Konsol panitia** (`…/jabar-open/panitia/`): masuk dengan kode akses pribadi.
 - **Backend** Supabase proyek `jabar-open-2026` (region Tokyo): database, penyimpanan berkas privat, sesi anonim. Semua akses data lewat fungsi database yang memeriksa hak; tabel tidak bisa dibaca langsung.
 - **Email**: Google Apps Script di akun Gmail panitia mengambil antrean email setiap menit.

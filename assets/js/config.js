@@ -4,5 +4,5 @@
 window.JO_CONFIG = {
   supabaseUrl: 'https://eyacnqlmhyyyatnlwhbe.supabase.co',
   supabaseKey: 'sb_publishable_XvIKfbFkDoYnWgX58lSmIA_4Npl3ncR',
-  siteUrl: 'https://gimnastikjabaropen2026.com/'
+  siteUrl: 'https://gimnastikjabar.or.id/'
 };

@@ -88,7 +88,7 @@ body.has-tk .tv{height:93.6vh}
 <body>
 <div class="tv" id="tv"><div class="idle"><p>Memuat…</p></div></div>
 <div class="tkr" id="tkr" hidden><div class="tkl">INFO</div><div class="tkw"><div class="tk" id="tk"></div></div></div>
-<script src="assets/js/config.js"></script>
+<script src="assets/js/config.js?v=0101dom"></script>
 <script src="assets/vendor/supabase-2.117.2.js"></script>
 <script>
 (function () {
@@ -106,7 +106,7 @@ body.has-tk .tv{height:93.6vh}
   function render(F, kind) {
     var N = F.now;
     // 16 Des 2026: panitia Ritmik tidak memakai live score; TV venue hanya menampilkan identitas acara (setelan rg_tv_on)
-    if (F.off) { el.className = 'tv'; el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Ritmik · 17–18 Desember 2026</h2><p>Gymnasium Arcamanik, Bandung</p><p>Hasil resmi: gimnastikjabaropen2026.com/hasil.html</p></div>'; return; }
+    if (F.off) { el.className = 'tv'; el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Ritmik · 17–18 Desember 2026</h2><p>Gymnasium Arcamanik, Bandung</p><p>Hasil resmi: gimnastikjabar.or.id/hasil.html</p></div>'; return; }
     if (!N) { el.innerHTML = head + '<div class="idle"><img src="assets/img/brand/jabar-open.webp" alt=""><h2>Menunggu atlet berikutnya</h2><p>Gymnasium Arcamanik · Ritmik</p></div>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>'); return; }
     var S = N.score || {}; var has = !!N.score;
     var ph = photo[N.entry_id];
@@ -119,7 +119,7 @@ body.has-tk .tv{height:93.6vh}
       '<section class="info"><div class="box club"><b>' + esc(N.club || '') + '</b>' + (N.city ? '<span>· ' + esc(N.city) + '</span>' : '') + '</div><div class="box app"><b>' + esc(N.app_name || N.apparatus) + '</b></div></section>' +
       '<section class="sc">' + cell('DB', S.db) + cell('A', S.a) + cell('DA', S.da) + cell('E', S.e) + cell('D', S.d, 'd') + cell('PENALTY', S.pen, 'pen') +
         '<div class="tot' + (has ? '' : ' wait') + '"><i>TOTAL</i><b>' + (N.dns ? 'DNS' : fmt(S.total)) + '</b></div></section>' +
-      '<footer class="ft">' + st + '<span>Hasil resmi: gimnastikjabaropen2026.com/hasil.html</span></footer>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>');
+      '<footer class="ft">' + st + '<span>Hasil resmi: gimnastikjabar.or.id/hasil.html</span></footer>' + (F.rg_day ? '' : '<span class="tag">UJI COBA</span>');
   }
   function loadPhoto(id) {
     if (!id || id in photo) return Promise.resolve();
@@ -182,7 +182,7 @@ body.has-tk .tv{height:93.6vh}
     el.innerHTML = head + '<div class="idle"><h2>Pratinjau Ritmik</h2><p>Hanya tampil di konsol juri</p></div>';
     return;
   }
-  if (!KEY) { el.innerHTML = '<div class="idle"><h2>Kunci venue tidak ada</h2><p>Buka lewat gimnastikjabaropen2026.com/tv-a atau /tv-b.</p></div>'; return; }
+  if (!KEY) { el.innerHTML = '<div class="idle"><h2>Kunci venue tidak ada</h2><p>Buka lewat gimnastikjabar.or.id/tv-a atau /tv-b.</p></div>'; return; }
   pull();
   setInterval(pull, 1000);   // satu panggilan kecil tiap 1 detik per TV
   setInterval(next, 250);    // antrean tetap jalan walau jaringan lambat

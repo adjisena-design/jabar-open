@@ -88,7 +88,7 @@
     if (a.str) x.drawImage(a.str, 70, 1430, 170, 170 * a.str.height / a.str.width);
     x.fillStyle = '#fff'; x.font = `800 44px ${FONT}`; x.fillText('Sampai jumpa di Jabar Open 2027.', W / 2, 1660);
     x.fillStyle = '#9fb2d3'; x.font = `400 30px ${FONT}`; x.fillText('12–20 Desember 2026 · Gymnasium Arcamanik, Bandung', W / 2, 1730);
-    x.fillStyle = '#e4c87d'; x.font = `700 30px ${FONT}`; x.fillText('@gimnastikjabar · gimnastikjabaropen2026.com', W / 2, 1790);
+    x.fillStyle = '#e4c87d'; x.font = `700 30px ${FONT}`; x.fillText('@gimnastikjabar · gimnastikjabar.or.id', W / 2, 1790);
   }
   let cur = -1;
   async function open(j) { cur = j; await draw(j); if (!dlg.open) dlg.showModal(); }

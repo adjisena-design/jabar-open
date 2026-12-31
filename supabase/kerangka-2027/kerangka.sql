@@ -7058,7 +7058,7 @@ CREATE OR REPLACE FUNCTION jo.site_url()
  STABLE
  SET search_path TO ''
 AS $function$
-  select rtrim(coalesce(jo.setting_text('site_url'), 'https://gimnastikjabaropen2026.com/'), '/') || '/'
+  select rtrim(coalesce(jo.setting_text('site_url'), 'https://gimnastikjabar.or.id/'), '/') || '/'
 $function$
 ;
 

@@ -815,7 +815,7 @@
         </section>
         <section class="card sc-card" style="margin-top:16px">
           <h2>Teks berjalan di beranda</h2>
-          <p class="small muted">Tampil sebagai pita bergerak di atas halaman utama gimnastikjabaropen2026.com. Berhenti saat disentuh atau disorot.</p>
+          <p class="small muted">Tampil sebagai pita bergerak di atas halaman utama gimnastikjabar.or.id. Berhenti saat disentuh atau disorot.</p>
           <div class="field"><label class="f" for="tk-text">Teks <span class="muted small" id="tk-n"></span></label>
             <textarea id="tk-text" rows="3" maxlength="300" placeholder="Mis. Pendaftaran ditutup 30 November 2026 pukul 23.59 WIB. Pembayaran tetap bisa diunggah.">${esc(T.text || '')}</textarea></div>
           <div class="field"><label class="f" for="tk-link">Tautan (opsional)</label>
