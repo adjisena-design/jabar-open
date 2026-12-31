@@ -42,3 +42,27 @@
 .gi27 .footer a{color:var(--ink);font-weight:600;display:inline-block;padding:10px 0;margin:-6px 0}
 .gi27 .f-built{margin-top:6px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.gi27 .hh-s svg,.gi27 .topnav.open{animation:none}}
+/* ---------- pembuka halaman: panel merah muda dengan Bintang datar ---------- */
+.gi27 .page-head{position:relative;overflow:hidden;margin:clamp(14px,2vw,22px) 0 clamp(18px,2.4vw,28px);padding:clamp(22px,3vw,36px) clamp(86px,12vw,150px) clamp(22px,3vw,34px) clamp(20px,3vw,36px);border-radius:clamp(22px,2.6vw,32px);background:var(--pink-2)}
+.gi27 .page-head h1{margin:0;font-size:clamp(30px,4vw,50px);line-height:1.04;letter-spacing:-.04em;color:var(--ink)}
+.gi27 .page-head p{margin:12px 0 0;font-size:17px;line-height:1.55;color:#34476a}
+.gi27 .page-head::before,.gi27 .page-head::after{content:'';position:absolute;pointer-events:none}
+/* potongan Pita di sudut, di belakang Bintang */
+.gi27 .page-head::before{right:-40px;bottom:-58px;width:230px;height:116px;border-radius:999px;background:var(--pink);transform:rotate(-24deg)}
+.gi27 .page-head::after{right:clamp(18px,3vw,36px);top:clamp(18px,2.6vw,30px);width:clamp(44px,5.4vw,72px);aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23FF5436'%3E%3Crect x='43.87' width='12.26' height='32'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(45 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(90 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(135 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(180 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(225 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(270 50 50)'/%3E%3Crect x='43.87' width='12.26' height='32' transform='rotate(315 50 50)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;animation:gi-putar 70s linear infinite}
+.gi27 .page-head>*{position:relative;z-index:1}
+.gi27 .page-head .d-pulih{position:static;display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px;float:none}
+.gi27 .card,.gi27 .panel{border-radius:22px}
+.gi27 .btn{min-height:46px}
+.gi27 input,.gi27 select,.gi27 textarea{font-size:17px}
+/* ajakan pendaftaran massal: tanpa emas, tanpa label pil */
+.gi27 .d-bulk{background:#fff;color:var(--ink);border:1.5px solid var(--ink);box-shadow:none;border-radius:22px}
+.gi27 .d-bulk h2{color:var(--ink)}
+.gi27 .d-bulk p{color:#34476a}
+.gi27 .d-bulk-tag{display:none}
+.gi27 .d-bulk-ic{background:var(--pink);color:var(--ro)}
+.gi27 .d-bulk-btn,.gi27 .d-bulk-btn:hover{background:var(--ink);color:#fff;min-height:48px}
+.gi27 .d-bulk-btn svg{color:var(--ro)}
+.gi27 .d-bulk-btn:focus-visible{outline-color:var(--ro)}
+@media (max-width:560px){.gi27 .page-head{padding-right:clamp(20px,3vw,36px);padding-top:74px}.gi27 .page-head::after{right:auto;left:20px;top:18px;width:42px}}
+@media (prefers-reduced-motion:reduce){.gi27 .page-head::after{animation:none}}

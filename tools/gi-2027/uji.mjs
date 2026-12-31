@@ -12,16 +12,19 @@ if (!kode || !out) { console.error('GI_KODE dan folder keluaran wajib ada'); pro
 const ITER = 600000;
 const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-app.css', 'assets/js/gi-2027.js', 'assets/js/gi-berita.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
 const DIRS = ['assets/img/gi'];
-const HALAMAN = ['index.html', 'hasil.html', ...fs.readdirSync('berita').filter((f) => f.endsWith('.html')).map((f) => 'berita/' + f)];
+const AKAR = ['hasil', 'status', 'startlist', 'atlet', 'faq', 'verifikasi', 'daftar', 'massal', 'susulan', 'pulih', 'musik', 'venue'];
+const HALAMAN = ['index.html', ...AKAR.map((n) => n + '.html'), ...fs.readdirSync('berita').filter((f) => f.endsWith('.html')).map((f) => 'berita/' + f)];
 const b64 = (u) => Buffer.from(u).toString('base64');
 
 function salin(src, dst) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
 function jalan(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? jalan(path.join(d, e.name)) : [path.join(d, e.name)]); }
 // alamat di dalam JS salinan: berkas yang berubah diambil dari subfolder uji, sisanya dari akar situs
 function ubahJs(s) {
+  for (const n of AKAR) if (n !== 'hasil') s = s.replaceAll(`['${n}.html', `, `['${sub}/${n}.html', `);
+  for (const n of AKAR) s = s.replaceAll('${base}' + n + '.html', '${base}' + sub + '/' + n + '.html');
   return s.replaceAll("'assets/img/gi/", `'${sub}/assets/img/gi/`).replaceAll("'assets/video/hero-2027'", `'${sub}/assets/video/hero-2027'`)
     .replaceAll("'assets/js/terima-kasih.js", `'${sub}/assets/js/terima-kasih.js`)
-    .replaceAll("['index.html', 'nav_home']", `['${sub}/', 'nav_home']`).replaceAll("['index.html#momen'", `['${sub}/#momen'`).replaceAll("['hasil.html', 'nav_results']", `['${sub}/hasil.html', 'nav_results']`)
+    .replaceAll("['index.html', 'nav_home']", `['${sub}/', 'nav_home']`).replaceAll("['index.html#momen'", `['${sub}/#momen'`).replaceAll("['berita/', 'nav_news']", `['${sub}/berita/', 'nav_news']`).replaceAll("['hasil.html', 'nav_results']", `['${sub}/hasil.html', 'nav_results']`)
     .replaceAll('${base}index.html#', '${base}' + sub + '/#').replaceAll('href="${base}index.html"', 'href="${base}' + sub + '/"')
     .replaceAll("active === href ?", `active === href.replace('${sub}/', '') ?`);
 }
@@ -38,7 +41,8 @@ function ubahHtml(s, nama) {
   for (const f of BARU) s = s.replaceAll(f, sub + '/' + f);
   for (const d of DIRS) s = s.replaceAll(d + '/', sub + '/' + d + '/');
   s = s.replace(/href="#([^"]*)"/g, (m, h) => `href="${sub}/${nama === 'index.html' ? '' : nama}#${h}"`);
-  s = s.replace(/href="berita\//g, `href="${sub}/berita/`).replace(/href="hasil\.html/g, `href="${sub}/hasil.html`).replace(/href="index\.html/g, `href="${sub}/`);
+  s = s.replace(/href="berita\//g, `href="${sub}/berita/`).replace(/href="index\.html/g, `href="${sub}/`);
+  for (const n of AKAR) s = s.replaceAll(`href="${n}.html`, `href="${sub}/${n}.html`);
   return s;
 }
 const KUNCI = (judul) => `<!doctype html>

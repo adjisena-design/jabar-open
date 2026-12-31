@@ -47,7 +47,7 @@
 
   addDict({
     nav_home: ['Beranda', 'Home'], nav_register: ['Daftar', 'Register'], nav_status: ['Cek status', 'Check status'],
-    nav_startlist: ['Jadwal', 'Schedule'], nav_athletes: ['Atlet', 'Athletes'], nav_results: ['Hasil', 'Results'], nav_faq: ['FAQ', 'FAQ'], nav_partner: ['Mitra', 'Partners'], nav_contact: ['Kontak', 'Contact'], nav_moments: ['Momen', 'Moments'], footer_sec27: ['Sekretariat', 'Secretariat'], footer_built: ['Dibangun dan dikelola oleh', 'Built and maintained by'],
+    nav_startlist: ['Jadwal', 'Schedule'], nav_athletes: ['Atlet', 'Athletes'], nav_results: ['Hasil', 'Results'], nav_faq: ['FAQ', 'FAQ'], nav_partner: ['Mitra', 'Partners'], nav_contact: ['Kontak', 'Contact'], nav_moments: ['Momen', 'Moments'], nav_news: ['Berita', 'News'], footer_sec27: ['Sekretariat', 'Secretariat'], footer_built: ['Dibangun dan dikelola oleh', 'Built and maintained by'],
     menu: ['Menu', 'Menu'],
     footer_org: ['Diselenggarakan oleh Gimnastik Indonesia (GI) Jawa Barat', 'Organised by Gimnastik Indonesia (GI) West Java'],
     footer_contact: ['Pertanyaan pendaftaran', 'Registration questions'],
@@ -280,7 +280,7 @@ async function rpcGuarded(fn, args, retried) {
   function header(active) {
     const base = relRoot();
     const g = GI27();
-    const links = g ? [['index.html', 'nav_home'], ['index.html#momen', 'nav_moments'], ['hasil.html', 'nav_results'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['status.html', 'nav_status']]
+    const links = g ? [['index.html', 'nav_home'], ['index.html#momen', 'nav_moments'], ['berita/', 'nav_news'], ['hasil.html', 'nav_results'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['status.html', 'nav_status']]
       : [['index.html', 'nav_home'], ['daftar.html', 'nav_register'], ['status.html', 'nav_status'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['hasil.html', 'nav_results']];
     const tail = g ? `<a href="${base}index.html#mitra" data-i18n="nav_partner"></a><a href="${base}index.html#kontak" data-i18n="nav_contact"></a>` : '';
     const h = document.createElement('header');
