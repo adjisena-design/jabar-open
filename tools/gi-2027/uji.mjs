@@ -1,0 +1,103 @@
+// Membuat halaman uji terkunci untuk ditaruh di cabang main pada subfolder sendiri.
+// Pakai: GI_KODE=<kode> node tools/gi-2027/uji.mjs <folder-keluaran> [nama-subfolder]
+// Kode TIDAK disimpan di repo: hanya dibaca dari variabel lingkungan saat merakit.
+// Isi halaman (HTML) dienkripsi AES-GCM dengan kunci turunan PBKDF2 dari kode.
+// Catatan: berkas pendukung (gambar, CSS, JS) di subfolder ini tetap bisa dibuka lewat alamat langsungnya.
+import { webcrypto as wc } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const kode = process.env.GI_KODE; const out = process.argv[2]; const sub = process.argv[3] || 'baru';
+if (!kode || !out) { console.error('GI_KODE dan folder keluaran wajib ada'); process.exit(1); }
+const ITER = 600000;
+const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-app.css', 'assets/js/gi-2027.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
+const DIRS = ['assets/img/gi'];
+const HALAMAN = ['index.html', 'hasil.html'];
+const b64 = (u) => Buffer.from(u).toString('base64');
+
+function salin(src, dst) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
+function jalan(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? jalan(path.join(d, e.name)) : [path.join(d, e.name)]); }
+// alamat di dalam JS salinan: berkas yang berubah diambil dari subfolder uji, sisanya dari akar situs
+function ubahJs(s) {
+  return s.replaceAll("'assets/img/gi/", `'${sub}/assets/img/gi/`).replaceAll("'assets/video/hero-2027'", `'${sub}/assets/video/hero-2027'`)
+    .replaceAll("'assets/js/terima-kasih.js", `'${sub}/assets/js/terima-kasih.js`)
+    .replaceAll("['index.html', 'nav_home']", `['${sub}/', 'nav_home']`).replaceAll("['index.html#momen'", `['${sub}/#momen'`).replaceAll("['hasil.html', 'nav_results']", `['${sub}/hasil.html', 'nav_results']`)
+    .replaceAll('${base}index.html#', '${base}' + sub + '/#').replaceAll('href="${base}index.html"', 'href="${base}' + sub + '/"')
+    .replaceAll("active === href ?", `active === href.replace('${sub}/', '') ?`);
+}
+function ubahHtml(s, nama) {
+  s = s.replace('<head>', '<head>\n<base href="../">\n<meta name="robots" content="noindex,nofollow,noarchive">');
+  for (const f of BARU) s = s.replaceAll(f, sub + '/' + f);
+  for (const d of DIRS) s = s.replaceAll(d + '/', sub + '/' + d + '/');
+  s = s.replace(/href="#([^"]*)"/g, (m, h) => `href="${sub}/${nama === 'index.html' ? '' : nama}#${h}"`);
+  s = s.replace(/href="hasil\.html/g, `href="${sub}/hasil.html`).replace(/href="index\.html/g, `href="${sub}/`);
+  return s;
+}
+const KUNCI = (judul) => `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>${judul}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#13284A;font:17px/1.5 'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
+form{width:min(360px,calc(100% - 40px));text-align:center}
+svg{width:54px;height:54px;margin-bottom:18px}
+h1{font-size:26px;letter-spacing:-.03em;margin:0 0 6px}p{margin:0 0 20px;color:#34476a}
+input{width:100%;min-height:58px;border-radius:999px;border:1.5px solid #13284A;font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;padding:0 0 0 .4em;color:#13284A;background:#fff}
+input:focus{outline:3px solid #FF5436;outline-offset:3px}
+button{width:100%;min-height:54px;margin-top:12px;border:0;border-radius:999px;background:#13284A;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+#m{min-height:1.5em;margin:12px 0 0;color:#b42318;font-size:15px}
+</style>
+</head>
+<body>
+<form id="f" autocomplete="off">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#FF5436">${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<rect x="43.87" y="0" width="12.26" height="32" transform="rotate(${k * 45} 50 50)"/>`).join('')}</g></svg>
+  <h1>Halaman uji</h1>
+  <p>Masukkan enam angka kode akses.</p>
+  <input id="k" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="Kode akses" autofocus>
+  <button type="submit">Buka</button>
+  <p id="m" role="alert"></p>
+</form>
+<script src="isi-NAMA.js"></script>
+<script>
+(function () {
+  var D = window.GI_UJI, f = document.getElementById('f'), k = document.getElementById('k'), m = document.getElementById('m'), SS = 'gi-uji';
+  function u(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function buka(raw) {
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(D.iv) }, key, u(D.data)); })
+      .then(function (buf) { try { sessionStorage.setItem(SS, btoa(String.fromCharCode.apply(null, new Uint8Array(raw)))); } catch (e) {} var h = new TextDecoder().decode(buf); document.open(); document.write(h); document.close(); });
+  }
+  function turunkan(kode) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(kode), 'PBKDF2', false, ['deriveBits'])
+      .then(function (b) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: u(D.salt), iterations: D.iter }, b, 256); });
+  }
+  var simpan = null; try { simpan = sessionStorage.getItem(SS); } catch (e) {}
+  if (simpan) addEventListener('DOMContentLoaded', function () { buka(u(simpan).buffer).catch(function () { try { sessionStorage.removeItem(SS); } catch (e) {} }); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); var b = f.querySelector('button'); b.disabled = true; m.textContent = '';
+    turunkan(k.value.trim()).then(buka).catch(function () { m.textContent = 'Kode belum tepat.'; b.disabled = false; k.select(); });
+  });
+})();
+</script>
+</body>
+</html>
+`;
+
+fs.mkdirSync(out, { recursive: true });
+const salt = wc.getRandomValues(new Uint8Array(16));
+const bits = await wc.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, await wc.subtle.importKey('raw', new TextEncoder().encode(kode), 'PBKDF2', false, ['deriveBits']), 256);
+const key = await wc.subtle.importKey('raw', bits, 'AES-GCM', false, ['encrypt']);
+for (const nama of HALAMAN) {
+  const html = ubahHtml(fs.readFileSync(nama, 'utf8'), nama);
+  const iv = wc.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(html)));
+  const n = nama.replace('.html', '');
+  fs.writeFileSync(path.join(out, `isi-${n}.js`), `window.GI_UJI=${JSON.stringify({ iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`);
+  fs.writeFileSync(path.join(out, nama), KUNCI('Halaman uji · Gimnastik Indonesia (GI) Jawa Barat').replace('isi-NAMA.js', `isi-${n}.js`));
+}
+for (const f of BARU) { if (f.endsWith('.js')) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), ubahJs(fs.readFileSync(f, 'utf8'))); } else salin(f, path.join(out, f)); }
+for (const d of DIRS) for (const f of jalan(d)) salin(f, path.join(out, f));
+console.log('selesai:', out, jalan(out).length, 'berkas');
