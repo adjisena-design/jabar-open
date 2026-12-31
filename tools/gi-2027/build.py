@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""Rakit beranda Gimnastik Indonesia (GI) Jawa Barat (index.html).
+Jalankan dari akar repo: python3 tools/gi-2027/build.py
+Bagian FAQ, pengumuman sertifikat, "Mengapa kita bertanding", dan formulir mitra diambil dari
+legacy-2026.html (beranda Jabar Open 2026) lalu disesuaikan; sisanya ditulis di sini."""
+import re, json, pathlib, html as H
+R = pathlib.Path(__file__).resolve().parents[2]
+T = pathlib.Path(__file__).resolve().parent
+old = (T / 'legacy-2026.html').read_text()
+PETA = json.loads((T / 'peta.json').read_text())
+
+EMAIL = 'jabaropen2026@gmail.com'   # ganti ke info@gimnastikjabar.or.id setelah kotak suratnya aktif
+MAPS = 'https://www.google.com/maps/search/?api=1&amp;query=Jl.+Tera+No.+24+Bandung'
+IG = 'https://www.instagram.com/gimnastikjabar/'
+DRV = 'https://drive.google.com/drive/folders/'
+
+def sec(i):
+    m = re.search(r'<section[^>]*\bid="%s"[^>]*>.*?</section>' % i, old, re.S)
+    assert m, i
+    return m.group(0)
+def e(s): return H.escape(s, quote=True)
+def t(idn, en, tag='span', cls=''):
+    return '<%s%s data-en="%s">%s</%s>' % (tag, ' class="%s"' % cls if cls else '', e(en), idn, tag)
+
+# ---------- elemen Identitas Visual 2027 ----------
+def star(fill='#FF5436', cls=''):
+    arms = ''.join('<rect x="43.87" y="0" width="12.26" height="32" transform="rotate(%d 50 50)"/>' % (k * 45) for k in range(8))
+    return '<svg class="%s" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g fill="%s">%s</g></svg>' % (cls, fill, arms)
+SHAPES = {
+ 'bulat': '<circle cx="50" cy="50" r="31"/>',
+ 'lengkung': '<path d="M0 100A100 100 0 0 1 100 0V36A64 64 0 0 0 36 100Z"/>',
+ 'seperempat': '<path d="M0 100V0A100 100 0 0 1 100 100Z"/>',
+ 'setengah': '<path d="M0 100A50 50 0 0 1 100 100Z"/>',
+ 'diagonal': '<path d="M0 74.6L74.6 0H100V25.4L25.4 100H0Z"/>',
+ 'balok': '<rect x="0" y="38" width="100" height="24"/>',
+ 'bintang': ''.join('<rect x="44.61" y="6" width="10.78" height="28.16" transform="rotate(%d 50 50)"/>' % (k * 45) for k in range(8)),
+}
+# makna tiap bentuk (pedoman "Makna Elemen dan Ikon Gerak 2027")
+MAKNA = [('bulat', 'salto', 'somersault'), ('lengkung', 'kayang', 'bridge'), ('seperempat', 'ayunan', 'swing'), ('setengah', 'lompatan', 'leap'),
+         ('diagonal', 'split', 'split'), ('balok', 'keseimbangan', 'balance'), ('bintang', 'tampil', 'perform')]
+WARNA = [('#FFE3DB', '#FF5436'), ('#13284A', '#FFFFFF'), ('#FF5436', '#FFFFFF'), ('#FFE3DB', '#13284A'), ('#13284A', '#E9C46F'), ('#FF5436', '#13284A'), ('#13284A', '#FF5436')]
+GREY = {'#13284A': '#C8CCD3', '#FF5436': '#D9DCE1', '#E9C46F': '#E3E5E9', '#FFE3DB': '#F1F2F4', '#FFFFFF': '#FFFFFF'}
+def tile(name, bg, fg, cls='kp'):
+    def layer(b, f, c): return '<svg class="%s" viewBox="0 0 100 100"><rect width="100" height="100" fill="%s"/><g fill="%s">%s</g></svg>' % (c, b, f, SHAPES[name])
+    return '<i class="%s">%s%s</i>' % (cls, layer(GREY[bg], GREY[fg], 'redup'), layer(bg, fg, 'nyala'))
+def tile1(name, bg, fg, cls='kp1'):
+    return '<svg class="%s" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="%s"/><g fill="%s">%s</g></svg>' % (cls, bg, fg, SHAPES[name])
+def band():
+    out = ''
+    for rep in range(2):
+        for k, (n, idn, en) in enumerate(MAKNA):
+            bg, fg = WARNA[(k + rep * 3) % 7]
+            out += '<span class="pk">%s%s</span>' % (tile(n, bg, fg), t(idn, en, 'b'))
+    return out
+IKON = {  # kotak 4 x 4,1; garis .52; hanya kepala yang merah-oranye
+ 'artistik': '<g fill="none" stroke="currentColor" stroke-width=".52"><path d="M.75 .5L2 1.55L3.25 .5"/><path d="M2 1.45V3.2"/><path d="M2 2.45L3.7 2.05"/><path d="M.2 3.46H3.8"/></g><circle class="kepala" cx="2" cy="0.62" r=".42" fill="#FF5436"/>',
+ 'ritmik': '<g fill="none" stroke="currentColor" stroke-width=".52"><path d="M1.4 1.45V3.8"/><path d="M1.4 1.95H2.3"/><path d="M1.5 2.55L.2 3.7"/><path d="M3.65 1.95A.68 .68 0 1 1 2.29 1.95A.68 .68 0 1 1 3.65 1.95Z"/></g><circle class="kepala" cx="1.4" cy="0.75" r=".42" fill="#FF5436"/>',
+ 'aerobik': '<g fill="none" stroke="currentColor" stroke-width=".52"><path d="M.55 .65V1.6H3.45V.65"/><path d="M2 1.6V2.6"/><path d="M.75 3.85L2 2.45L3.35 2.75V3.85"/></g><circle class="kepala" cx="2" cy="0.75" r=".42" fill="#FF5436"/>',
+}
+def ikon(n, cls='ik'): return '<svg class="%s" viewBox="-.1 0 4.2 4.1" aria-hidden="true" focusable="false">%s</svg>' % (cls, IKON[n])
+
+ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>'
+OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg>'
+def chip(svg=ARROW): return '<i class="cp" aria-hidden="true">%s</i>' % svg
+
+# ---------- data Jabar Open 2026 (basis data, 31 Des 2026) ----------
+DISC = [  # kode, nama id, nama en, atlet, kategori
+ ('WAG', 'Artistik Putri', "Women's Artistic", 857, 15), ('MAG', 'Artistik Putra', "Men's Artistic", 66, 8),
+ ('RG', 'Ritmik', 'Rhythmic', 161, 15), ('AER', 'Aerobik', 'Aerobic', 50, 10)]
+KAT = {
+ 'WAG': [('Level 1', [('6 tahun ke bawah', 120), ('7–8 tahun', 101), ('9 tahun ke atas', 40)]), ('Level 2', [('6 tahun ke bawah', 27), ('7–8 tahun', 104), ('9 tahun ke atas', 141)]),
+         ('Level 3', [('9 tahun ke bawah', 97), ('10 tahun ke atas', 105)]), ('Level 4', [('11 tahun ke bawah', 54), ('12 tahun ke atas', 25)]),
+         ('Level 5', [('12 tahun ke bawah', 15), ('13 tahun ke atas', 3)]), ('Level 6', [('Semua umur', 7)]), ('Pre Junior', [('11–13 tahun', 3)]), ('Junior', [('14–15 tahun', 3)])],
+ 'MAG': [('Level 1', [('6 tahun ke bawah', 21), ('7 tahun ke atas', 5)]), ('Level 2', [('7 tahun ke bawah', 3), ('8–9 tahun', 10), ('10 tahun ke atas', 11)]),
+         ('Level 3', [('Usia terbuka', 11)]), ('Level 4', [('Usia terbuka', 0)]), ('Junior', [('12–16 tahun', 4)])],
+ 'RG': [('Profesional', [('KU 5–6', 2), ('KU 7–8', 4), ('KU 9–10', 10), ('KU 11–12', 10), ('Junior', 11)]), ('Amatir', [('KU 5–6', 4), ('KU 7–8', 23), ('KU 9–10', 37), ('KU 11–12', 11), ('Junior', 14)]),
+        ('Priangan', [('KU 5–6', 6), ('KU 7–8', 8), ('KU 9–10', 10), ('KU 11–12', 7), ('Junior', 4)])],
+ 'AER': [('Junior, 15–17 tahun', [('Perorangan putra', 4), ('Perorangan putri', 12), ('Pasangan campuran', 1)]), ('Youth, 12–14 tahun', [('Perorangan putra', 5), ('Perorangan putri', 9), ('Pasangan campuran', 3)]),
+         ('National Development, 9–11 tahun', [('Perorangan putra', 2), ('Perorangan putri', 7)]), ('Pre National Development, 6–8 tahun', [('Perorangan putra', 2), ('Perorangan putri', 7)])],
+}
+assert sum(len(g[1]) for v in KAT.values() for g in v) == 48
+def en_kat(s):
+    for a, b in [(' tahun ke bawah', ' and under'), (' tahun ke atas', ' and over'), (' tahun', ''), ('Semua umur', 'All ages'), ('Usia terbuka', 'Open age'), ('Profesional', 'Professional'), ('Amatir', 'Amateur'),
+                 ('Perorangan putra', "Men's individual"), ('Perorangan putri', "Women's individual"), ('Pasangan campuran', 'Mixed pair')]: s = s.replace(a, b)
+    return s
+DAYS = [  # hari, tanggal id, tanggal en, disiplin id, disiplin en, foto, folder Drive
+ (1, 'Minggu, 13 Desember 2026', 'Sunday, 13 December 2026', 'Artistik Putri', "Women's Artistic", 815, '1ZrS1iZfzWGyq2ehlcl8ol5ebe5yr6tUK'),
+ (2, 'Senin, 14 Desember 2026', 'Monday, 14 December 2026', 'Artistik Putra dan Putri', "Men's and Women's Artistic", 443, '1FDoPKLZX_IYBLP_DO2tAHhIWxTgMueqT'),
+ (3, 'Selasa, 15 Desember 2026', 'Tuesday, 15 December 2026', 'Artistik Putra dan Putri', "Men's and Women's Artistic", 406, '1_58MxMt43vnxB2BzSeQTCcf42npWLW0Q'),
+ (4, 'Kamis, 17 Desember 2026', 'Thursday, 17 December 2026', 'Ritmik', 'Rhythmic', 746, '1s3XRt2CU1rjlqVFSTEFxDJWVK9fCKb5P'),
+ (5, 'Jumat, 18 Desember 2026', 'Friday, 18 December 2026', 'Ritmik', 'Rhythmic', 421, '14U5VeIc8BnYSBbhRZiEheu9zyj2PyQv5'),
+ (6, 'Minggu, 20 Desember 2026', 'Sunday, 20 December 2026', 'Aerobik', 'Aerobic', 2005, '1BKYJ3EwSatIz1eI-0-lizTt9rmr8rFPz'),
+]
+# foto dinding Momen: nomor indeks foto, hari, tegak?
+FOTO = [(6,1,0),(236,1,1),(403,1,1),(468,1,1),(536,1,0),(894,2,0),(896,2,0),(956,2,1),(959,2,1),(1002,2,0),(1265,3,0),(1403,3,1),(1477,3,0),(1502,3,0),(1547,3,1),
+        (1776,4,0),(2041,4,1),(2104,4,0),(2105,4,0),(2123,4,1),(2590,5,0),(2631,5,0),(2666,5,0),(2776,5,0),(2794,5,1),(3621,6,0),(3917,6,0),(4431,6,0),(4436,6,1),(4603,6,0)]
+BARIS = [[894,2041,2590,236,3917,1477,2794,6,4431,1403], [2776,468,1002,4436,1776,959,2666,536,2123,3621], [1547,2631,896,403,4603,1265,2105,956,1502,2104]]
+assert sorted(sum(BARIS, [])) == sorted(f[0] for f in FOTO)
+FD = {f[0]: f for f in FOTO}
+def foto_btn(n, tab=True):
+    _, hari, tegak = FD[n]; w, h = (373, 560) if tegak else (560, 373)
+    return '<button type="button" class="mf%s" data-f="%d" data-h="%d"%s><img src="assets/img/gi/momen/m%d-s.webp" alt="" width="%d" height="%d" loading="lazy" decoding="async"></button>' % (' tg' if tegak else '', n, hari, '' if tab else ' tabindex="-1" aria-hidden="true"', n, w, h)
+def baris(k):
+    a = ''.join(foto_btn(n) for n in BARIS[k]); b = ''.join(foto_btn(n, False) for n in BARIS[k])
+    return '<div class="mw-row r%d"><div class="mw-track">%s%s</div></div>' % (k + 1, a, b)
+
+# ---------- peta sekretariat (data OpenStreetMap, digambar dengan warna identitas) ----------
+def peta():
+    lab = ''.join('<text x="%d" y="%d" transform="rotate(%d %d %d)">%s</text>' % (x, y, r, x, y, n) for n, x, y, r in PETA['label'])
+    px, py = PETA['pin']
+    return f'''<svg class="peta" viewBox="72 131 760 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta sekitar Jl. Tera, Bandung">
+  <rect x="-200" y="-200" width="1400" height="1200" fill="#F4F6FA"/>
+  <path d="{PETA['w']}" fill="none" stroke="#DDE6F2" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="{PETA['c']}" stroke="#fff" stroke-width="7"/>
+    <path d="{PETA['b']}" stroke="#fff" stroke-width="12"/>
+    <path d="{PETA['a']}" stroke="#D5DCE8" stroke-width="15"/>
+    <path d="{PETA['a']}" stroke="#fff" stroke-width="11"/>
+    <path d="{PETA['r']}" stroke="#13284A" stroke-width="3" stroke-dasharray="2 9" opacity=".55"/>
+    <path d="{PETA['tera']}" stroke="#FFE3DB" stroke-width="20"/>
+    <path d="{PETA['tera']}" stroke="#FF5436" stroke-width="8"/>
+  </g>
+  <g class="peta-lab">{lab}<text class="tera" x="{px + 40}" y="{py + 36}" transform="rotate(7 {px + 40} {py + 36})">Jl. Tera</text></g>
+  <g class="pin" transform="translate({px} {py})"><circle class="denyut" r="30" fill="#FF5436"/><circle r="22" fill="#13284A"/><g transform="translate(-13 -13) scale(.26)" fill="#fff">{''.join('<rect x="43.87" y="0" width="12.26" height="32" transform="rotate(%d 50 50)"/>' % (k * 45) for k in range(8))}</g></g>
+</svg>'''
+
+# =====================================================================
+head = f'''<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gimnastik Indonesia (GI) Jawa Barat · Rumah gimnastik Jawa Barat</title>
+<meta name="description" content="Situs resmi Gimnastik Indonesia (GI) Jawa Barat: hasil, sertifikat, foto, dan arsip Jabar Open 2026, serta kabar gimnastik artistik, ritmik, dan aerobik di Jawa Barat.">
+<meta property="og:title" content="Gimnastik Indonesia (GI) Jawa Barat">
+<meta property="og:description" content="Gimnastik Jawa Barat, terus bergerak. Hasil, foto, dan arsip Jabar Open 2026.">
+<meta property="og:image" content="https://gimnastikjabaropen2026.com/assets/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/gi/hero-2027.webp" media="(min-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
+<link rel="stylesheet" href="assets/css/landing.css?v=2412t">
+<link rel="stylesheet" href="assets/css/faq.css?v=1512b">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101a">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="gi27">
+<a class="sr-only" href="#main">Lewati ke konten</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="Gimnastik Indonesia Jawa Barat, ke atas">
+      <img class="gi" src="assets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#disiplin" data-en="Disciplines">Disiplin</a></li>
+      <li><a href="#jabar-open">Jabar Open</a></li>
+      <li><a href="#momen" data-en="Moments">Momen</a></li>
+      <li><a href="hasil.html" data-i18n="n_results">Hasil</a></li>
+      <li><a href="startlist.html" data-i18n="n_startlist">Jadwal</a></li>
+      <li data-athletes-nav hidden><a href="atlet.html" data-i18n="n_athletes">Atlet</a></li>
+      <li class="d-only"><a href="venue.html" data-i18n="n_venue">Venue</a></li>
+      <li data-faq-nav hidden><a href="#faq" data-i18n="n_faq">FAQ</a></li>
+      <li><a href="#mitra" data-i18n="n_partner">Mitra</a></li>
+      <li><a href="#kontak" data-i18n="n_contact">Kontak</a></li>
+      <li class="m-only"><a href="status.html" data-i18n="n_status">Cek status</a></li>
+    </ul>
+    <div class="nav-right">
+      <span class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id" aria-pressed="true">ID</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+      <a href="status.html" class="nav-status" data-i18n="n_status">Cek status</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+'''
+
+hero = f'''
+<!-- ============ PEMBUKA ============ -->
+<section class="h27" id="top">
+  <div class="h27-stage">
+    <div class="h27-media" aria-hidden="true">
+      <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/img/gi/hero-2027-hp.webp"><img src="assets/img/gi/hero-2027.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
+      <video id="hv" muted loop playsinline preload="none" tabindex="-1"></video>
+      <div class="h27-veil"></div>
+    </div>
+    <div class="h27-in">
+      <h1 class="h27-title"><b data-en="West Java gymnastics,">Gimnastik Jawa Barat,</b> <span class="l2">{t('terus bergerak.', 'always in motion.')}{star('#FF5436', 'h27-star')}</span></h1>
+      <p class="h27-lead" data-en="A home for the athletes, coaches, clubs and judges who grow this sport in West Java.">Rumah bagi atlet, pelatih, klub, dan juri yang menumbuhkan gimnastik di Jawa Barat.</p>
+      <div class="btns"><a class="btn btn-utama" href="#jabar-open"><span>Jabar Open 2026</span>{chip()}</a><a class="btn btn-ghost" href="#momen" data-en="See the moments">Lihat momen</a></div>
+    </div>
+    <button class="jeda" id="jeda" type="button" hidden aria-label="Jeda video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="p2" d="M8 5l11 7-11 7z"/></svg></button>
+  </div>
+  <div class="pk-band" id="keping">
+    <p class="pk-cap">{t('Tujuh bentuk,', 'Seven shapes,')} <b data-en="one team.">satu tim.</b></p>
+    <div class="pk-view" aria-hidden="true"><div class="pk-track">{band()}{band()}</div></div>
+  </div>
+</section>
+'''
+
+def dis(key, foto, nama, en, baris_id, baris_en, isi):
+    return f'''<article class="dc rv">
+        <img class="dc-f" src="assets/img/gi/disiplin/{foto}.webp" srcset="assets/img/gi/disiplin/{foto}-560.webp 560w, assets/img/gi/disiplin/{foto}.webp 900w" sizes="(max-width:900px) 92vw, 30vw" alt="" width="900" height="1125" loading="lazy">
+        <span class="dc-ik">{ikon(key)}</span>
+        <div class="dc-t">
+          <h3 data-en="{en}">{nama}</h3>
+          <p data-en="{e(baris_en)}">{baris_id}</p>
+          <details class="dc-more"><summary>{t('Alat dan nomor', 'Apparatus and events')}<i class="tog" aria-hidden="true"></i></summary><dl>{isi}</dl></details>
+        </div>
+      </article>'''
+def dl(a, b, chips=None, en=None):
+    if chips: return '<div><dt data-en="%s">%s</dt><dd class="cps">%s</dd></div>' % (e(b), a, ''.join(t(x, y) for x, y in chips))
+    return '<div><dt data-en="%s">%s</dt><dd>%s</dd></div>' % (e(b), a, en)
+disiplin = f'''
+<!-- ============ DISIPLIN: foto asli dan rincian lipat ============ -->
+<section class="sec dis27" id="disiplin">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Tiga disiplin,', 'Three disciplines,')} <em data-en="one family.">satu keluarga.</em></h2>
+      <p class="lead" data-en="Each has its own apparatus and rules. All three start from the same basics.">Masing-masing punya alat dan aturannya sendiri. Ketiganya berangkat dari dasar yang sama.</p>
+    </div>
+    <div class="dcs">
+      {dis('artistik', 'artistik', 'Artistik', 'Artistic', 'Kekuatan dan kendali di atas alat.', 'Strength and control on the apparatus.',
+           dl('Putri, 4 alat', "Women, 4 apparatus", [('Meja lompat', 'Vault'), ('Palang bertingkat', 'Uneven bars'), ('Balok keseimbangan', 'Balance beam'), ('Lantai', 'Floor')]) +
+           dl('Putra, 6 alat', "Men, 6 apparatus", [('Lantai', 'Floor'), ('Kuda pelana', 'Pommel horse'), ('Gelang-gelang', 'Rings'), ('Meja lompat', 'Vault'), ('Palang sejajar', 'Parallel bars'), ('Palang tunggal', 'Horizontal bar')]) +
+           dl('Jabar Open 2026', 'Jabar Open 2026', en='<a href="hasil.html#WAG">' + t('923 atlet, 23 kategori', '923 athletes, 23 categories') + '</a>'))}
+      {dis('ritmik', 'ritmik', 'Ritmik', 'Rhythmic', 'Gerak dan musik dalam satu rangkaian.', 'Movement and music in one routine.',
+           dl('Alat', 'Apparatus', [('Tanpa alat', 'Freehand'), ('Simpai', 'Hoop'), ('Bola', 'Ball'), ('Gada', 'Clubs'), ('Pita', 'Ribbon')]) +
+           dl('Divisi', 'Divisions', [('Profesional', 'Professional'), ('Amatir', 'Amateur'), ('Priangan', 'Priangan')]) +
+           dl('Jabar Open 2026', 'Jabar Open 2026', en='<a href="hasil.html#RG">' + t('161 atlet, 15 kategori', '161 athletes, 15 categories') + '</a>'))}
+      {dis('aerobik', 'aerobik', 'Aerobik', 'Aerobic', 'Cepat, tepat, dan bertenaga mengikuti irama.', 'Fast, precise and powerful, on the beat.',
+           dl('Nomor', 'Events', [('Perorangan putra', "Men's individual"), ('Perorangan putri', "Women's individual"), ('Pasangan campuran', 'Mixed pair')]) +
+           dl('Kelompok', 'Groups', [('Junior', 'Junior'), ('Youth', 'Youth'), ('National Development', 'National Development'), ('Pre ND', 'Pre ND')]) +
+           dl('Jabar Open 2026', 'Jabar Open 2026', en='<a href="hasil.html#AER">' + t('50 atlet, 10 kategori', '50 athletes, 10 categories') + '</a>'))}
+    </div>
+  </div>
+</section>
+'''
+
+IK = {'WAG': 'artistik', 'MAG': 'artistik', 'RG': 'ritmik', 'AER': 'aerobik'}
+def hrow(k, idn, en, n, c):
+    ext = (' · ' + t('26 tim beregu', '26 teams')) if k == 'WAG' else ''
+    return f'''<a class="hr rv" href="hasil.html#{k}"><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><span class="hr-n"><strong data-n="{n}">{f"{n:,}".replace(",", ".")}</strong> {t('atlet', 'athletes')} · {c} {t('kategori', 'categories')}{ext}</span><span class="hr-go">{t('Lihat hasil', 'See results')}{chip()}</span></a>'''
+def pill(href, idn, en, ext=False):
+    return '<a class="pl27" href="%s"%s>%s%s</a>' % (href, ' target="_blank" rel="noopener"' if ext else '', t(idn, en), OUT if ext else ARROW)
+hub = f'''
+<!-- ============ JABAR OPEN 2026: hasil per disiplin ============ -->
+<section class="sec mist jo27" id="jabar-open">
+  <div class="wrap jo-in">
+    <div class="jo-kiri rv">
+      <img class="jo-logo" src="assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246" loading="lazy">
+      <h2 class="h2"><span class="angka-k"><strong data-n="1134">1.134</strong> {t('atlet,', 'athletes,')}</span> <em><span data-n="80">80</span> {t('klub,', 'clubs,')} <span data-n="14">14</span> {t('provinsi.', 'provinces.')}</em></h2>
+      <p class="lead" data-en="Six competition days at Gymnasium Arcamanik, Bandung, 13–20 December 2026. Every score, medal and card stays open here.">Enam hari pertandingan di Gymnasium Arcamanik, Bandung, 13–20 Desember 2026. Semua nilai, medali, dan kartu tetap terbuka di sini.</p>
+    </div>
+    <div class="jo-kanan">
+      <div class="hrs">{''.join(hrow(*d) for d in DISC)}</div>
+      <div class="pls rv">
+        {pill('hasil.html#kartu', 'Kartu prestasi', 'Achievement card')}{pill('verifikasi.html', 'Verifikasi sertifikat', 'Certificate check')}{pill('status.html', 'Status pendaftaran', 'Registration status')}{pill('startlist.html', 'Urutan tampil', 'Start lists')}{pill('#arsip', 'Kategori dan biaya', 'Categories and fees')}
+      </div>
+    </div>
+  </div>
+</section>
+'''
+
+cert = sec('pengumuman-sertifikat')
+cert = re.sub(r'\s*<span class="ct-dots"[^>]*></span>', '', cert)
+cert = re.sub(r'\s*<img class="ct-star[^>]*>', '\n      ' + tile1('setengah', '#FF5436', '#FFFFFF', 'kp1 ct-kp') + tile1('bulat', '#FFE3DB', '#FF5436', 'kp1 ct-kp k2'), cert)
+assert 'ct-dots' not in cert and 'star-gold' not in cert
+
+hari = ''.join(f'''<a class="hari rv" href="{DRV}{fo}" target="_blank" rel="noopener"><small>{t('Hari', 'Day')} {h}</small><b data-en="{e(den)}">{did}</b><span><span data-n="{ft}">{f"{ft:,}".replace(",", ".")}</span> {t('foto', 'photos')}</span>{OUT}</a>''' for h, tid, ten, did, den, ft, fo in DAYS)
+momen = f'''
+<!-- ============ MOMEN: dinding foto miring yang terus bergerak ============ -->
+<section class="sec momen" id="momen">
+  <span id="kenangan"></span><span id="dokumentasi"></span>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Momen yang', 'The moments that')} <em data-en="brought us here.">membawa kita ke sini.</em></h2>
+      <p class="lead" data-en="Thirty of about 4,800 official photos. Tap one to open it.">Tiga puluh dari sekitar 4.800 foto resmi. Ketuk satu foto untuk membukanya.</p>
+    </div>
+  </div>
+  <div class="mw" id="mw"><div class="mw-plane">{baris(0)}{baris(1)}{baris(2)}</div></div>
+  <div class="wrap">
+    <div class="haris">{hari}</div>
+    <div class="m-kaki rv">
+      <a class="btn btn-utama" href="{DRV}1ongIx0DxuW69U7-p3AZ7FGPzO-t_r8qb" target="_blank" rel="noopener">{t('Buka semua foto', 'Open all photos')}{chip(OUT)}</a>
+      <button class="btn btn-ghost" type="button" data-turun="">{t('Minta foto diturunkan', 'Ask for a photo to be removed')}</button>
+      <details class="more m-tips">
+        <summary><span data-en="A quick way to find your photo">Cara cepat menemukan fotomu</span><i class="tog" aria-hidden="true"></i></summary>
+        <ol>
+          <li><span data-en="Check your athlete's day and session in the">Cek hari dan sesi atletmu di</span> <a href="startlist.html" data-en="competition schedule">jadwal pertandingan</a>.</li>
+          <li data-en="Open that day's folder above.">Buka folder hari itu di atas.</li>
+          <li data-en="Click a photo, then choose Download at the top right of Google Drive.">Klik foto, lalu pilih Unduh di pojok kanan atas Google Drive.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>
+'''
+
+tk = f'''
+<!-- ============ TERIMA KASIH ============ -->
+<section class="sec tk" id="terima-kasih">
+  <div class="wrap">
+    <div class="tk-box rv">
+      <div class="tk-main">
+        <h2 class="h2">{t('1.134 atlet,', '1,134 athletes,')} <em data-en="one Jabar Open.">satu Jabar Open.</em></h2>
+        <p class="lead"><span data-en="Every Jabar Open 2026 athlete's name is inside the letters">Setiap nama atlet Jabar Open 2026 ada di dalam huruf</span> <b>THANK YOU</b>. <span data-en="Find your name, then save your thank-you card for Instagram Stories.">Cari namamu, lalu simpan kartu terima kasihmu untuk Cerita Instagram.</span></p>
+        <div class="find" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Ketik nama atlet" data-en-ph="Type an athlete's name" autocomplete="off" enterkeyhint="search" aria-label="Cari nama atlet">
+        </div>
+        <ul class="res" id="res" aria-live="polite"></ul>
+        <p class="empty" id="emp" hidden data-en="Name not found yet. Try the first name or the last name only.">Nama belum ditemukan. Coba ketik nama depan atau nama belakang saja.</p>
+      </div>
+      <div class="peek">
+        <img class="zoomable" data-k="1" src="assets/img/terima-kasih/slide_02_T.webp?v=q" alt="Slide huruf T" width="540" height="720" loading="lazy">
+        <img class="zoomable" data-k="0" src="assets/img/terima-kasih/slide_01_cover.webp?v=q" alt="Sampul THANK YOU" width="540" height="720" loading="lazy">
+      </div>
+    </div>
+    <details class="more tk-semua">
+      <summary><span data-en="All names, by letter">Semua nama, per huruf</span><small data-en="A to Z, eight letters">A sampai Z, delapan huruf</small><i class="tog" aria-hidden="true"></i></summary>
+      <div class="letters" id="letters"></div>
+    </details>
+  </div>
+</section>
+'''
+
+tentang = sec('tentang')
+tentang = re.sub(r'\s*<img class="deco dc3[^>]*>', '', tentang)
+semboyan = '<span class="mt-kp" aria-hidden="true">' + ''.join(tile1(n, *WARNA[[1, 2, 5, 6, 4, 2, 1][k]]) for k, (n, _, _) in enumerate(MAKNA)) + "</span>"
+tentang = re.sub(r'\s*<img class="deco dc4[^>]*>', '', tentang).replace('</figcaption>', semboyan + '</figcaption>')
+assert 'deco/' not in tentang
+
+def kartu(cls, judul, en, isi_id, isi_en, gambar):
+    return f'<article class="iv {cls} rv"><div class="iv-g" aria-hidden="true">{gambar}</div><h3 data-en="{en}">{judul}</h3><p data-en="{e(isi_en)}">{isi_id}</p></article>'
+PITA = '<svg viewBox="0 0 200 110"><path d="M-10 88H66C100 88 110 64 97 52C84 40 62 50 68 70C74 88 104 88 128 88H148A20 20 0 0 0 168 68V44" fill="none" stroke="#FF5436" stroke-width="6.6" stroke-linejoin="round"/><g class="iv-st" fill="#FF5436">' + ''.join('<rect x="164.7" y="7" width="6.6" height="17.3" transform="rotate(%d 168 34)"/>' % (k * 45) for k in range(8)) + '</g></svg>'
+SW = [('#FF5436', 'Merah-oranye', 'Red-orange', 'memimpin', 'leads'), ('#13284A', 'Navy', 'Navy', 'teks', 'text'), ('#FFFFFF', 'Putih', 'White', 'dasar', 'base'), ('#FFE3DB', 'Merah muda', 'Soft pink', 'bidang lembut', 'soft fields'), ('#E9C46F', 'Emas', 'Gold', 'aksen kecil', 'small accent')]
+dua = f'''
+<!-- ============ 2027: memperkenalkan Identitas Visual 2027 ============ -->
+<section class="sec dua27" id="2027">
+  <div class="wrap dua-in">
+    <div class="rv">
+      <h2 class="h2">{t('2026 baru', '2026 was only')} <em data-en="the warm-up.">pemanasan.</em></h2>
+      <p class="baris"><span data-en="More">Lebih banyak</span> <b data-en="stages.">panggung.</b><br><span data-en="More">Lebih banyak</span> <b data-en="prizes.">hadiah.</b><br><span data-en="More">Lebih banyak</span> <b data-en="meaning.">arti.</b></p>
+      <p class="lead" data-en="A new year comes with a new look. This is the visual identity of Gimnastik Indonesia (GI) West Java for 2027, and what each part stands for.">Tahun baru datang dengan wajah baru. Inilah identitas visual Gimnastik Indonesia (GI) Jawa Barat untuk 2027, beserta makna tiap bagiannya.</p>
+      <a class="btn btn-utama" href="{IG}" target="_blank" rel="noopener">{t('Ikuti kabarnya di Instagram', 'Follow the news on Instagram')}{chip(OUT)}</a>
+    </div>
+    <div class="ivs">
+      {kartu('iv-b', 'Bintang', 'The star', 'Delapan lengan menjangkau ke segala arah. Pusatnya terbuka: selalu ada tempat baru.', 'Eight arms reach in every direction. The centre stays open: there is always room.', star('#FF5436', 'spin27'))}
+      {kartu('iv-p', 'Pita', 'The ribbon', 'Gerakan tanpa putus. Masuk, berputar, lalu naik menuju bintang.', 'Movement without a break. It enters, loops, then rises to the star.', PITA)}
+      {kartu('iv-f', 'Formasi', 'The formation', 'Tujuh bentuk, satu tim: salto, kayang, ayunan, lompatan, split, keseimbangan, tampil.', 'Seven shapes, one team: somersault, bridge, swing, leap, split, balance, perform.', ''.join(tile(n, *WARNA[k], cls='kp fk') for k, (n, _, _) in enumerate(MAKNA)))}
+      {kartu('iv-i', 'Ikon gerak', 'Motion icons', 'Titik merah adalah kepala. Atlet selalu menjadi pusat gerakannya.', 'The red dot is the head. The athlete is always the centre of the movement.', ikon('artistik') + ikon('ritmik') + ikon('aerobik'))}
+      <ul class="sw rv" aria-label="Warna">{''.join('<li><i style="background:%s"></i><b data-en="%s">%s</b><small data-en="%s">%s</small></li>' % (c, en, idn, pen, pid) for c, idn, en, pid, pen in SW)}</ul>
+    </div>
+  </div>
+</section>
+'''
+
+form = re.search(r'<form id="p-form".*?</form>', sec('mitra'), re.S).group(0)
+form = form.replace('data-i18n-ph="pm_f_inq_ph" placeholder="Misalnya: tertarik paket Gold, ingin booth, atau sampling produk"', 'placeholder="Misalnya: ingin mendukung acara, membuka booth, atau sampling produk" data-en-ph="For example: supporting an event, a booth, or product sampling"')
+assert 'paket Gold' not in form
+def bentuk(n, k, judul, en, isi, isi_en):
+    return f'<li class="rv">{tile1(n, *WARNA[k])}<div><b data-en="{e(en)}">{judul}</b><span data-en="{e(isi_en)}">{isi}</span></div></li>'
+mitra = f'''
+<!-- ============ MITRA: kemitraan dengan GI Jawa Barat, sepanjang tahun ============ -->
+<section class="sec mitra27" id="mitra">
+  <div class="wrap mt-in">
+    <div class="mt-kiri">
+      <div class="rv">
+        <h2 class="h2">{t('Bermitra dengan gimnastik Jawa Barat,', 'Partner with West Java gymnastics,')} <em data-en="all year round.">sepanjang tahun.</em></h2>
+        <p class="lead" data-en="Jabar Open is one stage among several. For 2027 we are preparing more than one event a year, and we are looking for partners who want to grow with the athletes, the clubs and their families.">Jabar Open hanyalah satu dari beberapa panggung. Untuk 2027 kami menyiapkan lebih dari satu kegiatan dalam setahun, dan mencari mitra yang ingin tumbuh bersama atlet, klub, dan keluarga mereka.</p>
+      </div>
+      <p class="mt-cat rv"><b data-en="Plan">Rencana</b> <span data-en="The 2027 programme is awaiting board approval. The forms below show the kind of partnership we have in mind, not a fixed schedule.">Program 2027 masih menunggu pengesahan pengurus. Bentuk di bawah menggambarkan jenis kemitraan yang kami bayangkan, bukan jadwal pasti.</span></p>
+      <ul class="bentuk">
+        {bentuk('bintang', 1, 'Kejuaraan terbuka', 'Open championship', 'Jabar Open, kejuaraan tahunan lintas provinsi: nama mitra di arena, kartu atlet, sertifikat, dan halaman hasil.', 'Jabar Open, the yearly multi-province championship: your name in the arena, on athlete cards, certificates and the results pages.')}
+        {bentuk('setengah', 2, 'Pertunjukan publik', 'Public showcases', 'Atlet tampil di ruang publik kota, dekat dengan penonton umum. Ada ruang untuk booth, sampling, dan sesi coba.', 'Athletes perform in public city spaces, close to a general audience. Room for booths, sampling and try-it sessions.')}
+        {bentuk('lengkung', 0, 'Kampanye digital', 'Digital campaigns', 'Kuis, kartu prestasi, dan cerita atlet di Instagram dan TikTok, sepanjang tahun.', 'Quizzes, achievement cards and athlete stories on Instagram and TikTok, all year.')}
+        {bentuk('bulat', 4, 'Merchandise dan program sosial', 'Merchandise and social programme', 'Produk resmi dan kegiatan berbagi yang membawa nama mitra ke keluarga atlet.', 'Official products and giving-back activities that carry your name to the athletes’ families.')}
+      </ul>
+      <dl class="mt-angka rv">
+        <div><dd data-n="1134">1.134</dd><dt data-en="athletes at Jabar Open 2026">atlet di Jabar Open 2026</dt></div>
+        <div><dd data-n="80">80</dd><dt data-en="clubs from 14 provinces">klub dari 14 provinsi</dt></div>
+        <div><dd><span data-n="395">395</span> <span data-en="k">ribu</span></dd><dt data-en="Instagram views in 30 days (29 Nov–28 Dec 2026)">tayangan Instagram dalam 30 hari (29 Nov–28 Des 2026)</dt></div>
+      </dl>
+    </div>
+    <div class="p-form rv d1">
+      {form}
+      <p class="p-alt"><span data-en="Or write to">Atau tulis ke</span> <a href="mailto:{EMAIL}">{EMAIL}</a></p>
+    </div>
+  </div>
+</section>
+'''
+
+kontak = f'''
+<!-- ============ KONTAK ============ -->
+<section class="sec mist kontak27" id="kontak">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Ada pertanyaan?', 'Have a question?')} <em data-en="We are glad to help.">Kami siap membantu.</em></h2>
+    </div>
+    <div class="kt-grid">
+      <div class="kt-kartu kt-mail rv">
+        {tile1('lengkung', '#FFE3DB', '#FF5436')}
+        <small>Email</small>
+        <a class="kt-besar" href="mailto:{EMAIL}">{EMAIL}</a>
+        <p data-en="Results, certificates, photos or partnership.">Hasil, sertifikat, foto, atau kemitraan.</p>
+        <a href="mailto:{EMAIL}" class="btn btn-utama">{t('Kirim email', 'Send an email')}{chip()}</a>
+      </div>
+      <div class="kt-kartu kt-ig rv d1">
+        {tile1('bulat', '#13284A', '#FF5436')}
+        <small>Instagram</small>
+        <a class="kt-besar" href="{IG}" target="_blank" rel="noopener">@gimnastikjabar</a>
+        <p data-en="Announcements are shared here first.">Pengumuman dibagikan di sini lebih dulu.</p>
+        <a class="btn btn-ghost" href="{IG}" target="_blank" rel="noopener">{t('Ikuti di Instagram', 'Follow on Instagram')}{OUT}</a>
+      </div>
+      <div class="kt-peta rv d2">
+        <a class="kt-peta-a" href="{MAPS}" target="_blank" rel="noopener" aria-label="Buka lokasi sekretariat di Google Maps">{peta()}</a>
+        <div class="kt-alamat">
+          <span><small data-en="Secretariat">Sekretariat</small><b>Gimnastik Indonesia (GI) Jawa Barat</b><span>Jl. Tera No. 24, Bandung</span></span>
+          <a class="btn btn-utama" href="{MAPS}" target="_blank" rel="noopener">{t('Buka di Google Maps', 'Open in Google Maps')}{chip(OUT)}</a>
+        </div>
+        <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+      </div>
+    </div>
+  </div>
+</section>
+'''
+
+def kat_blok(k, idn, en, n, c):
+    grup = ''
+    for g, isi in KAT[k]:
+        grup += '<div class="kg"><b data-en="%s">%s</b><ul>%s</ul></div>' % (e(en_kat(g)), g, ''.join(
+            '<li><span data-en="%s">%s</span><i>%s</i></li>' % (e(en_kat(a)), a, n2 if n2 else '–') for a, n2 in isi))
+    return f'''<details class="ar-d"><summary><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><small>{c} {t('kategori', 'categories')} · {n} {t('atlet', 'athletes')}</small><i class="tog" aria-hidden="true"></i></summary>
+          <div class="kgs">{grup}</div>
+          <p class="ar-cat"><span data-en="The number is athletes who competed (pairs for mixed pair). A dash means the category was opened without entries.">Angka adalah jumlah atlet yang tampil (pasangan untuk pasangan campuran). Tanda strip berarti kategori dibuka tanpa peserta.</span> <a href="hasil.html#{k}" data-en="See the results">Lihat hasilnya</a></p>
+        </details>'''
+def ag(tgl, judul, en, hari):
+    return '<div class="ag"><span class="when"><b>%s</b><small data-en="December 2026">Desember 2026</small></span><h4 data-en="%s">%s</h4><ol>%s</ol></div>' % (tgl, e(en), judul, ''.join('<li><b data-en="%s">%s</b><span data-en="%s">%s</span></li>' % (e(a2), a, e(b2), b) for a, a2, b, b2 in hari))
+BIAYA = [('Artistik Putra / Putri', "Men's / Women's Artistic", '', '', 'Rp750.000'), ('Beregu Artistik Putri', "Women's Artistic team", 'Level 1–6, per tim, di luar biaya perorangan', 'Level 1–6, per team, on top of individual fees', 'Rp650.000'),
+         ('Ritmik perorangan', 'Rhythmic individual', 'Termasuk Ritmik Priangan, tanpa biaya tambahan', 'Includes Rhythmic Priangan, at no extra fee', 'Rp750.000'), ('Aerobik perorangan', 'Aerobic individual', 'Putra atau putri', 'Men or women', 'Rp300.000'),
+         ('Aerobik pasangan campuran', 'Aerobic mixed pair', 'Per pasangan', 'Per pair', 'Rp400.000')]
+arsip = f'''
+<!-- ============ ARSIP JABAR OPEN 2026: kategori, agenda, biaya ============ -->
+<section class="sec arsip" id="arsip">
+  <span id="info"></span><span id="tutorial"></span><span id="penutupan"></span>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Arsip', 'The')} <em data-en="Jabar Open 2026 archive.">Jabar Open 2026.</em></h2>
+      <p class="lead" data-en="Kept for the record: what was contested, when, and what it cost to enter.">Disimpan untuk ditinjau kembali: apa yang dipertandingkan, kapan, dan berapa biaya pendaftarannya.</p>
+    </div>
+    <dl class="ar-fakta rv">
+      <div><dt data-en="Dates">Waktu</dt><dd data-en="12–20 December 2026">12–20 Desember 2026</dd></div>
+      <div><dt data-en="Venue">Lokasi</dt><dd>Gymnasium Arcamanik, Jl. Pacuan Kuda 15b, Bandung</dd></div>
+      <div><dt data-en="Entry">Peserta</dt><dd data-en="Through clubs, schools or regional bodies, including from abroad">Lewat klub, sekolah, atau pengkab/pengkot, termasuk dari luar negeri</dd></div>
+      <div><dt data-en="Rules">Peraturan</dt><dd data-en="FIG CoP 2025–2028 · TR 2025 · ALP without bonus">CoP FIG 2025–2028 · TR 2025 · ALP tanpa bonus</dd></div>
+    </dl>
+    <div class="ar-bagian rv" id="kategori">
+      <h3>{t('Kategori yang dipertandingkan', 'Categories contested')} <small>48</small></h3>
+      {''.join(kat_blok(*d) for d in DISC)}
+    </div>
+    <div class="ar-dua">
+      <div class="ar-bagian rv" id="jadwal">
+        <h3 data-en="Agenda">Agenda</h3>
+        <div class="ags">
+          {ag('12–15', 'Artistik Putra dan Putri', "Men's and Women's Artistic", [('Sab, 12', 'Sat, 12', 'Podium training, 4 sesi', 'Podium training, 4 sessions'), ('Min, 13', 'Sun, 13', 'Kompetisi, sesi 1–3', 'Competition, sessions 1–3'), ('Sen, 14', 'Mon, 14', 'Kompetisi, sesi 4–6', 'Competition, sessions 4–6'), ('Sel, 15', 'Tue, 15', 'Kompetisi, sesi 7–9', 'Competition, sessions 7–9')])}
+          {ag('16–18', 'Ritmik', 'Rhythmic', [('Rab, 16', 'Wed, 16', 'Podium training dan rapat juri', 'Podium training and judges meeting'), ('Kam, 17', 'Thu, 17', 'KU 9–10, KU 5–6, KU 11–12', 'KU 9–10, KU 5–6, KU 11–12'), ('Jum, 18', 'Fri, 18', 'KU 7–8 dan Junior', 'KU 7–8 and Junior')])}
+          {ag('19–20', 'Aerobik', 'Aerobic', [('Sab, 19', 'Sat, 19', 'Latihan resmi dan technical meeting', 'Official training and technical meeting'), ('Min, 20', 'Sun, 20', 'Pembukaan, pertandingan, penyerahan medali', 'Opening, competition, medal ceremony')])}
+        </div>
+        <p class="ar-cat"><a href="startlist.html" data-en="Sessions and start lists">Sesi dan urutan tampil</a></p>
+      </div>
+      <div class="ar-bagian rv" id="biaya">
+        <h3 data-en="Entry fees">Biaya pendaftaran</h3>
+        <ul class="ar-biaya">{''.join('<li><span><b data-en="%s">%s</b>%s</span><strong>%s</strong></li>' % (e(en), idn, ('<small data-en="%s">%s</small>' % (e(cen), cid)) if cid else '', rp) for idn, en, cid, cen, rp in BIAYA)}</ul>
+        <p class="ar-cat" data-en="Per athlete unless stated. Registration closed on 30 November 2026.">Per atlet kecuali disebutkan lain. Pendaftaran ditutup 30 November 2026.</p>
+      </div>
+    </div>
+  </div>
+</section>
+'''
+
+footer = f'''
+</main>
+
+<footer class="footer">
+  <div class="footer-in">
+    <p class="f-bye">{t('Sampai jumpa di', 'See you in')} <em>2027.</em>{star('#FF5436', 'f-star')}</p>
+    <div class="f-brand">
+      <div class="logos">
+        <img class="kg" src="assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240" loading="lazy">
+        <img class="jo" src="assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246" loading="lazy">
+      </div>
+      <p data-en="The official site of Gimnastik Indonesia (GI) West Java, organiser of Jabar Open.">Situs resmi Gimnastik Indonesia (GI) Jawa Barat, penyelenggara Jabar Open.</p>
+    </div>
+    <div class="f-addr">
+      <h4 data-en="Secretariat">Sekretariat</h4>
+      <address><b>Gimnastik Indonesia (GI) Jawa Barat</b><br>Jl. Tera No. 24, Bandung</address>
+      <p><a class="f-map" href="{MAPS}" target="_blank" rel="noopener">{t('Lihat di peta', 'View on map')}{OUT}</a></p>
+      <p class="f-mail"><a href="mailto:{EMAIL}">{EMAIL}</a></p>
+    </div>
+    <div class="f-links">
+      <h4 data-en="Links">Tautan</h4>
+      <ul>
+        <li><a href="hasil.html" data-i18n="n_results">Hasil</a></li>
+        <li><a href="verifikasi.html" data-i18n="n_verify">Verifikasi sertifikat</a></li>
+        <li><a href="status.html" data-i18n="n_status">Cek status</a></li>
+        <li><a href="startlist.html" data-i18n="n_startlist">Jadwal</a></li>
+        <li data-athletes-nav hidden><a href="atlet.html" data-i18n="n_athletes">Atlet</a></li>
+        <li data-faq-nav hidden><a href="faq.html">FAQ</a></li>
+        <li class="d-only"><a href="venue.html" data-i18n="n_venue_ft">Model 3D venue</a></li>
+        <li><a href="#mitra" data-en="Partnership">Kemitraan</a></li>
+        <li><a href="#arsip" data-en="2026 archive">Arsip 2026</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
+    <span>{t('Dibangun dan dikelola oleh', 'Built and maintained by')} <a href="https://adjisena.com" target="_blank" rel="noopener">Daffa Adjisena, M.B.A.</a> · <a href="https://adjisena.com" target="_blank" rel="noopener">adjisena.com</a></span>
+    <a class="f-console" href="panitia/"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span data-i18n="ft_console">Konsol panitia</span></a>
+  </div>
+</footer>
+
+<dialog class="fv" id="fv" aria-label="Foto">
+  <div class="fv-in">
+    <button class="x" type="button" data-tutup aria-label="Tutup">×</button>
+    <div class="fv-g"><img id="fv-i" alt=""></div>
+    <div class="fv-t">
+      <p><b id="fv-h"></b><span id="fv-d"></span></p>
+      <div class="fv-a"><a class="btn btn-utama" id="fv-f" target="_blank" rel="noopener"><span id="fv-fl"></span>{chip(OUT)}</a><button class="fv-turun" type="button" id="fv-x" data-en="Ask for this photo to be removed">Minta foto ini diturunkan</button></div>
+    </div>
+  </div>
+</dialog>
+<dialog class="td" id="td" aria-labelledby="td-j">
+  <form class="td-in" id="td-f" novalidate>
+    <div class="hd"><h3 id="td-j" data-en="Ask for a photo to be removed">Minta foto diturunkan</h3><button class="x" type="button" data-tutup aria-label="Tutup">×</button></div>
+    <p class="td-p" data-en="These photos document the championship. If you are the athlete, a parent or the club and would like one taken down from this site and the photo folders, tell us which one. We check every request and reply on WhatsApp.">Foto-foto ini adalah dokumentasi kejuaraan. Bila Anda atlet, orang tua, atau klub dan ingin satu foto diturunkan dari situs ini dan folder foto, beri tahu kami fotonya. Setiap permintaan kami periksa dan kami balas lewat WhatsApp.</p>
+    <label class="p-f"><span data-en="Your name">Nama Anda</span><input name="name" autocomplete="name" required maxlength="120"></label>
+    <label class="p-f"><span data-en="You are">Anda adalah</span><select name="relation" required><option value="orang_tua" data-en="Parent or guardian">Orang tua atau wali</option><option value="atlet" data-en="The athlete">Atlet</option><option value="klub" data-en="Coach or club">Pelatih atau klub</option><option value="lainnya" data-en="Other">Lainnya</option></select></label>
+    <label class="p-f"><span data-en="WhatsApp number">Nomor WhatsApp</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="08xx xxxx xxxx" maxlength="20"></label>
+    <label class="p-f"><span data-en="Which photo">Foto yang dimaksud</span><input name="photo" required maxlength="500" placeholder="Misalnya: Hari 2, nama berkas, atau tautan Google Drive" data-en-ph="For example: Day 2, the file name, or a Google Drive link"></label>
+    <label class="p-f"><span data-en="Reason (optional)">Alasan (boleh dikosongkan)</span><textarea name="reason" rows="2" maxlength="1000"></textarea></label>
+    <label class="p-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <p class="p-msg" id="td-m" role="status" aria-live="polite"></p>
+    <button class="btn btn-utama" type="submit">{t('Kirim permintaan', 'Send request')}{chip()}</button>
+  </form>
+</dialog>
+<dialog class="lb" id="lb" aria-label="Slide ukuran penuh">
+  <div class="bar"><b id="lbt">THANK YOU</b><span class="lb-r"><a class="dl" id="lbd" download data-en="Download">Unduh</a><button class="x" type="button" id="lbx" aria-label="Tutup">×</button></span></div>
+  <div class="stage" id="lbs"><img id="lbi" alt=""></div>
+  <button class="lbnav prev" type="button" id="lbp" aria-label="Slide sebelumnya">‹</button>
+  <button class="lbnav next" type="button" id="lbn" aria-label="Slide berikutnya">›</button>
+</dialog>
+<dialog class="tk-card" id="dlg" aria-labelledby="dt">
+  <div class="tk-in">
+    <div class="hd"><h3 id="dt" data-en="Thank-you card">Kartu terima kasih</h3><button class="x" type="button" id="xx" aria-label="Tutup">×</button></div>
+    <canvas id="cv" width="1080" height="1920" aria-label="Pratinjau kartu terima kasih"></canvas>
+    <div class="acts"><button class="tk-pri" type="button" id="save" data-en="Save image">Simpan gambar</button><button class="tk-sec" type="button" id="share" data-en="Share">Bagikan</button></div>
+    <p class="note"><span data-en="Post it to Instagram Stories and tag">Unggah ke Cerita Instagram dan tandai</span> <b>@gimnastikjabar</b>. <span data-en="The image is made on your phone; nothing is uploaded to the site.">Gambar dibuat di ponselmu, tidak ada yang diunggah ke situs.</span></p>
+  </div>
+</dialog>
+
+<script>window.GI_HARI = {json.dumps([[d[1], d[2], d[3], d[4], DRV + d[6]] for d in DAYS], ensure_ascii=False)};</script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/faq-widget.js?v=1512b"></script>
+<script src="assets/js/landing.js?v=2412c"></script>
+<script src="assets/js/ticker.js?v=1511b"></script>
+<script src="assets/js/gi-2027.js?v=0101a"></script>
+</body>
+</html>
+'''
+
+
+# ---------- jeda: satu kalimat dan bintang yang melintas, tanpa informasi ----------
+jeda = f"""
+<!-- ============ JEDA: ruang bernapas ============ -->
+<section class="sec mist jeda27" id="napas" aria-label="Jatuh. Bangun. Tampil.">
+  <div class="jd-busur" aria-hidden="true"><i class="jd-garis"></i><i class="jd-lengan">{star('#FF5436', 'jd-bintang')}</i></div>
+  <div class="wrap"><p class="jd-kata">{t('Jatuh.', 'Fall.')} {t('Bangun.', 'Rise.')} <b data-en="Perform.">Tampil.</b></p></div>
+</section>
+"""
+
+# ---------- potensi: sorot berpindah dari satu atlet ke atlet berikutnya ----------
+POT = [(236, 'Belajar jatuh dengan aman', 'Learning to fall safely'), (1403, 'Berani tampil di depan juri', 'Brave enough to face the judges'), (2041, 'Naik satu level tiap musim', 'One level up each season'),
+       (4436, 'Membawa nama klub dan daerah', 'Carrying the club and the region'), (1547, 'Menuju panggung nasional', 'On the way to the national stage')]
+KONF = ''.join('<i style="--x:%d%%;--d:%.1fs;--t:%.1fs;--s:%d">%s</i>' % ((k * 37 + 5) % 97, -(k * 1.7 % 11), 9 + (k * 5 % 7), 10 + (k * 7 % 12), tile1(MAKNA[k % 7][0], *WARNA[(k * 3) % 7])) for k in range(20))
+potensi = f"""
+<!-- ============ POTENSI: yang kecil hari ini ============ -->
+<section class="sec mist potensi" id="potensi">
+  <div class="pt-konf" aria-hidden="true">{KONF}</div>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2">{t('Yang kecil hari ini,', 'Small today,')} <em data-en="champions tomorrow.">juara nanti.</em></h2>
+      <p class="lead"><strong data-n="677">677</strong> <span data-en="of the 1,134 athletes at Jabar Open 2026 were not yet 10 years old.">dari 1.134 atlet Jabar Open 2026 belum genap 10 tahun.</span></p>
+    </div>
+  </div>
+  <div class="pt-view"><div class="pt-row" id="pt-row">{''.join(f'<button type="button" class="pt-k" aria-pressed="false"><span class="pt-f"><img class="abu" src="assets/img/gi/momen/m{n}-s.webp" alt="" width="373" height="560" loading="lazy"><img class="warna" src="assets/img/gi/momen/m{n}-s.webp" alt="" width="373" height="560" loading="lazy"></span><b data-en="{e(en)}">{idn}</b></button>' for n, idn, en in POT)}</div></div>
+  <div class="wrap"><p class="pt-cat rv" data-en="Each line describes the path of the sport in general, not the athlete in the photo.">Setiap kalimat menggambarkan perjalanan gimnastik secara umum, bukan atlet di dalam foto.</p></div>
+</section>
+"""
+
+def bersih(x):
+    x = re.sub(r'\s*<p class="eyebrow"[^>]*>.*?</p>', '', x)
+    return x
+tentang = re.sub(r'<span class="no">0(\d)</span>', lambda m: tile1(['bintang', 'lengkung', 'bulat'][int(m.group(1)) - 1], *WARNA[[2, 0, 4][int(m.group(1)) - 1]]), tentang)
+cert, tentang, faq = bersih(cert), bersih(tentang), bersih(sec('faq'))
+html = head + hero + disiplin + hub + '\n' + cert + '\n' + momen + tk + jeda + '\n' + tentang + '\n' + dua + '\n' + faq + '\n' + potensi + mitra + kontak + arsip + footer
+for bad in ('deco/', 'juri.html', 'paket Gold', 'penutupan-awal', 'zoom.us', 'btn-gold', 'h27-kick', 'class="eyebrow"', 'class="no"'):
+    assert bad not in html, bad
+(R / 'index.html').write_text(html)
+print('index.html', len(html))

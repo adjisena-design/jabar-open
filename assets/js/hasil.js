@@ -291,7 +291,7 @@
   function render() {
     const tabs = [['medals', t('h_medals')], ...DISCS.map((d) => [d, dname(d)])];
     const mk = (k, a, b, img) => `<button type="button" class="hh-c" data-want="${k}" aria-pressed="${want === k}"><img src="assets/img/hasil/${img}.webp" alt="" width="540" height="960"><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
-    app.innerHTML = `<section class="hh"><img class="hh-s" src="assets/img/deco/star-red.webp" alt="" width="420" height="420">
+    app.innerHTML = `<section class="hh"><span class="hh-s">${JO.star27}</span>
       <h1>${t('h_hero')}</h1>
       <div class="hh-v"><img src="assets/img/hero/atlet-kartu.webp" srcset="assets/img/hero/atlet-kartu-640.webp 640w, assets/img/hero/atlet-kartu.webp 1090w" sizes="(max-width:760px) 62vw, 42vw" alt="${esc(t('h_hero_alt'))}" width="1090" height="1228" fetchpriority="high"></div>
       <div class="hh-t"><p>${esc(t('h_lead'))}</p>

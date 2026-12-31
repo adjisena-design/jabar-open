@@ -12,12 +12,12 @@
   const tr = $$('[data-en]'); tr.forEach((el) => { el.dataset.idn = el.textContent; });
   const ph = $$('[data-en-ph]'); ph.forEach((el) => { el.dataset.idnPh = el.placeholder; });
   const angka = $$('[data-n]');
-  const tulisAngka = (el, v) => { el.textContent = (el.dataset.pre || '') + fmt(v); };
+  let tulisAngka = (el, v) => { el.textContent = fmt(v); };
   function bahasa() {
     const e = en();
     tr.forEach((el) => { el.textContent = e ? el.dataset.en : el.dataset.idn; });
     ph.forEach((el) => { el.placeholder = e ? el.dataset.enPh : el.dataset.idnPh; });
-    angka.forEach((el) => { if (!el._jalan) tulisAngka(el, el.dataset.n); });
+    angka.forEach((el) => tulisAngka(el, el.dataset.n));
     label();
   }
   new MutationObserver(bahasa).observe(root, { attributes: true, attributeFilter: ['lang'] });
@@ -37,74 +37,157 @@
     if (document.readyState === 'complete') muat(); else addEventListener('load', muat);
   }
 
-  // ---------- keping: satu menyala dan berputar 90 derajat, yang lain redup ----------
-  const kp = $$('#keping .kp');
-  if (kp.length) {
-    let i = 0, t = null, lihat = false; const sudut = kp.map(() => 0);
-    const langkah = () => { kp.forEach((k) => k.classList.remove('on')); sudut[i] += 90; kp[i].style.setProperty('--a', sudut[i] + 'deg'); kp[i].classList.add('on'); i = (i + 1) % kp.length; };
-    const atur = () => { clearInterval(t); t = null; if (lihat && !document.hidden && !diam) t = setInterval(langkah, 1100); };
-    kp[3].classList.add('on');
-    new IntersectionObserver((e) => { lihat = e[0].isIntersecting; atur(); }).observe($('#keping'));
-    document.addEventListener('visibilitychange', atur);
-  }
+  // ---------- berhenti saat di luar layar ----------
+  const ioJ = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('jauh', !e.isIntersecting)), { rootMargin: '80px 0px' });
+  $$('#keping, #mw, .kt-peta, .iv, .f-bye, .motto').forEach((s) => ioJ.observe(s));
 
-  // ---------- angka menghitung naik ----------
-  function hitung(el, ms) {
-    const v = +el.dataset.n; if (diam || !v) { tulisAngka(el, v); return; }
-    const t0 = performance.now(); el._jalan = true;
-    (function f(t) { const p = Math.min(1, (t - t0) / ms), q = 1 - Math.pow(1 - p, 4); tulisAngka(el, Math.round(v * q)); if (p < 1) requestAnimationFrame(f); else el._jalan = false; })(t0);
-  }
-  const ioA = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ioA.unobserve(e.target); $$('[data-n]', e.target).forEach((d, k) => setTimeout(() => hitung(d, 1300), k * 90)); } }), { threshold: .3 });
-  $$('.angka').forEach((a) => ioA.observe(a));
-
-  // ---------- ikon disiplin: titik berpindah, tubuh menyusul ----------
-  const gerak = (li) => { li.classList.remove('go'); void li.offsetWidth; li.classList.add('go'); };
-  const ioD = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ioD.unobserve(e.target); setTimeout(() => gerak(e.target), 350); } }), { threshold: .5 });
-  $$('.dis li').forEach((li) => { ioD.observe(li); li.addEventListener('pointerenter', () => gerak(li)); li.addEventListener('click', () => gerak(li)); li.addEventListener('focus', () => gerak(li)); });
-
-  // ---------- momen: enam hari, satu cerita ----------
-  const tabs = $$('#m-tabs [role=tab]'), pil = $('.m-pil'), wadah = $('#m-panels');
-  if (tabs.length) {
-    let kini = 0, kunci = null;
-    const panel = (k) => document.getElementById('mp' + (k + 1));
-    function pilih(k, fokus) {
-      k = (k + tabs.length) % tabs.length; if (k === kini) return;
-      const lama = panel(kini), baru = panel(k); kini = k;
-      tabs.forEach((b, j) => { b.setAttribute('aria-selected', String(j === k)); b.tabIndex = j === k ? 0 : -1; });
-      pil.style.setProperty('--i', k); if (fokus) tabs[k].focus();
-      clearTimeout(kunci); $$('.mp', wadah).forEach((p) => { if (p !== lama && p !== baru) { p.hidden = true; p.classList.remove('on', 'out'); } });
-      $$('img[loading]', baru).forEach((im) => im.removeAttribute('loading'));
-      lama.classList.add('out'); lama.classList.remove('on');
-      kunci = setTimeout(() => {
-        lama.hidden = true; lama.classList.remove('out'); baru.hidden = false; void baru.offsetWidth; baru.classList.add('on');
-        $$('[data-n]', baru).forEach((d, j) => setTimeout(() => hitung(d, 900), j * 70));
-      }, diam ? 0 : 230);
+  // ---------- pita keping: keping yang melintas di tengah menyala ----------
+  const pv = $('.pk-view');
+  if (pv) {
+    const pks = $$('.pk', pv);
+    if (diam) { pks.forEach((p, k) => p.classList.toggle('on', k % 7 === 3)); }
+    else {
+      const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('on', e.isIntersecting)), { root: pv, rootMargin: '0px -47% 0px -47%' });
+      pks.forEach((p) => io.observe(p));
     }
-    tabs.forEach((b, k) => b.addEventListener('click', () => pilih(k)));
-    $('#m-tabs').addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); pilih(kini + 1, true); } else if (e.key === 'ArrowLeft') { e.preventDefault(); pilih(kini - 1, true); }
-      else if (e.key === 'Home') { e.preventDefault(); pilih(0, true); } else if (e.key === 'End') { e.preventDefault(); pilih(tabs.length - 1, true); }
-    });
-    // geser mendatar di area foto untuk berganti hari; gerak tegak tetap milik halaman
-    let x0 = null, y0 = 0;
-    wadah.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    wadah.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 56 && Math.abs(dx) > 1.6 * Math.abs(dy)) pilih(kini + (dx < 0 ? 1 : -1)); }, { passive: true });
+    pv.addEventListener('click', () => pv.classList.toggle('henti'));
   }
 
-  // ---------- formasi 2027: satu keping berputar 90 derajat pada ketukan ----------
-  const fk = $$('.formasi svg > g > g');
-  if (fk.length && !diam) {
-    const a = fk.map((g) => { const m = /rotate\((-?\d+)/.exec(g.getAttribute('transform') || ''); return m ? +m[1] : 0; });
-    fk.forEach((g, k) => { g.style.transform = 'rotate(' + a[k] + 'deg)'; });
-    let t = null, lihat = false, n = 0;
-    const atur = () => { clearInterval(t); t = null; if (lihat && !document.hidden) t = setInterval(() => { const k = (n = (n + 7) % fk.length); a[k] += 90; fk[k].style.transform = 'rotate(' + a[k] + 'deg)'; }, 900); };
-    new IntersectionObserver((e) => { lihat = e[0].isIntersecting; atur(); }).observe($('.formasi'));
+  // ---------- angka odometer: tiap digit bergulir ke tempatnya ----------
+  function pasang(el) {
+    const s = fmt(el.dataset.n), jalan = el._sudah || diam;
+    el.setAttribute('aria-label', s);
+    el.innerHTML = '<span class="od' + (jalan ? ' jalan' : '') + '" aria-hidden="true">' + [...s].map((ch, k) => /\d/.test(ch)
+      ? '<span class="od-k"><span style="--d:' + ch + ';transition-delay:' + (k * 70) + 'ms"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span>' : '<span>' + ch + '</span>').join('') + '</span>';
+  }
+  tulisAngka = pasang;
+  const ioA = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ioA.unobserve(e.target); e.target._sudah = true; const o = e.target.firstElementChild; if (o) requestAnimationFrame(() => o.classList.add('jalan')); } }), { threshold: .6 });
+  angka.forEach((a) => { pasang(a); ioA.observe(a); });
+
+  // ---------- jeda: kata menyala saat terlihat ----------
+  const jd = $('#napas');
+  if (jd) { ioJ.observe(jd); new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { jd.classList.add('tampak'); o.disconnect(); } }, { threshold: .45 }).observe(jd); }
+
+  // ---------- potensi: sorot berpindah, ketuk untuk memilih ----------
+  const pr = $('#pt-row');
+  if (pr) {
+    const ks = $$('.pt-k', pr), sec = $('#potensi'); let n = 2, t = null, lihat = false;
+    ioJ.observe(sec);
+    const pilih = (k) => {
+      n = (k + ks.length) % ks.length;
+      ks.forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', String(i === n)); });
+      const lebih = pr.scrollWidth - pr.parentElement.clientWidth;
+      const x = lebih > 4 ? Math.max(-lebih, Math.min(0, pr.parentElement.clientWidth / 2 - (ks[n].offsetLeft + ks[n].offsetWidth / 2))) : 0;
+      pr.style.transform = 'translateX(' + x + 'px)';
+    };
+    const atur = () => { clearInterval(t); t = null; if (!diam && lihat && !document.hidden) t = setInterval(() => pilih(n + 1), 2800); };
+    ks.forEach((b, i) => { b.addEventListener('click', () => { pilih(i); atur(); }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pilih(i); atur(); } }); });
+    new IntersectionObserver((e) => { lihat = e[0].isIntersecting; atur(); }, { threshold: .3 }).observe(sec);
+    document.addEventListener('visibilitychange', atur); addEventListener('resize', () => pilih(n));
+    pilih(n);
+  }
+
+  // ---------- momen: foto terbuka dari tempatnya, lalu kembali ke sana ----------
+  const mw = $('#mw'), fv = $('#fv'), td = $('#td');
+  const HARI = window.GI_HARI || [];
+  let fotoKini = null;
+  const kotak = (el) => el.getBoundingClientRect();
+  function terbang(dlg, dari, masuk) {
+    if (diam || !dari || !dlg.animate) return null;
+    const a = kotak(dari), b = kotak(dlg); if (!a.width || !b.width) return null;
+    const s = Math.max(.08, a.width / b.width);
+    const f = { transform: 'translate(' + (a.left + a.width / 2 - b.left - b.width / 2) + 'px,' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px) scale(' + s + ')', opacity: .2 };
+    const t = { transform: 'none', opacity: 1 };
+    return dlg.animate(masuk ? [f, t] : [t, f], { duration: masuk ? 520 : 300, easing: masuk ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.5,0,.8,.4)', fill: 'both' });
+  }
+  function isiFoto() {
+    if (!fotoKini) return; const h = HARI[fotoKini.h - 1] || []; const e = en();
+    $('#fv-h').textContent = (e ? 'Day ' : 'Hari ') + fotoKini.h + ' · ' + (e ? h[3] : h[2]);
+    $('#fv-d').textContent = e ? h[1] : h[0];
+    $('#fv-fl').textContent = e ? 'Open this day\'s folder' : 'Buka folder hari ini';
+    $('#fv-f').href = h[4] || '#';
+    $('#fv-i').alt = (e ? 'Official Jabar Open 2026 photo, day ' : 'Foto resmi Jabar Open 2026, hari ') + fotoKini.h;
+  }
+  function tutup(dlg) {
+    if (!dlg.open) return;
+    const a = terbang(dlg, dlg._asal && document.contains(dlg._asal) ? dlg._asal : null, false);
+    const selesai = () => { if (a) a.cancel(); dlg.close(); };
+    if (a) a.onfinish = selesai; else selesai();
+  }
+  function buka(dlg, dari) {
+    dlg._asal = dari; dlg.showModal(); const a = terbang(dlg, dari, true); if (a) a.onfinish = () => a.cancel();
+  }
+  const tf = $('#td-f'), tm = $('#td-m');
+  function bukaTurun(dari, ref) {
+    if (!td) return; tm.className = 'p-msg'; tm.textContent = '';
+    if (ref) tf.elements.photo.value = ref;
+    buka(td, dari);
+  }
+  if (mw && fv) {
+    mw.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.mf'); if (!b) return;
+      const im = $('img', b), besar = $('#fv-i');
+      fotoKini = { f: b.dataset.f, h: +b.dataset.h };
+      besar.width = im.naturalWidth || im.width; besar.height = im.naturalHeight || im.height;
+      besar.src = im.currentSrc || im.src; isiFoto();
+      const penuh = new Image(); const id = fotoKini.f;
+      penuh.onload = () => { if (fotoKini && fotoKini.f === id) { besar.width = penuh.naturalWidth; besar.height = penuh.naturalHeight; besar.src = penuh.src; } };
+      penuh.src = 'assets/img/gi/momen/m' + id + '.webp';
+      mw.classList.add('henti'); buka(fv, b);
+    });
+    fv.addEventListener('close', () => { mw.classList.remove('henti'); });
+    $('#fv-x').addEventListener('click', () => {
+      const ref = fotoKini ? ((en() ? 'Day ' : 'Hari ') + fotoKini.h + ', foto ' + fotoKini.f) : '';
+      const dari = fv._asal; fv.close(); bukaTurun(dari, ref);
+    });
+    // sentuhan: dinding berhenti selama jari menahan, jalan lagi setelah dilepas
+    mw.addEventListener('touchstart', () => mw.classList.add('henti'), { passive: true });
+    mw.addEventListener('touchend', () => setTimeout(() => { if (!fv.open) mw.classList.remove('henti'); }, 1200), { passive: true });
+  }
+  [fv, td].forEach((d) => {
+    if (!d) return;
+    d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-tutup]')) tutup(d); });
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); tutup(d); });
+  });
+
+  // ---------- permintaan menurunkan foto ----------
+  $$('[data-turun]').forEach((b) => b.addEventListener('click', () => bukaTurun(b, '')));
+  if (tf) {
+    const P = {
+      id: { req: 'Mohon isi nama, nomor WhatsApp, dan foto yang dimaksud.', net: 'Belum terkirim. Periksa sambungan internet lalu coba lagi.', ok: 'Permintaan diterima. Kami periksa dan kabari lewat WhatsApp.' },
+      en: { req: 'Please fill in your name, WhatsApp number and which photo.', net: 'Not sent. Check your connection and try again.', ok: 'Request received. We will check it and reply on WhatsApp.' } };
+    tf.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const t = P[en() ? 'en' : 'id'];
+      const f = Object.fromEntries(new FormData(tf).entries()); let bad = false;
+      ['name', 'phone', 'photo'].forEach((k) => {
+        const miss = k === 'phone' ? String(f[k] || '').replace(/[^0-9]/g, '').length < 9 : String(f[k] || '').trim().length < 2;
+        tf.elements[k].closest('.p-f').classList.toggle('bad', miss); if (miss) bad = true;
+      });
+      if (bad) { tm.className = 'p-msg bad'; tm.textContent = t.req; return; }
+      const btn = $('button[type=submit]', tf); btn.disabled = true; tm.className = 'p-msg'; tm.textContent = '';
+      try {
+        const C = window.JO_CONFIG;
+        const r = await fetch(C.supabaseUrl + '/rest/v1/rpc/public_photo_takedown', { method: 'POST',
+          headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p: Object.assign({}, f, { lang: en() ? 'en' : 'id' }) }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j && j.hint ? j.hint : t.net);
+        tf.reset(); tm.className = 'p-msg ok'; tm.textContent = t.ok;
+      } catch (err) { tm.className = 'p-msg bad'; tm.textContent = err && err.message && !/fetch|network/i.test(err.message) ? err.message : t.net; }
+      finally { btn.disabled = false; }
+    });
+    $$('input,textarea', tf).forEach((el) => el.addEventListener('input', () => el.closest('.p-f') && el.closest('.p-f').classList.remove('bad')));
+  }
+
+  // ---------- kartu Formasi: satu keping menyala bergantian ----------
+  const fk = $$('.iv-f .kp');
+  if (fk.length) {
+    let t = null, n = 6, lihat = false; const kartu = $('.iv-f');
+    fk[n].classList.add('on');
+    const atur = () => { clearInterval(t); t = null; if (!diam && lihat && !document.hidden) t = setInterval(() => { fk[n].classList.remove('on'); n = (n + 1) % fk.length; fk[n].classList.add('on'); }, 1100); };
+    new IntersectionObserver((e) => { lihat = e[0].isIntersecting; atur(); }).observe(kartu);
     document.addEventListener('visibilitychange', atur);
   }
-
-  // ---------- hiasan berputar berhenti saat di luar layar ----------
-  const ioS = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('jauh', !e.isIntersecting)));
-  $$('.spin27').forEach((s) => ioS.observe(s));
 
   // ---------- terima kasih: data nama dimuat saat bagian ini mendekat ----------
   const tk = $('#terima-kasih'); let tkMuat = false;
@@ -115,17 +198,13 @@
     document.body.appendChild(a);
   }
   if (tk) { new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); muatTK(); } }, { rootMargin: '900px 0px' }).observe(tk); }
+  if (location.hash === '#terima-kasih') muatTK();
+  addEventListener('hashchange', () => { if (location.hash === '#terima-kasih') muatTK(); });
 
-  // ---------- tautan lama: #jadwal, #biaya, #info, #tutorial, #penutupan kini di dalam arsip ----------
-  const arsip = $('#arsip-d');
-  function keHash(h, halus) {
-    if (!h || h.length < 2) return; let el; try { el = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) { return; } if (!el) return;
-    if (h === '#terima-kasih') muatTK();
-    if (arsip && (el === $('#arsip') || arsip.contains(el)) && !arsip.open) { arsip.open = true; }
-    if (arsip && arsip.contains(el)) setTimeout(() => el.scrollIntoView({ behavior: halus && !diam ? 'smooth' : 'auto', block: 'start' }), 60);
-  }
-  addEventListener('hashchange', () => keHash(location.hash, true));
-  if (location.hash) addEventListener('load', () => keHash(location.hash, false));
+  // ---------- menu lipat: tutup setelah memilih ----------
+  const links = $('#nav-links'), burger = $('.burger');
+  if (links && burger) links.addEventListener('click', (e) => { if (e.target.closest('a')) { links.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); } });
 
+  new MutationObserver(isiFoto).observe(root, { attributes: true, attributeFilter: ['lang'] });
   bahasa();
 })();
