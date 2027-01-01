@@ -1280,3 +1280,27 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
 .ba.dk7>.wrap{position:relative;z-index:1}
 @media (max-width:1240px){.dk-ba{width:clamp(96px,22vw,144px);height:96px}.hal-berita .ba.dk7{background:linear-gradient(180deg,#EEF2F8 0,#fff 220px)}}
 @media (min-width:1000px){.bi7.dk7>.wrap>.dk-dis{width:min(38vw,520px)}}
+/* contoh sertifikat di samping judul */
+.ct-kepala{position:relative;display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,2.4vw,32px)}
+.ct-kepala .h2{flex:0 1 auto;min-width:0}
+.ct-contoh{display:block;flex:0 1 auto;width:clamp(180px,32vw,264px);min-width:0;height:auto;margin-right:8px;border-radius:5px;transform:rotate(3deg);box-shadow:0 1px 2px rgba(19,40,74,.14),0 26px 40px -22px rgba(19,40,74,.5)}
+@media (min-width:1000px){
+  .ct-kepala{display:block;--ctw:5.6em;font-size:clamp(32px,min(3.9vw,6.6vh),58px)}
+  html[lang=en] .ct-kepala{--ctw:7.1em}
+  .ct-kepala .h2{font-size:1em}
+  .ct-contoh{position:absolute;right:calc(-1 * clamp(0px,2.2vw,34px));top:50%;width:min(264px,4.1em,100% - var(--ctw) + clamp(0px,2.2vw,34px) - 18px);margin:0;transform:translateY(-50%) rotate(3deg)}
+}
+@media (max-width:560px){
+  .ct-kepala{flex-direction:column-reverse;align-items:flex-start;gap:22px}
+  .ct-contoh{flex:none;width:min(74%,260px);margin:4px 0 0 6px;transform:rotate(-3deg)}
+}
+@media (min-width:1000px) and (max-height:800px){
+  .c28 .c27-in,.cert27.cert28 .c27-in{padding-top:clamp(18px,3.4vh,40px);padding-bottom:clamp(16px,2.6vh,30px)}
+  .cert28 .c27-cat{padding-top:18px;padding-bottom:14px}
+  .cert28 .c27-cat figure{margin-bottom:10px}
+  .cert28 .c27-cat figure img{width:min(230px,70%)}
+}
+@media (min-width:1000px) and (max-height:680px){
+  .cert28 .c27-cat{font-size:16px;line-height:1.5}
+  .cert28 .c27-cat figure img{width:min(190px,60%)}
+}
