@@ -8,7 +8,7 @@
     h_lead: ['Hasil resmi Jabar Open 2026. Ketuk nama atlet, klub, atau kab/kota untuk melihat rinciannya.', 'Official Jabar Open 2026 results. Tap an athlete, club or city to see the details.'],
     h_medals: ['Perolehan medali', 'Medal table'], h_general: ['Jabar Open', 'Jabar Open'], h_priangan: ['Priangan', 'Priangan'],
     h_by_region: ['Per kabupaten / kota', 'By regency / city'], h_by_club: ['Per klub', 'By club'],
-    h_name: ['Nama', 'Name'], h_club: ['Klub', 'Club'], h_total: ['Total', 'Total'],
+    h_name: ['Nama', 'Name'], h_club: ['Klub', 'Club'], h_tim: ['Tim', 'Team'], h_total: ['Total', 'Total'],
     h_gold: ['Emas', 'Gold'], h_silver: ['Perak', 'Silver'], h_bronze: ['Perunggu', 'Bronze'],
     h_empty: ['Belum ada hasil yang dipublikasikan untuk disiplin ini.', 'No results published for this discipline yet.'],
     h_empty_medal: ['Belum ada medali untuk pilihan ini.', 'No medals for this selection yet.'],
@@ -235,10 +235,18 @@
       <div class="hcat-b" ${on ? '' : 'hidden'}>${on ? catBody(c) : ''}</div></section>`;
   }
   function teamSection(lv) {
+    // judul kartu selalu nama klub; label tim hanya bila klub itu punya lebih dari satu tim di level ini
+    const jml = {}, urut = {}; lv.results.forEach((r) => { jml[r.club] = (jml[r.club] || 0) + 1; });
+    const label = (r) => {
+      if (jml[r.club] < 2) return '';
+      const m = /tim\s*\(?\s*(\d+)\s*\)?/i.exec(r.name); if (m) return t('h_tim') + ' ' + m[1];
+      const kata = new Set(r.club.toLowerCase().split(/\s+/)), sisa = r.name.split(/\s+/).filter((w) => !kata.has(w.toLowerCase())).join(' ');
+      urut[r.club] = (urut[r.club] || 0) + 1; return sisa || t('h_tim') + ' ' + urut[r.club];
+    };
     return `<section class="hcat is-team"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="tiny muted hnote">${esc(t('h_team_note', { k: K }))}</p>
-      <div class="tms">${lv.results.map((r) => `<article class="tm">
-        <header><span class="tm-r"><span class="rank">${r.rank || '–'}</span>${r.trophy ? ' ' + dot(MED[r.rank - 1]) : ''}</span>${logo(r.club, 'sm')}<span class="tm-n"><strong>${esc(r.name)}</strong><small>${esc(r.club)}</small></span><span class="tm-t"><small>${esc(t('h_total'))}</small><b class="num">${f3(r.total)}</b></span></header>
-        <ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></article>`).join('')}</div></section>`;
+      <div class="tms">${lv.results.map((r) => { const lb = label(r); return `<article class="tm">
+        <header><span class="tm-r"><span class="rank">${r.rank || '–'}</span>${r.trophy ? dot(MED[r.rank - 1]) : ''}</span>${logo(r.club, 'sm')}<span class="tm-n"><strong>${esc(r.club)}</strong>${lb ? `<small class="tm-l">${esc(lb)}</small>` : ''}</span><span class="tm-t"><small>${esc(t('h_total'))}</small><b class="num">${f3(r.total)}</b></span></header>
+        <ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></article>`; }).join('')}</div></section>`;
   }
   const catsHere = () => R.filter((c) => c.discipline === tab && (c.results.length || (c.dns || []).length));
   const catsShown = () => catsHere().filter((c) => (!chip || divLabel(c) === chip) && (!club || c.results.some((r) => r.club === club) || (c.dns || []).some((r) => r.club === club)));
