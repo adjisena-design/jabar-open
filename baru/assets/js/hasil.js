@@ -460,15 +460,24 @@
     if (/^#(MAG|WAG|RG|AER|medals)$/.test(location.hash)) tab = location.hash.slice(1);
     if (/^#(kartu|grid)$/.test(location.hash)) want = location.hash === '#grid' ? 'grid' : 'card';   // dari hero beranda
     history.replaceState(null, '', location.href);
-    try {
-      const [res, cfg, tr] = await Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]);
-      R = res; TR = tr || []; K = cfg.registration.team_counting || 4;
-      window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d]));
-    } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+    // hasil sudah final: tampilkan dulu salinan yang tersimpan di peramban, lalu periksa ke server di latar belakang
+    const CK = 'jo26-hasil-1';
+    const ambil = () => Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]);
+    const pakai = (res, cfg, tr) => { R = res; TR = tr || []; K = cfg.registration.team_counting || 4; window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d])); };
+    let lama = null, simpanan = null;
+    try { lama = localStorage.getItem(CK); simpanan = lama && JSON.parse(lama); if (!simpanan || !Array.isArray(simpanan.r) || !simpanan.c || !simpanan.c.disciplines) simpanan = null; } catch (e) { simpanan = null; }
+    const segar = ([res, cfg, tr]) => { const baru = JSON.stringify({ r: res, c: cfg, t: tr || [] }); if (baru === lama) return false; lama = baru; try { localStorage.setItem(CK, baru); } catch (e) { try { localStorage.removeItem(CK); } catch (e2) {} } pakai(res, cfg, tr); return true; };
+    if (simpanan) {
+      try { pakai(simpanan.r, simpanan.c, simpanan.t); } catch (e) { simpanan = null; }
+    }
+    if (simpanan) ambil().then((x) => { if (segar(x)) { index(); if (!stack.length) render(); } }).catch(() => {});
+    else {
+      try { segar(await ambil()); } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+    }
     index(); render(); if (want && window.matchMedia('(hover:hover)').matches) app.querySelector('#hq').focus({ preventScroll: true }); JO.onLang(() => { render(); if (stack.length) paint(); });
     const up = document.createElement('button'); up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', t('h_top')); up.innerHTML = ic.chev; document.body.appendChild(up);
     let y0 = window.scrollY; const st = () => { const y = window.scrollY, d = y - y0; if (Math.abs(d) < 6 && y > 900) return; y0 = y; up.classList.toggle('on', y > 900 && d < 0); }; window.addEventListener('scroll', st, { passive: true });
-    const bar0 = document.querySelector('.topbar'); const hh = () => document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); hh(); window.addEventListener('resize', hh);
+    const hh = () => { const bar0 = document.querySelector('header.nv, .topbar'); document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); }; hh(); window.addEventListener('resize', hh);
   }
   window.JO_HASIL = { tally: (k, o) => tally(k, o) };
   init();
