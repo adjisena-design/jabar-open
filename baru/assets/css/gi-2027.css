@@ -753,3 +753,106 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
 .dc-isi{padding:76px 20px 78px}
 .dc-isi dl{gap:8px}.dc-isi dt{margin-bottom:3px}
 @media (max-width:900px){.dc-isi{padding-top:64px}}
+
+/* ===== REVISI KETIGA (1 Jan 2027) ===== */
+/* judul dan keterangan: satu kolom, rata kiri, tidak lagi berbeda tinggi */
+.gi27 .sec-head{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:clamp(8px,1.4vh,14px);flex-wrap:nowrap}
+.gi27 .sec-head .lead{max-width:62ch}
+.gi27 .sec-head:has(>.btn){flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* tanda Jabar Open 2026 */
+.ast{display:inline-block;width:.62em;height:.62em;color:var(--ro);vertical-align:.5em;margin-left:.22em;flex:none}
+.btn .ast{width:11px;height:11px;margin:-10px 2px 0 -4px;vertical-align:0}
+.btn-utama .ast{color:#FF8A73}
+.pl27 .ast,.tk-go .ast,.bh-semua .ast{width:10px;height:10px;margin:-8px 0 0 5px;vertical-align:0}
+.h2 .ast{width:.3em;height:.3em;vertical-align:.95em;margin-left:.12em}
+.ast-ket{display:flex;align-items:center;gap:8px;margin:clamp(8px,1.6vh,14px) 0 0;font-size:14.5px;color:rgba(255,255,255,.72)}
+.ast-ket .ast{width:11px;height:11px;margin:0;vertical-align:0}
+/* disiplin: nada foto tetap, lapisan pudar hanya bagian atas */
+.dis27 .dc:hover .dc-f,.dis27 .dc.warna .dc-f{filter:grayscale(1) contrast(1.1) brightness(.96)}
+.dis27 .dc:hover::before,.dis27 .dc:hover::after,.dis27 .dc.warna::before,.dis27 .dc.warna::after{opacity:1}
+.dc-isi{inset:0 0 auto 0;height:90%;background:linear-gradient(180deg,rgba(255,255,255,.97) 0,rgba(255,247,244,.96) 70%,rgba(255,247,244,.7) 86%,rgba(255,247,244,0) 100%);padding-bottom:0}
+/* sertifikat: pita putih, keping Formasi menyala sebagian */
+.c27-pita{position:absolute;inset:0;width:100%;height:100%;opacity:.2;pointer-events:none}
+.c27-kp{grid-template-columns:repeat(7,clamp(56px,6.4vw,96px));left:0;right:auto}
+.c27-cat{position:relative;overflow:hidden;border:1.5px solid var(--ink)}
+.c27-sudut{position:absolute;right:0;top:0;width:64px;height:64px;border-radius:0}
+.cert27 .c27-in{padding-bottom:clamp(40px,8vh,96px)}
+/* terima kasih + kartu prestasi */
+.tk-dua{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,28px);align-items:end;align-self:center}
+.tk-f{margin:0;display:grid;gap:10px;justify-items:center;text-align:center}
+.tk-f .peek{width:100%;max-width:230px;margin:0;aspect-ratio:1/1.12}
+.tk-kp{display:block;border-radius:18px;overflow:hidden;box-shadow:0 26px 54px -26px rgba(19,40,74,.6);transform:rotate(3deg);transition:transform .7s var(--e27)}
+.tk-kp:hover{transform:rotate(0)}
+.tk-kp img{display:block;height:min(300px,calc(100svh - var(--navh) - 390px));min-height:170px;width:auto}
+.tk-f figcaption{display:grid;gap:1px;justify-items:center}
+.tk-f figcaption b{font-size:17px;color:var(--ink)}
+.tk-f figcaption small{font-size:14px;color:var(--ink-2)}
+.tk-go{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:15.5px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ro);text-underline-offset:4px}
+@media (max-width:640px){.tk-dua{margin-top:8px}.tk .tk-f .peek{display:block;max-width:150px}.tk-kp img{height:210px}}
+/* momen: latar lebih gelap dan berlapis */
+.momen{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 78% 8%,#16315c 0,#0b1a33 46%,#060e1d 100%)}
+.momen>.wrap,.momen>.mw{position:relative;z-index:1}
+.mo-latar{position:absolute;inset:0;pointer-events:none}
+.mo-k{position:absolute;border-radius:0;opacity:.05}
+.mo-k.k1{width:min(46vw,620px);height:auto;right:-6%;top:-14%}
+.mo-k.k2{width:min(34vw,460px);height:auto;left:-8%;bottom:-18%;opacity:.045}
+.mo-k.k3{width:min(16vw,220px);height:auto;right:9%;bottom:9%;opacity:.06}
+.momen::after{content:'';position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(180deg,rgba(4,9,20,0),rgba(4,9,20,.72));pointer-events:none}
+.momen .mf{box-shadow:0 30px 44px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06)}
+.momen .m-kaki{position:relative;z-index:2;display:grid;gap:6px;justify-items:start}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bh-semua{display:inline-flex;align-items:center;min-height:52px;padding:0 18px 0 24px;border-radius:999px 0 0 999px;background:#fff;color:var(--ink);font-weight:700;font-size:17px;text-decoration:none}
+.bh-plus{position:relative;width:52px;height:52px;margin-left:-8px;border:0;border-left:1px solid var(--line-2);border-radius:0 999px 999px 0;background:#fff;color:var(--ink);cursor:pointer}
+.bh-plus i,.bh-plus i::after{position:absolute;left:50%;top:50%;width:16px;height:2px;margin:-1px 0 0 -9px;background:currentColor;border-radius:2px;content:''}
+.bh-plus i::after{margin:0;left:0;top:0;transform:rotate(90deg);transition:transform .5s var(--e27)}
+.bh-plus[aria-expanded="true"] i::after{transform:rotate(0)}
+.bh-semua:hover,.bh-plus:hover{background:var(--pink)}
+.bh-plus:active{transform:scale(.96)}
+.bh-hari{display:flex;flex-wrap:wrap;gap:8px;visibility:hidden}
+.bh-h{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;opacity:0;transform:translateX(-14px) scale(.94);transition:opacity .35s var(--ease),transform .5s var(--e27),background .2s}
+.bh-h small{color:#FF8A73;font-size:13.5px;font-weight:700;white-space:nowrap}
+.bh-h b{font-size:14.5px;font-weight:600;white-space:nowrap}
+.bh-h:hover{background:#fff;color:var(--ink)}
+.bh.buka .bh-hari{visibility:visible}
+.bh.buka .bh-h{opacity:1;transform:none}
+.bh.buka .bh-h:nth-child(2){transition-delay:.04s}.bh.buka .bh-h:nth-child(3){transition-delay:.08s}.bh.buka .bh-h:nth-child(4){transition-delay:.12s}.bh.buka .bh-h:nth-child(5){transition-delay:.16s}.bh.buka .bh-h:nth-child(6){transition-delay:.2s}
+.bh:not(.buka) .bh-hari{transition:visibility 0s .5s}
+.m-cat{margin:0;font-size:14.5px;color:rgba(255,255,255,.72)}
+.m-cat a{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:var(--ro);text-underline-offset:4px}
+@media (max-width:999px){.bh-hari{display:none}.bh.buka .bh-hari{display:flex}}
+@media (prefers-reduced-motion:reduce){.bh-h,.bh-plus i::after,.tk-kp{transition:none}}
+
+/* tanda Jabar Open 2026: asterisk + logo kecil */
+.jo-t{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.jo-t .ast,.btn .jo-t .ast,.pl27 .jo-t .ast,.tk-go .jo-t .ast,.bh-semua .jo-t .ast,.h2 .jo-t .ast{width:10px;height:10px;margin:0;vertical-align:0;color:var(--ro)}
+.jo-t img{display:block;height:20px;width:auto}
+.jo-t .jt-p{display:none}
+.btn-utama .jo-t .jt-w,.jo27 .jo-t .jt-w{display:none}
+.btn-utama .jo-t .jt-p,.jo27 .jo-t .jt-p{display:block}
+.btn-utama .jo-t .ast{color:#FF8A73}
+.h2 .jo-t{margin-left:12px;gap:6px;vertical-align:.3em}
+.h2 .jo-t img{height:clamp(24px,2.4vw,34px)}
+.h2 .jo-t .ast{width:13px;height:13px}
+.btn .jo-t{margin:0 2px 0 0}
+
+@media (min-width:1000px) and (min-height:600px){
+.layar .sec-head{margin-bottom:clamp(10px,2vh,24px)}
+.layar .sec-head .lead{font-size:16.5px;line-height:1.5}
+.dis27 .dc{height:clamp(360px,calc(100svh - var(--navh) - 222px),640px)}
+.momen .mf{height:clamp(90px,calc((100svh - var(--navh) - 420px) / 3),190px)}
+.potensi .pt-row{max-width:min(1180px,calc((100svh - var(--navh) - 330px) * 3.3))}
+}
+
+.h2 .jo-t{display:inline-flex}
+.tk-dua{align-items:stretch}
+.tk-f{grid-template-rows:1fr auto;align-items:end}
+.tk-f figcaption{min-height:96px;align-content:start}
+@media (min-width:1000px) and (min-height:600px){.momen .mf{height:clamp(90px,calc((100svh - var(--navh) - 438px) / 3),190px)}}
+
+#arsip .h2{max-width:none}
+.dc-isi{padding-top:66px;background:linear-gradient(180deg,rgba(255,255,255,.97) 0,rgba(255,247,244,.96) 82%,rgba(255,247,244,0) 100%)}
+.dc-isi dl{gap:6px}
+.dc-isi dd.cps{gap:4px}
+.dc-isi dd.cps span{padding:3px 9px;font-size:13.5px}
+.dc-isi dd a{min-height:36px}
+@media (max-width:900px){.dc-isi{padding-top:60px}}
