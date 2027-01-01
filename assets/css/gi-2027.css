@@ -1193,3 +1193,90 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
   .k28-bawah .f-console{margin-top:12px}
   .kaki28{padding-bottom:28px}
 }
+
+/* =====================================================================
+   REVISI KETUJUH (1 Jan 2027, malam): gaya proposal PDF di seluruh situs.
+   Bidang pudar (bukan warna padat), dekorasi berselang di tiap bagian
+   (pita, bentuk besar, Ikon Gerak, keping), kartu bergaris rambut
+   dengan bayangan lembut dan ruang dalam yang lega.
+   ===================================================================== */
+.gi27{--pudar:linear-gradient(180deg,#fff 0,#EEF2F8 100%);--grs:#D9E0EB;--byg:0 1px 2px rgba(19,40,74,.05),0 22px 44px -28px rgba(19,40,74,.34);--gelap:linear-gradient(160deg,#24416F,#13284A 70%)}
+.dk7{position:relative;isolation:isolate;overflow:hidden;overflow:clip}
+.dk{position:absolute;z-index:0;pointer-events:none;display:block;max-width:none}
+.gi27.pal-jo .sec.mist{background:var(--pudar)}
+/* --- disiplin: pita --- */
+.gi27 .dis27.dk7{background:radial-gradient(64% 70% at 100% 0,#EEF2F8 0,rgba(238,242,248,0) 72%)}
+.dk7>.wrap>.dk-dis{z-index:-1;right:calc((100% - 100vw) / 2);top:-10px;width:min(56vw,760px,100vw - var(--pad) - 600px);height:auto}
+/* --- kartu: medali emas di sudut kotak --- */
+.gi27 .tk28 .tk-box{background:var(--pudar);border-color:var(--grs);box-shadow:var(--byg)}
+.dk-tk{z-index:-1;right:clamp(-70px,-4vw,-30px);top:clamp(-90px,-6vw,-40px);width:clamp(220px,26vw,340px);height:auto;opacity:.5;filter:saturate(.8);transform:rotate(14deg);-webkit-mask-image:linear-gradient(200deg,#000 30%,transparent 78%);mask-image:linear-gradient(200deg,#000 30%,transparent 78%)}
+.gi27 .tk28 .tk-kosong,.gi27 .tk28 .res{background:rgba(255,255,255,.72)}
+/* --- arsip: Ikon Gerak --- */
+.arsip.dk7>.wrap>.dk-ar{z-index:-1;right:var(--pad);top:-6px;display:flex;gap:clamp(16px,2.6vw,40px);color:#D5DCE8;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 100%);mask-image:linear-gradient(180deg,#000 35%,transparent 100%)}
+.dk-ar .dk-ik{display:block;width:clamp(78px,9vw,128px);height:auto}
+.dk-ar .kepala{fill:#E9C46F}
+.gi27 .arsip .ar-d{border-color:var(--grs);box-shadow:var(--byg)}
+/* --- nilai: lima atlet memudar, angka tebal, semboyan di kartu navy --- */
+.cause .cause-head{position:relative}
+.dk-tt{display:block;pointer-events:none;max-width:none;opacity:.7;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 97%);mask-image:linear-gradient(180deg,#000 40%,transparent 97%)}
+@media (min-width:1000px){
+  .cause .cause-head{display:flex;align-items:flex-end;min-height:calc(min(40vw,520px) * .401)}
+  .cause .cause-head .dk-tt{position:absolute;z-index:-1;right:0;bottom:-6px;width:min(40vw,520px);height:auto}
+}
+@media (max-width:999px){.cause .cause-head .dk-tt{width:min(100%,460px);height:auto;margin:0 0 4px auto}}
+.gi27 .cause .points li{border-top:1px solid var(--grs);padding-top:clamp(12px,1.8vh,18px)}
+.gi27 .cause .points .pn{font-weight:800;font-size:clamp(34px,3.2vw,46px);letter-spacing:-.03em;margin-bottom:6px}
+.gi27 .cause .motto{background:var(--gelap);border:0;color:#fff;box-shadow:var(--byg)}
+.gi27 .cause .motto .q span{color:#fff}
+.gi27 .cause .motto .q span+span{color:var(--gold)}
+.gi27 .cause .motto .tr{color:#D5DEEC}
+.gi27 .cause .motto cite{color:#C3CEE0}
+.mt-pola7{position:absolute;z-index:0;right:0;top:0;height:100%;width:auto;aspect-ratio:4/3;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 55%);mask-image:linear-gradient(90deg,transparent 0,#000 55%)}
+.gi27 .cause .motto>*:not(.mt-pola7){position:relative;z-index:1}
+/* --- berita: kartu putih, pita di dasar --- */
+.dk-br{left:0;bottom:clamp(6px,2vh,26px);width:max(100%,1100px);height:auto}
+.gi27 .bk-a{background:#fff;border:1px solid var(--grs);border-radius:calc(var(--r) + 8px);padding:8px 8px 6px;box-shadow:var(--byg);gap:6px}
+.gi27 .bk-a>:not(.bf){margin-left:10px;margin-right:10px}
+.gi27 .bk-m{margin-top:8px}
+.gi27 .berita27.dk7{padding-bottom:clamp(96px,15vh,150px)}
+/* --- kemitraan: emas memudar, keping abu --- */
+.gi27 .mitra27.pudar{position:relative;isolation:isolate;overflow:hidden;overflow:clip;color:var(--ink);background:radial-gradient(70% 95% at 0 100%,rgba(233,196,111,.5) 0,rgba(233,196,111,0) 72%),radial-gradient(46% 60% at 62% 0,rgba(233,196,111,.22) 0,rgba(233,196,111,0) 72%),linear-gradient(180deg,#fff 0,#FCF6E4 100%)}
+.mitra27.pudar .mt-in{position:relative;z-index:1}
+.dk-mt{right:0;top:0;bottom:0;width:min(42vw,600px);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 78%);mask-image:linear-gradient(90deg,transparent 0,#000 78%)}
+.dk-mt .dk-ubin{display:block;width:100%;height:100%}
+.gi27 .mitra27.pudar .p-form{border:1px solid var(--grs);box-shadow:0 1px 2px rgba(19,40,74,.05),0 44px 70px -42px rgba(19,40,74,.5)}
+.gi27 .mitra27.pudar .mt-angka{border-top:1px solid rgba(19,40,74,.28)}
+.gi27 .mitra27.pudar .mt-pdf{background:#fff}
+/* --- kontak --- */
+.gi27 .kaki28{background:var(--pudar)}
+.gi27 .kontak27 .kt-kartu{border-color:var(--grs);box-shadow:var(--byg)}
+@media (max-width:999px){
+  .dk7>.wrap>.dk-dis{width:min(84vw,460px);top:auto;bottom:calc(100% + 6px);right:calc(var(--pad) * -1)}
+  .arsip.dk7>.wrap>.dk-ar{top:auto;bottom:calc(100% + 4px);gap:12px}.dk-ar .dk-ik{width:50px}
+  .gi27 .dis27.dk7,.gi27 .arsip.dk7,.gi27 .bi7.dk7{padding-top:clamp(96px,24vw,128px)}
+  .dk-tk{width:190px;right:-52px;top:-58px;opacity:.32}
+  .gi27 .cause .motto{padding-bottom:clamp(22px,5vw,34px)}
+  .mt-pola7{-webkit-mask-image:linear-gradient(90deg,transparent 20%,#000 100%);mask-image:linear-gradient(90deg,transparent 20%,#000 100%)}
+  .gi27 .mitra27.pudar{padding-bottom:clamp(150px,34vw,220px)}
+  .dk-mt{left:0;top:auto;width:100%;height:clamp(150px,34vw,220px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 75%);mask-image:linear-gradient(180deg,transparent 0,#000 75%)}
+  .gi27 .berita27.dk7{padding-bottom:clamp(84px,20vw,120px)}
+  .dk-br{width:max(100%,760px);bottom:8px}
+}
+/* --- ikon garis sebagai penanda isi (menggantikan keping abstrak) --- */
+.ik7{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--ink);overflow:visible}
+.ik7 .ak{stroke:var(--ro)}
+.ik7 .ti{fill:var(--ro);stroke:none}
+.gi27 .kp1.ik7{box-sizing:border-box;background:#EEF2F8;border-radius:12px;padding:8px}
+.gi27 .mitra27 .bentuk .kp1.ik7{background:#fff;border:1px solid var(--grs);padding:7px;border-radius:11px}
+.gi27 .kt-kartu .kp1.ik7{padding:9px}
+.ik7-l{display:block;width:26px;height:26px}
+.ik7-b{display:block;width:44px;height:44px;color:#9AA8C0;stroke-width:1.3}
+.ik7-b .ak,.ik7-b .ti{stroke:#9AA8C0}
+/* pola sertifikat pindah ke atas kartu, agar letak pola tidak selalu di dasar */
+.cert28 .c28-pola{order:-1}
+/* halaman berita */
+.hal-berita .bi7{background:radial-gradient(64% 70% at 100% 0,#EEF2F8 0,rgba(238,242,248,0) 72%)}
+.dk-ba{right:0;top:0;width:clamp(120px,14vw,216px);height:auto;-webkit-mask-image:linear-gradient(200deg,#000 20%,transparent 82%);mask-image:linear-gradient(200deg,#000 20%,transparent 82%)}
+.ba.dk7>.wrap{position:relative;z-index:1}
+@media (max-width:1240px){.dk-ba{width:clamp(96px,22vw,144px);height:96px}.hal-berita .ba.dk7{background:linear-gradient(180deg,#EEF2F8 0,#fff 220px)}}
+@media (min-width:1000px){.bi7.dk7>.wrap>.dk-dis{width:min(38vw,520px)}}

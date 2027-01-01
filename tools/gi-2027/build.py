@@ -74,7 +74,7 @@ MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'h
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
 MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101d"
+NAV_V = "0101e"
 
 def nav_html(mode, aktif=''):
     """mode: 'beranda' (tautan bagian tetap #...), 'berita' (satu folder lebih dalam), 'js' (awalan %B% diisi saat halaman dibuka)."""
@@ -185,7 +185,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101d">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101e">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -610,7 +610,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101d"></script>
+<script src="assets/js/gi-2027.js?v=0101e"></script>
 </body>
 </html>
 '''
@@ -682,7 +682,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101d">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101e">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -694,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101d"></script>
+<script src="../assets/js/gi-berita.js?v=0101e"></script>
 <script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>
@@ -1091,7 +1091,7 @@ _sp_isi = ''.join(
 _sp_fig = (
     '<div class="sp-f f0 on"><img src="assets/img/gi/spanduk/kartu.webp" alt="" width="568" height="640"></div>'
     '<div class="sp-f f1"><img class="a" src="assets/img/gi/spanduk/tk-terang.webp" alt="" width="420" height="560" loading="lazy"><img class="b" src="assets/img/gi/spanduk/tk-navy.webp" alt="" width="420" height="560" loading="lazy"></div>'
-    '<div class="sp-f f2"><i class="sp-kilat"></i>' + star('#FF5436', 'sp-bintang') + '<img src="assets/img/gi/spanduk/dokumentasi-2.webp" alt="" width="720" height="798" loading="lazy"></div>')
+    '<div class="sp-f f2"><i class="sp-kilat"></i>' + star('#FF5436', 'sp-bintang') + '<img src="assets/img/gi/spanduk/dokumentasi-3.webp" alt="" width="720" height="798" loading="lazy"></div>')
 _spanduk = f'''<div class="pk-band sp28" id="keping" role="region" aria-roledescription="carousel" aria-label="Jabar Open 2026">
     <div class="sp-kartu">
       <div class="sp-isi" aria-live="off">{_sp_isi}</div>
@@ -1102,6 +1102,106 @@ _spanduk = f'''<div class="pk-band sp28" id="keping" role="region" aria-roledesc
   </div>'''
 _pk_lama = re.search(r'<div class="pk-band" id="keping">.*?</div>\n  </div>\n', hero, flags=re.S).group(0)
 hero = hero.replace(_pk_lama, _spanduk + '\n')
+
+# ---------- revisi ketujuh (1 Jan 2027, malam): gaya proposal PDF di seluruh situs ----------
+# tiap bagian punya dekorasi, jenisnya berselang: pita oranye dan Bintang, aset nyata (medali, atlet), Ikon Gerak, keping Formasi
+import random
+ABU7 = [('#F1F3F7', '#DDE2EA'), ('#E6EAF0', '#CFD5DF'), ('#DDE2EA', '#F1F3F7'), ('#CFD5DF', '#F1F3F7'), ('#F1F3F7', '#CFD5DF')]
+def pola7(kol, bar, seed, cls, warna=ABU7, aksen=None, muat='xMaxYMin slice'):
+    r = random.Random(seed); o = ''; prev = None
+    for j in range(bar):
+        for i in range(kol):
+            n = r.choice([k for k in SHAPES if k != prev]); prev = n
+            bg, fg = (aksen or {}).get((i, j)) or r.choice(warna)
+            rot = r.choice([0, 90, 180, 270]) if n != 'bintang' else 0
+            o += f'<g transform="translate({i * 100} {j * 100})"><rect width="100.6" height="100.6" fill="{bg}"/><g fill="{fg}" transform="rotate({rot} 50 50)">{SHAPES[n]}</g></g>'
+    return f'<svg class="{cls}" viewBox="0 0 {kol * 100} {bar * 100}" preserveAspectRatio="{muat}" aria-hidden="true" focusable="false">{o}</svg>'
+def _bt7(cx, cy, r, c='#FF5436'):
+    w, a = .245 * r, .36 * r
+    return f'<g fill="{c}">' + ''.join(f'<rect x="{cx - w / 2:.2f}" y="{cy - r:.2f}" width="{w:.2f}" height="{r - a:.2f}" transform="rotate({k * 45} {cx} {cy})"/>' for k in range(8)) + '</g>'
+def pita7(cls, vb, d, d2='', bintang='', tebal=18):
+    emas = f'<path d="{d2}" stroke="#E9C46F" stroke-width="{tebal / 3.6:.1f}"/>' if d2 else ''
+    return (f'<svg class="dk dk-pita {cls}" viewBox="{vb}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+            f'{emas}<path d="{d}" stroke="#FF5436" stroke-width="{tebal}"/>{bintang}</svg>')
+# ikon garis yang umum dikenal menggantikan keping abstrak sebagai penanda isi
+IK7 = {
+ 'piala': '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7"/>',
+ 'panggung': '<path d="M4 4h16v13H4Z"/><path d="M4 4c0 5 2 8 5 9M20 4c0 5-2 8-5 9"/><path d="M2 20.5h20"/>',
+ 'megafon': '<path d="M4 10v4h3l8 4V6l-8 4Z"/><path class="ak" d="M18.2 9.4a4 4 0 0 1 0 5.2"/><path d="M7.4 14l1.1 5h2.2"/>',
+ 'kaus': '<path d="M8.5 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.5-3a3.5 3.5 0 0 1-7 0Z"/>',
+ 'surat': '<rect x="3" y="5" width="18" height="14" rx="2.4"/><path class="ak" d="M3.6 7.4l8.4 6 8.4-6"/>',
+ 'instagram': '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="ti" cx="17" cy="7" r="1.15"/>',
+ 'kalender': '<rect x="3.5" y="5" width="17" height="15" rx="2.4"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path class="ak" d="M8 14h3"/>',
+ 'harga': '<path d="M3.5 11.5V4h7.5l9.5 9.5-7.5 7.5Z"/><circle class="ti" cx="7.8" cy="8.3" r="1.3"/>',
+ 'koran': '<path d="M5 5h12v14H6.5A2.5 2.5 0 0 1 4 16.5V5Z"/><path d="M17 9h3v7.5a2.5 2.5 0 0 1-2.5 2.5"/><path d="M8 9h6M8 12.5h6M8 16h3.5"/>',
+ 'pin': '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/>',
+}
+def ik7(n, cls='kp1 ik7'):
+    return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="true" focusable="false">%s</svg>' % (cls, IK7[n])
+def _tukar(blok, lama, baru, n=1):
+    assert blok.count(lama) == n, (lama[:60], blok.count(lama))
+    return blok.replace(lama, baru)
+for _a, _b in zip((('bintang', 1), ('setengah', 2), ('lengkung', 0), ('bulat', 4)), ('piala', 'panggung', 'megafon', 'kaus')):
+    mitra = _tukar(mitra, '<li>' + tile1(_a[0], *WARNA[_a[1]]), '<li>' + ik7(_b))
+footer = _tukar(footer, tile1('lengkung', '#FFE3DB', '#FF5436') + '\n        <small>Email</small>', ik7('surat') + '\n        <small>Email</small>')
+footer = _tukar(footer, tile1('bulat', '#13284A', '#FF5436') + '\n        <small>Instagram</small>', ik7('instagram') + '\n        <small>Instagram</small>')
+_pin_lama = re.search(r'<circle r="22" fill="#13284A"/><g transform="translate\(-13 -13\) scale\(\.26\)" fill="#fff">.*?</g>', footer, flags=re.S).group(0)
+footer = footer.replace(_pin_lama, '<circle r="22" fill="#13284A"/><g transform="translate(-13.2 -13.8) scale(1.1)" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + IK7['pin'] + '</g>')
+kilas = _tukar(kilas, '<span class="hr-ik">' + tile1('balok', '#FFE3DB', '#13284A') + '</span>', '<span class="hr-ik">' + ik7('kalender', 'ik7 ik7-l') + '</span>')
+kilas = _tukar(kilas, '<span class="hr-ik">' + tile1('bulat', '#FFE3DB', '#FF5436') + '</span>', '<span class="hr-ik">' + ik7('harga', 'ik7 ik7-l') + '</span>')
+_bfk = '<i class="bf-k" aria-hidden="true">' + tile1("bintang", "#FFE3DB", "#FF5436") + '</i>'
+_bfk7 = '<i class="bf-k" aria-hidden="true">' + ik7('koran', 'ik7 ik7-b') + '</i>'
+assert _bfk in berita
+berita = berita.replace(_bfk, _bfk7)
+_foto_b_lama = foto_b
+def foto_b(b, besar=False): return _foto_b_lama(b, besar).replace(_bfk, _bfk7)
+def _sisip(blok, buka, kelas, isi):
+    assert blok.count(buka) == 1, buka
+    tag = re.sub(r'class="([^"]*)"', lambda m: 'class="%s %s"' % (m.group(1), kelas), buka, count=1)
+    return blok.replace(buka, tag + '\n  ' + isi)
+# disiplin: pita abu dan emas dengan satu lingkaran, berujung Bintang
+def _dalam(blok, buka, isi):
+    i = blok.index(buka); j = blok.index('<div class="wrap">', i)
+    tag = re.sub(r'class="([^"]*)"', lambda m: 'class="%s dk7"' % m.group(1), buka, count=1)
+    return blok[:i] + tag + blok[i + len(buka):j] + '<div class="wrap">\n    ' + isi + blok[j + len('<div class="wrap">'):]
+_PITA_DIS = pita7('dk-dis', '0 0 760 160', 'M790 112H520C472 112 446 88 456 60C468 28 518 32 524 66C529 98 486 112 436 112H212A38 38 0 0 1 174 74V72', 'M790 138H470C420 138 400 128 350 128H250', _bt7(174, 38, 26))
+disiplin = _dalam(disiplin, '<section class="sec layar dis27" id="disiplin">', _PITA_DIS)
+# kartu: medali emas Jabar Open 2026 di sudut kotak
+_b_tk = '<img class="dk dk-tk" src="assets/img/medali-emas-besar.webp" alt="" width="620" height="698" loading="lazy" decoding="async">'
+assert kilas.count('<div class="tk-box rv">') == 1
+kilas = kilas.replace('<div class="tk-box rv">', '<div class="tk-box rv">\n      ' + _b_tk, 1)
+# arsip: tiga Ikon Gerak besar di samping judul
+_i_ar = '<div class="dk dk-ikon dk-ar" aria-hidden="true">' + ''.join(ikon(n, 'dk-ik') for n in ('artistik', 'ritmik', 'aerobik')) + '</div>'
+arsip_buka = '<section class="sec layar mist arsip" id="arsip">'
+kilas = _dalam(kilas, arsip_buka, _i_ar)
+# nilai: lima atlet di kanan atas, semboyan di kartu navy
+assert tentang.count('<div class="cause-head rv">') == 1
+tentang = tentang.replace('<div class="cause-head rv">', '<div class="cause-head rv">\n      <img class="dk-tt" src="assets/img/gi/atlet/lima.webp" alt="" width="1100" height="441" loading="lazy" decoding="async">')
+_pola_tt = pola7(4, 3, 27, 'mt-pola7', warna=[('#1A3159', '#223C69'), ('#16294D', '#1F3863'), ('#1F3863', '#182E55')], aksen={(3, 0): ('#13284A', '#E9C46F')}, muat='xMaxYMin slice')
+tentang = re.sub(r'<span class="mt-pola" aria-hidden="true">.*?</span>', lambda m: _pola_tt, tentang, count=1, flags=re.S)
+assert 'mt-pola7' in tentang
+# berita: pita panjang di dasar bagian
+berita = _sisip(berita, re.search(r'<section class="[^"]*" id="berita">', berita).group(0), 'dk7',
+    pita7('dk-br', '0 0 1440 200', 'M-30 120H360C430 120 470 150 540 150H820C872 150 896 122 884 96C870 64 822 70 820 106C818 138 866 150 914 150H1470',
+          'M-30 164H300C380 164 420 186 500 186H1470'))
+# kemitraan: bidang pudar emas, keping abu memudar di sisi kanan
+_pola_mt7 = '<div class="dk dk-mt" aria-hidden="true">' + pola7(6, 8, 41, 'dk-ubin') + '</div>'
+mitra = re.sub(r'<div class="mt-pola28" aria-hidden="true">.*?</div>', lambda m: _pola_mt7, mitra, count=1, flags=re.S)
+assert 'dk-mt' in mitra and 'mt-pola28' not in mitra
+mitra = mitra.replace('class="sec layar mitra27 emas"', 'class="sec layar mitra27 pudar"')
+
+# halaman berita: palet yang sama, pita di daftar, keping di sisi artikel
+_hal_berita_lama = hal_berita
+_POLA_BA = pola7(3, 6, 53, 'dk dk-ba', aksen={(1, 1): ('#13284A', '#E9C46F'), (2, 3): ('#FF5436', '#FFFFFF')})
+def hal_berita(judul, isi, aktif=''):
+    h = _hal_berita_lama(judul, isi, aktif)
+    assert h.count('<body class="gi27 hal-berita">') == 1
+    h = h.replace('<body class="gi27 hal-berita">', '<body class="gi27 pal-jo hal-berita">')
+    if aktif == 'daftar':
+        assert h.count('<section class="sec"><div class="wrap">') == 1
+        return h.replace('<section class="sec"><div class="wrap">', '<section class="sec dk7 bi7"><div class="wrap">\n  ' + _PITA_DIS)
+    assert h.count('<article class="sec ba">') == 1
+    return h.replace('<article class="sec ba">', '<article class="sec ba dk7">' + _POLA_BA)
 
 # menu seragam
 head = re.sub(r'<header class="nav" id="nav">.*?</header>', lambda m: nav_html('beranda', 'beranda'), head, flags=re.S)
