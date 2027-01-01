@@ -406,3 +406,8 @@ body[data-page=hasil]{overflow-x:clip}
 }
 @media (prefers-reduced-motion:reduce){.tm-d,.tm-d>ul,.tm-x .ic{transition:none}}
 .totop{width:44px;height:44px}
+
+/* tab disiplin yang menempel: jarak atas dan bawah yang sama dari menu */
+.htabs{padding-top:10px;box-shadow:0 14px 18px -18px rgba(19,40,74,.35)}
+.hcat{scroll-margin-top:calc(var(--tb) + 70px)}
+.hcat:has(.hcat-h[aria-expanded=true]) h2{top:calc(var(--tb) + 60px)}
