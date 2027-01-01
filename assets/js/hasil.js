@@ -315,32 +315,45 @@
     box();
     const tb = app.querySelector('.htabs'), on = tb.querySelector('[aria-selected=true]');
     if (on) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2;
+    G.garisTab(tb, '[aria-selected=true]');
   }
   function redrawCat(code) {
     const s = document.getElementById('c-' + code), c = R.find((z) => z.code === code); if (!s || !c) return;
     const b = s.querySelector('.hcat-b'), on = open.has(code);
     s.querySelector('.hcat-h').setAttribute('aria-expanded', on); b.hidden = !on; b.innerHTML = on ? catBody(c) : ''; if (on) faces(b);
   }
+  const G = window.GIGerak || { muncul() {}, lipat(el, on, f) { el.hidden = !on; if (f) f(); }, garisTab() {} };
+  const lembut = () => app.querySelectorAll('#cats, .mcols').forEach((x) => G.muncul(x, true));   // hasil saringan muncul lembut, tombolnya sendiri tidak berkedip
   const toCat = (code, smooth) => { const s = document.getElementById('c-' + code); if (s) s.scrollIntoView({ block: 'start', behavior: smooth && !STILL ? 'smooth' : 'auto' }); };
   const STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   document.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s); let b;
     if ((b = g('[data-want]'))) { want = want === b.dataset.want ? '' : b.dataset.want; setWant(); if (want) { const i = app.querySelector('#hq'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center', behavior: STILL ? 'auto' : 'smooth' }); } return; }
-    if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); box(); return; }
+    if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); G.garisTab(b.parentNode, '[aria-selected=true]'); box(); G.muncul(app.querySelector('#tabbox')); return; }
     if ((b = g('[data-open]'))) { const s = window.getSelection && String(window.getSelection()); if (s && !e.target.closest('button')) return; push({ k: b.dataset.open, id: b.dataset.key, pri: q.length > 1 || (tab !== 'medals' && !stack.length) ? null : stack.length ? stack[stack.length - 1].pri : pri, disc: tab === 'medals' && !stack.length && !pri ? mdisc : '' }, b); return; }
     if ((b = g('[data-tm]'))) { const k = b.dataset.tm, on = !tmOpen.has(k); if (on) tmOpen.add(k); else tmOpen.delete(k); b.closest('.tm').classList.toggle('buka', on); b.setAttribute('aria-expanded', String(on)); return; }
-    if ((b = g('[data-toggle]'))) { const c = b.dataset.toggle; if (open.has(c)) open.delete(c); else open.add(c); redrawCat(c); const r = b.getBoundingClientRect(); if (r.top < 60) toCat(c); return; }
-    if ((b = g('[data-full]'))) { const k = b.dataset.full, was = full[k]; full[k] = !was; const s = b.closest('.hcat'); if (s) { redrawCat(s.dataset.cat); if (was) toCat(s.dataset.cat); } else box(true); return; }
-    if ((b = g('[data-fest]'))) { fest[b.dataset.fest] = fest[b.dataset.fest] === b.dataset.m ? '' : b.dataset.m; redrawCat(b.dataset.fest); return; }
-    if ((b = g('[data-chip]'))) { chip = b.dataset.chip; const S = catsShown(); if (chip && S.length === 1) open.add(S[0].code); box(true); return; }
-    if ((b = g('[data-mdisc]'))) { mdisc = b.dataset.mdisc; box(true); return; }
-    if (g('[data-reset]')) { chip = ''; club = ''; box(true); return; }
+    if ((b = g('[data-toggle]'))) {
+      const c = b.dataset.toggle, s = document.getElementById('c-' + c), bd = s && s.querySelector('.hcat-b');
+      const nb = (document.querySelector('header.nv, .topbar') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
+      if (open.has(c)) {
+        open.delete(c); b.setAttribute('aria-expanded', 'false');
+        // kepala kategori sedang menempel di atas (isi sudah tergulir jauh): tutup langsung dan kembali ke kepalanya, supaya halaman tidak melompat
+        if (!bd || s.getBoundingClientRect().top < nb) { redrawCat(c); toCat(c); G.muncul(s, true); }
+        else G.lipat(bd, false, () => redrawCat(c));
+      } else { open.add(c); redrawCat(c); G.lipat(bd, true); }
+      return;
+    }
+    if ((b = g('[data-full]'))) { const k = b.dataset.full, was = full[k]; full[k] = !was; const s = b.closest('.hcat'); if (s) { redrawCat(s.dataset.cat); if (was) toCat(s.dataset.cat); G.muncul(s.querySelector('.hcat-b'), true); } else { box(true); lembut(); } return; }
+    if ((b = g('[data-fest]'))) { fest[b.dataset.fest] = fest[b.dataset.fest] === b.dataset.m ? '' : b.dataset.m; redrawCat(b.dataset.fest); { const z = document.getElementById('c-' + b.dataset.fest); if (z) G.muncul(z.querySelector('.hcat-b'), true); } return; }
+    if ((b = g('[data-chip]'))) { chip = b.dataset.chip; const S = catsShown(); if (chip && S.length === 1) open.add(S[0].code); box(true); lembut(); return; }
+    if ((b = g('[data-mdisc]'))) { mdisc = b.dataset.mdisc; box(true); lembut(); return; }
+    if (g('[data-reset]')) { chip = ''; club = ''; box(true); lembut(); return; }
     if (g('.totop')) { window.scrollTo({ top: 0, behavior: STILL ? 'auto' : 'smooth' }); }
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.name === 'mt') { pri = el.value === '1'; if (pri) mdisc = ''; box(true); } else if (el.name === 'ms') { mside = el.value; app.querySelector('.mcols').dataset.side = mside; } else if (el.dataset.view) { view[el.dataset.view] = el.value; redrawCat(el.dataset.view); const n = document.querySelector(`[data-view="${el.dataset.view}"][value="${el.value}"]`); if (n) n.focus({ preventScroll: true }); } else if (el.id === 'fclub') { club = el.value; if (club) catsShown().forEach((c) => open.add(c.code)); box(true); } else if (el.id === 'fcat' && el.value) { const c = el.value; chip = ''; club = ''; open.clear(); open.add(c); box(); toCat(c, true); }
+    if (el.name === 'mt') { pri = el.value === '1'; if (pri) mdisc = ''; box(true); lembut(); const n = app.querySelector('input[name=mt]:checked'); if (n) n.focus({ preventScroll: true }); } else if (el.name === 'ms') { mside = el.value; app.querySelector('.mcols').dataset.side = mside; lembut(); } else if (el.dataset.view) { view[el.dataset.view] = el.value; redrawCat(el.dataset.view); { const z = document.getElementById('c-' + el.dataset.view); if (z) G.muncul(z.querySelector('.hcat-b table, .hcat-b .tw, .hcat-b') , true); } const n = document.querySelector(`[data-view="${el.dataset.view}"][value="${el.value}"]`); if (n) n.focus({ preventScroll: true }); } else if (el.id === 'fclub') { club = el.value; if (club) catsShown().forEach((c) => open.add(c.code)); box(true); lembut(); } else if (el.id === 'fcat' && el.value) { const c = el.value; chip = ''; club = ''; open.clear(); open.add(c); box(); toCat(c, true); }
   });
 
   // ---------- jendela rincian (tombol Kembali di ponsel menutup satu tingkat) ----------
@@ -460,19 +473,18 @@
     if (/^#(MAG|WAG|RG|AER|medals)$/.test(location.hash)) tab = location.hash.slice(1);
     if (/^#(kartu|grid)$/.test(location.hash)) want = location.hash === '#grid' ? 'grid' : 'card';   // dari hero beranda
     history.replaceState(null, '', location.href);
-    // hasil sudah final: tampilkan dulu salinan yang tersimpan di peramban, lalu periksa ke server di latar belakang
-    const CK = 'jo26-hasil-1';
-    const ambil = () => Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]);
+    // Hasil sudah final dan dibekukan: halaman membaca satu berkas tetap (assets/data/hasil-2026.json), bukan basis data.
+    // Berkas dibuat ulang dengan: python3 tools/gi-2027/bekukan_hasil.py (lihat keterangan di berkas itu).
+    // Bila berkas tidak bisa diambil, halaman kembali bertanya ke basis data seperti dulu.
+    const BEKU = 'assets/data/hasil-2026.json?v=675c052163';
     const pakai = (res, cfg, tr) => { R = res; TR = tr || []; K = cfg.registration.team_counting || 4; window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d])); };
-    let lama = null, simpanan = null;
-    try { lama = localStorage.getItem(CK); simpanan = lama && JSON.parse(lama); if (!simpanan || !Array.isArray(simpanan.r) || !simpanan.c || !simpanan.c.disciplines) simpanan = null; } catch (e) { simpanan = null; }
-    const segar = ([res, cfg, tr]) => { const baru = JSON.stringify({ r: res, c: cfg, t: tr || [] }); if (baru === lama) return false; lama = baru; try { localStorage.setItem(CK, baru); } catch (e) { try { localStorage.removeItem(CK); } catch (e2) {} } pakai(res, cfg, tr); return true; };
-    if (simpanan) {
-      try { pakai(simpanan.r, simpanan.c, simpanan.t); } catch (e) { simpanan = null; }
-    }
-    if (simpanan) ambil().then((x) => { if (segar(x)) { index(); if (!stack.length) render(); } }).catch(() => {});
+    try { localStorage.removeItem('jo26-hasil-1'); } catch (e) {}   // salinan lama di peramban tidak dipakai lagi
+    let beku = null;
+    try { const f = await fetch(BEKU, { credentials: 'same-origin' }); if (f.ok) beku = await f.json(); } catch (e) { beku = null; }
+    if (beku && Array.isArray(beku.r) && beku.c && beku.c.disciplines) pakai(beku.r, beku.c, beku.t);
     else {
-      try { segar(await ambil()); } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+      try { const x = await Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]); pakai(x[0], x[1], x[2]); }
+      catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
     }
     index(); render(); if (want && window.matchMedia('(hover:hover)').matches) app.querySelector('#hq').focus({ preventScroll: true }); JO.onLang(() => { render(); if (stack.length) paint(); });
     const up = document.createElement('button'); up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', t('h_top')); up.innerHTML = ic.chev; document.body.appendChild(up);

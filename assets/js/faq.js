@@ -38,6 +38,7 @@
     const box = document.getElementById('faq-box');
     const w = window.JOFaq.mount(box, {
       lang: JO.lang, mode: 'page',
+      onRender: (b) => { if (window.GIGerak) window.GIGerak.semuaRinci(b); },
       onReady: (has) => {
         if (has === false) box.innerHTML = `<p class="note info" style="margin:0">${esc(t('f_empty'))}</p>`;
         try { sessionStorage.setItem('jo26-faq', has ? '1' : '0'); } catch (e) {}

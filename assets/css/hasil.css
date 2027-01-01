@@ -411,3 +411,7 @@ body[data-page=hasil]{overflow-x:clip}
 .htabs{padding-top:10px;box-shadow:0 14px 18px -18px rgba(19,40,74,.35)}
 .hcat{scroll-margin-top:calc(var(--tb) + 70px)}
 .hcat:has(.hcat-h[aria-expanded=true]) h2{top:calc(var(--tb) + 60px)}
+
+/* gerak: garis tab meluncur ke tab terpilih, bukan berpindah seketika */
+.htabs button[aria-selected="true"]{border-color:transparent}
+.htabs .g-garis{height:3px;background:var(--blue)}

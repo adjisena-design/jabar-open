@@ -196,16 +196,88 @@
     mw.addEventListener('touchstart', () => mw.classList.add('henti'), { passive: true });
     mw.addEventListener('touchend', () => setTimeout(() => { if (!fv.open) mw.classList.remove('henti'); }, 1200), { passive: true });
   }
-  [fv, td].forEach((d) => {
+  [fv, td, $('#ts')].forEach((d) => {
     if (!d) return;
     d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-tutup]')) tutup(d); });
     d.addEventListener('cancel', (ev) => { ev.preventDefault(); tutup(d); });
   });
 
+  // ---------- arsip: kartu melebar dari tempatnya dan kembali ke sana; kartu lain bergeser halus, tidak melompat ----------
+  (() => {
+    const wadah = $('.ar-lipat'); if (!wadah) return;
+    const ks = $$(':scope > .ar-d', wadah);
+    const E = 'cubic-bezier(.16,1,.3,1)', MS = 520;
+    const kotak = () => ks.map((d) => d.getBoundingClientRect());
+    const anak = (d) => [...d.children].filter((c) => c.tagName !== 'SUMMARY');
+    const bersih = (d) => { ['height', 'width', 'justifySelf', 'zIndex', 'position'].forEach((k) => { d.style[k] = ''; }); anak(d).forEach((c) => { c.style.width = ''; c.style.maxWidth = ''; }); };
+    const geserLain = (F, T) => { const L = kotak(); ks.forEach((d, i) => { if (d === T) return; const dx = F[i].left - L[i].left, dy = F[i].top - L[i].top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) d.animate({ transform: ['translate(' + dx + 'px,' + dy + 'px)', 'none'] }, { duration: MS, easing: E }); }); return L; };
+    ks.forEach((T, i) => {
+      const sum = $(':scope > summary', T);
+      sum.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        if (T._gerak) return;                                   // satu gerak selesai dulu
+        const buka = !T.open;
+        if (diam || typeof T.animate !== 'function') { T.open = buka; return; }
+        const F = kotak(), tepi = T.offsetHeight - T.clientHeight;
+        let keH, keW;
+        if (buka) {
+          T.open = true;
+          keH = T.offsetHeight; keW = T.offsetWidth;
+          anak(T).forEach((c) => { c.style.width = c.offsetWidth + 'px'; c.style.maxWidth = 'none'; });
+        } else {
+          anak(T).forEach((c) => { c.style.width = c.offsetWidth + 'px'; c.style.maxWidth = 'none'; });
+          T.classList.add('menutup');
+          keW = T.offsetWidth; keH = sum.offsetHeight + tepi;
+        }
+        T.style.height = F[i].height + 'px';
+        const L = geserLain(F, T);
+        const kanan = buka ? F[i].left > L[i].left + 1 : L[i].left > F[i].left + 1;
+        T.style.justifySelf = kanan ? 'end' : 'start'; T.style.position = 'relative'; T.style.zIndex = '2';
+        const dx = kanan ? F[i].right - L[i].right : F[i].left - L[i].left, dy = F[i].top - L[i].top;
+        const a = T.animate({ width: [F[i].width + 'px', keW + 'px'], height: [F[i].height + 'px', keH + 'px'], transform: ['translate(' + dx + 'px,' + dy + 'px)', 'none'] }, { duration: MS, easing: E });
+        const pudar = anak(T).map((c) => c.animate(buka ? { opacity: [0, 1], transform: ['translateY(-8px)', 'none'] } : { opacity: [1, 0] }, { duration: buka ? 420 : 200, delay: buka ? 110 : 0, easing: 'ease-out', fill: 'both' }));
+        T._gerak = a;
+        a.onfinish = a.oncancel = () => { T._gerak = null; if (!buka) T.open = false; T.classList.remove('menutup'); bersih(T); pudar.forEach((x) => x.cancel()); };
+      });
+    });
+  })();
+
   // ---------- permintaan menurunkan foto ----------
   // tautan surel siap kirim; tombol di penampil foto tetap membuka formulir
   const suratTurun = () => $$('a[data-turun]').forEach((a) => { a.href = en() ? a.dataset.hrefEn : a.dataset.hrefId; });
   suratTurun(); document.addEventListener('gi-bahasa', suratTurun);
+  // Di komputer tautan surel sering tidak membuka apa pun (tidak ada aplikasi email). Di sana tautan membuka jendela kecil:
+  // tulis di Gmail, buka aplikasi email, atau salin pesannya. Di ponsel tautan tetap langsung membuka aplikasi email.
+  const ts = $('#ts');
+  if (ts) {
+    const urai = (href) => { const m = /^mailto:([^?]*)\?subject=([^&]*)&body=(.*)$/.exec(href) || []; return { ke: decodeURIComponent(m[1] || ''), judul: decodeURIComponent(m[2] || ''), isi: decodeURIComponent(m[3] || '') }; };
+    const aman = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const isiTs = () => {
+      const a = $('a[data-turun]'); if (!a) return; const u = urai(a.href);
+      $('#ts-a').textContent = u.ke;
+      $('#ts-isi').innerHTML = aman(u.isi).replace(/\([^()a-z]*[A-Z][^()a-z]*\)/g, '<b>$&</b>');
+      $('#ts-app').href = a.href;
+      $('#ts-gmail').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(u.ke) + '&su=' + encodeURIComponent(u.judul) + '&body=' + encodeURIComponent(u.isi);
+      ts._teks = u.isi; ts._ke = u.ke; ts._judul = u.judul;
+    };
+    document.addEventListener('gi-bahasa', () => { if (ts.open) isiTs(); });
+    $$('a[data-turun]').forEach((a) => a.addEventListener('click', (ev) => {
+      if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return;   // layar sentuh: langsung aplikasi email
+      ev.preventDefault(); isiTs(); buka(ts, a);
+    }));
+    const sl = $('#ts-salin');
+    sl.addEventListener('click', async () => {
+      const teks = (en() ? 'To: ' : 'Kepada: ') + ts._ke + '\n' + (en() ? 'Subject: ' : 'Judul: ') + ts._judul + '\n\n' + ts._teks;
+      let ok = false;
+      try { await navigator.clipboard.writeText(teks); ok = true; } catch (e) {
+        const t = document.createElement('textarea'); t.value = teks; t.style.position = 'fixed'; t.style.opacity = '0'; ts.appendChild(t); t.select();
+        try { ok = document.execCommand('copy'); } catch (x) {} t.remove();
+      }
+      if (!ok) { const r = document.createRange(); r.selectNodeContents($('#ts-isi')); const g = getSelection(); g.removeAllRanges(); g.addRange(r); return; }
+      const lama = sl.textContent; sl.textContent = en() ? sl.dataset.salinEn : sl.dataset.salin; sl.classList.add('ok');
+      setTimeout(() => { sl.textContent = en() ? sl.dataset.en : sl.dataset.idn || lama; sl.classList.remove('ok'); }, 2200);
+    });
+  }
   $$('button[data-turun]').forEach((b) => b.addEventListener('click', () => bukaTurun(b, '')));
   const bh = $('#bh');
   if (bh) {
@@ -255,6 +327,8 @@
   }
 
   // ---------- terima kasih: data nama dimuat saat bagian ini mendekat ----------
+  // daftar nama per huruf dibuat belakangan oleh terima-kasih.js: tiap lipatannya ikut buka-tutup halus
+  { const lt = $('#letters'); if (lt && window.GIGerak && window.MutationObserver) new MutationObserver(() => window.GIGerak.semuaRinci(lt)).observe(lt, { childList: true }); }
   const tk = $('#terima-kasih'); let tkMuat = false;
   function muatTK() {
     if (tkMuat) return; tkMuat = true;

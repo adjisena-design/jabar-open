@@ -68,13 +68,14 @@ def chip(svg=ARROW): return '<i class="cp" aria-hidden="true">%s</i>' % svg
 
 # ---------- menu seragam (1 Jan 2027): satu sumber untuk beranda, berita, dan halaman lain ----------
 # (kunci, tujuan, Indonesia, Inggris). Tujuan yang diawali # adalah bagian beranda.
-MENU_KIRI = [('beranda', '#top', 'Beranda', 'Home'), ('disiplin', '#disiplin', 'Disiplin', 'Disciplines'), ('berita', 'berita/', 'Berita', 'News')]
+# urutan butir mengikuti urutan bagian di beranda, supaya pil menu selalu bergerak searah saat halaman digulir
+MENU_KIRI = [('beranda', '#top', 'Beranda', 'Home'), ('disiplin', '#disiplin', 'Disiplin', 'Disciplines')]
 MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'hasil.html', 'Hasil', 'Results'),
            ('kartu', 'hasil.html#kartu', 'Kartu Prestasi', 'Achievement card'), ('atlet', 'atlet.html', 'Atlet', 'Athletes'),
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
-MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101g"
+MENU_KANAN = [('berita', 'berita/', 'Berita', 'News'), ('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
+NAV_V = "0101h"
 # ikon umum untuk tiap butir laci Jabar Open 2026 (garis, 24x24)
 NAV_IK = {
     'kilas': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
@@ -197,7 +198,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101g">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101h">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -489,7 +490,7 @@ def kat_blok(k, idn, en, n, c):
     for g, isi in KAT[k]:
         grup += '<div class="kg"><b data-en="%s">%s</b><ul>%s</ul></div>' % (e(en_kat(g)), g, ''.join(
             '<li><span data-en="%s">%s</span><i>%s</i></li>' % (e(en_kat(a)), a, n2 if n2 else '–') for a, n2 in isi))
-    return f'''<details class="ar-d"><summary><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><small>{c} {t('kategori', 'categories')} · {n} {t('atlet', 'athletes')}</small><i class="tog" aria-hidden="true"></i></summary>
+    return f'''<details class="ar-d" data-anim="1"><summary><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><small>{c} {t('kategori', 'categories')} · {n} {t('atlet', 'athletes')}</small><i class="tog" aria-hidden="true"></i></summary>
           <div class="kgs">{grup}</div>
           <p class="ar-cat"><span data-en="The number is athletes who competed (pairs for mixed pair). A dash means the category was opened without entries.">Angka adalah jumlah atlet yang tampil (pasangan untuk pasangan campuran). Tanda strip berarti kategori dibuka tanpa peserta.</span> <a href="hasil.html#{k}" data-en="See the results">Lihat hasilnya</a></p>
         </details>'''
@@ -622,7 +623,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101g"></script>
+<script src="assets/js/gi-2027.js?v=0101h"></script>
 </body>
 </html>
 '''
@@ -693,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="apple-touch-icon" href="../assets/img/gi/ikon/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101g">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101h">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -705,7 +706,7 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101g"></script>
+<script src="../assets/js/gi-berita.js?v=0101h"></script>
 <script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>
@@ -823,9 +824,9 @@ hub = f'''
 # momen: latar navy, terus bergerak, satu layar
 hari = ''.join(f'''<a class="bh-h" href="{DRV}{fo}" target="_blank" rel="noopener"><small>{t('Hari', 'Day')} {h}</small><b data-en="{e(den.split("'")[0].replace('Men', 'Artistic').replace('Women', 'Artistic'))}">{did.split(' ')[0]}</b></a>''' for h, tid, ten, did, den, ft, fo in DAYS)
 _sub = 'Permintaan menurunkan foto'
-_isi = 'Halo Gimnastik Indonesia Jawa Barat,\n\nSaya meminta foto berikut diturunkan dari situs.\n\nNama atlet di foto: \nNama saya dan hubungan dengan atlet: \nNomor WhatsApp untuk verifikasi: \nLetak foto (bagian situs, hari ke berapa, atau tautan): \n\nTerima kasih.'
+_isi = '(LENGKAPI SEMUA BAGIAN DALAM KURUNG, LALU HAPUS BARIS INI SEBELUM MENGIRIM)\n\nHalo Gimnastik Indonesia Jawa Barat,\n\nSaya meminta foto berikut diturunkan dari situs.\n\nNama atlet di foto: (NAMA ATLET)\nNama saya dan hubungan dengan atlet: (NAMA ANDA, MISALNYA ORANG TUA ATAU PELATIH)\nNomor WhatsApp untuk verifikasi: (NOMOR WHATSAPP ANDA)\nLetak foto: (HARI KE BERAPA ATAU TAUTAN FOTO)\nPosisi atlet di foto: (MISALNYA KIRI, TENGAH, ATAU WARNA BAJU)\n\nTerima kasih.'
 _sub_en = 'Photo removal request'
-_isi_en = 'Hello Gimnastik Indonesia Jawa Barat,\n\nPlease remove the following photo from the site.\n\nAthlete in the photo: \nMy name and relation to the athlete: \nWhatsApp number for verification: \nWhere the photo appears (section, which day, or link): \n\nThank you.'
+_isi_en = '(FILL IN EVERY PART IN BRACKETS, THEN DELETE THIS LINE BEFORE SENDING)\n\nHello Gimnastik Indonesia Jawa Barat,\n\nPlease remove the following photo from the site.\n\nAthlete in the photo: (ATHLETE NAME)\nMy name and relation to the athlete: (YOUR NAME, FOR EXAMPLE PARENT OR COACH)\nWhatsApp number for verification: (YOUR WHATSAPP NUMBER)\nWhere the photo appears: (WHICH DAY OR THE PHOTO LINK)\nWhere the athlete is in the photo: (FOR EXAMPLE LEFT, CENTRE, OR SHIRT COLOUR)\n\nThank you.'
 from urllib.parse import quote as _q
 def _mailto(su, isi): return 'mailto:' + EMAIL + '?subject=' + _q(su) + '&body=' + _q(isi)
 momen = f'''
@@ -951,14 +952,14 @@ arsip = f'''
     </dl>
     <div class="ar-lipat rv d1">
       {''.join(kat_blok(*d) for d in DISC)}
-      <details class="ar-d"><summary><span class="hr-ik">{tile1('balok', '#FFE3DB', '#13284A')}</span><b data-en="Agenda 2026">Agenda 2026</b><small data-en="12–20 December">12–20 Desember</small><i class="tog" aria-hidden="true"></i></summary>
+      <details class="ar-d" data-anim="1"><summary><span class="hr-ik">{tile1('balok', '#FFE3DB', '#13284A')}</span><b data-en="Agenda 2026">Agenda 2026</b><small data-en="12–20 December">12–20 Desember</small><i class="tog" aria-hidden="true"></i></summary>
         <div class="ags">
           {ag('12–15', 'Artistik Putra dan Putri', "Men's and Women's Artistic", [('Sab, 12', 'Sat, 12', 'Podium training, 4 sesi', 'Podium training, 4 sessions'), ('Min, 13', 'Sun, 13', 'Kompetisi, sesi 1–3', 'Competition, sessions 1–3'), ('Sen, 14', 'Mon, 14', 'Kompetisi, sesi 4–6', 'Competition, sessions 4–6'), ('Sel, 15', 'Tue, 15', 'Kompetisi, sesi 7–9', 'Competition, sessions 7–9')])}
           {ag('16–18', 'Ritmik', 'Rhythmic', [('Rab, 16', 'Wed, 16', 'Podium training dan rapat juri', 'Podium training and judges meeting'), ('Kam, 17', 'Thu, 17', 'KU 9–10, KU 5–6, KU 11–12', 'KU 9–10, KU 5–6, KU 11–12'), ('Jum, 18', 'Fri, 18', 'KU 7–8 dan Junior', 'KU 7–8 and Junior')])}
           {ag('19–20', 'Aerobik', 'Aerobic', [('Sab, 19', 'Sat, 19', 'Latihan resmi dan technical meeting', 'Official training and technical meeting'), ('Min, 20', 'Sun, 20', 'Pembukaan, pertandingan, penyerahan medali', 'Opening, competition, medal ceremony')])}
         </div>
       </details>
-      <details class="ar-d"><summary><span class="hr-ik">{tile1('bulat', '#FFE3DB', '#FF5436')}</span><b data-en="2026 entry fees">Biaya pendaftaran 2026</b><small data-en="for reference">sebagai acuan</small><i class="tog" aria-hidden="true"></i></summary>
+      <details class="ar-d" data-anim="1"><summary><span class="hr-ik">{tile1('bulat', '#FFE3DB', '#FF5436')}</span><b data-en="2026 entry fees">Biaya pendaftaran 2026</b><small data-en="for reference">sebagai acuan</small><i class="tog" aria-hidden="true"></i></summary>
         <ul class="ar-biaya">{''.join('<li><span><b data-en="%s">%s</b>%s</span><strong>%s</strong></li>' % (e(en), idn, ('<small data-en="%s">%s</small>' % (e(cen), cid)) if cid else '', rp) for idn, en, cid, cen, rp in BIAYA)}</ul>
         <p class="ar-cat" data-en="Jabar Open 2026 fees, per athlete unless stated. Registration closed on 30 November 2026.">Biaya Jabar Open 2026, per atlet kecuali disebutkan lain. Pendaftaran ditutup 30 November 2026.</p>
       </details>
@@ -1219,12 +1220,51 @@ def hal_berita(judul, isi, aktif=''):
     assert h.count('<article class="sec ba">') == 1
     return h.replace('<article class="sec ba">', '<article class="sec ba dk7">' + _POLA_BA)
 
+# ================= REVISI KESEMBILAN =================
+# kaki: logo sama besar, tautan jadi tombol terpisah dengan ikon umum, kredit sejajar dengan tombol di atasnya dan tombol konsol
+IK9 = dict(NAV_IK)
+IK9['berita'] = IK7['koran']
+IK9['mitra'] = '<path d="M11 7.5L8.6 5.8a2 2 0 0 0-2.4.1L3 8.5v6l2 1.5"/><path d="M13 7.5l2.4-1.7a2 2 0 0 1 2.4.1L21 8.5v6l-2.2 1.7"/><path d="M5 16l4.2 3.3a2 2 0 0 0 2.5 0l1-.8M11 7.5l-2.6 2.6a1.6 1.6 0 0 0 2.3 2.3L12 11l6.8 5.2"/>'
+def _ik9(n): return '<svg class="k28-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">%s</svg>' % IK9[n]
+_NAV9 = [('hasil', 'hasil.html', 'Hasil', 'Results'), ('kartu', 'hasil.html#kartu', 'Kartu prestasi', 'Achievement card'), ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'),
+         ('atlet', 'atlet.html', 'Atlet', 'Athletes'), ('berita', 'berita/', 'Berita', 'News'), ('mitra', '#mitra', 'Kemitraan', 'Partnership'), ('arsip', '#arsip', 'Arsip 2026', '2026 archive')]
+_kaki9_lama = re.search(r'<div class="k28-bar">.*?<div class="k28-bawah">.*?</a></div>\n', footer, flags=re.S).group(0)
+assert _kaki9_lama.count('f-console') == 1 and _kaki9_lama.count('k28-kr') == 1
+_kredit9 = re.search(r'<span class="k28-kr">.*</span>(?=<a class="f-console")', _kaki9_lama, flags=re.S).group(0)
+_konsol9 = re.search(r'<a class="f-console".*?</a>', _kaki9_lama, flags=re.S).group(0)
+_kaki9 = f"""<div class="k28-kaki">
+      <div class="k28-logo"><img class="k28-kg" src="assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240" loading="lazy"><img class="jo" src="assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246" loading="lazy"></div>
+      <nav class="k28-nav" aria-label="Tautan">{''.join(f'<a href="{h}">{_ik9(k)}<span data-en="{e(en)}">{idn}</span></a>' for k, h, idn, en in _NAV9)}</nav>
+      <span class="k28-cp">© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
+      <div class="k28-kanan">{_kredit9}{_konsol9}</div>
+    </div>
+"""
+footer = footer.replace(_kaki9_lama, _kaki9)
+
+# permintaan menurunkan foto di komputer: jendela kecil dengan pilihan Gmail, aplikasi email, atau salin (tidak bergantung pada aplikasi email)
+_ts = f"""<dialog class="td ts" id="ts" aria-labelledby="ts-j">
+  <div class="td-in">
+    <div class="hd"><h3 id="ts-j" data-en="Ask for a photo to be removed">Minta foto diturunkan</h3><button class="x" type="button" data-tutup aria-label="Tutup">×</button></div>
+    <p class="td-p"><span data-en="Send this message to">Kirim pesan ini ke</span> <b id="ts-a"></b>. <span data-en="Fill in the parts in CAPITALS inside brackets first.">Lengkapi dulu bagian berhuruf KAPITAL di dalam kurung.</span></p>
+    <pre class="ts-isi" id="ts-isi" tabindex="0"></pre>
+    <div class="ts-aksi">
+      <a class="btn btn-utama" id="ts-gmail" target="_blank" rel="noopener"><span data-en="Write in Gmail">Tulis di Gmail</span>{chip(OUT)}</a>
+      <a class="btn btn-ghost" id="ts-app"><span data-en="Open my email app">Buka aplikasi email</span></a>
+      <button class="btn btn-ghost" type="button" id="ts-salin" data-en="Copy the message" data-salin="Pesan disalin" data-salin-en="Message copied">Salin pesan</button>
+    </div>
+  </div>
+</dialog>
+"""
+assert kilas.count('<dialog class="td" id="td"') + footer.count('<dialog class="td" id="td"') + momen.count('<dialog class="td" id="td"') >= 0
+
 # menu seragam
 head = re.sub(r'<header class="nav" id="nav">.*?</header>', lambda m: nav_html('beranda', 'beranda'), head, flags=re.S)
 head = head.replace('</head>', '<link rel="stylesheet" href="assets/css/gi-nav.css?v=%s">\n</head>' % NAV_V, 1)
 footer = footer.replace('<script src="assets/js/gi-2027.js', '<script src="assets/js/gi-nav.js?v=%s"></script>\n<script src="assets/js/gi-2027.js' % NAV_V, 1)
 tulis_nav_js()
 html = head + hero + disiplin + kilas + jeda + '\n' + tentang + '\n' + berita + mitra + footer
+assert html.count('<dialog class="td" id="td"') == 1
+html = html.replace('<dialog class="td" id="td"', _ts + '<dialog class="td" id="td"')
 for bad in ('deco/', 'juri.html', 'paket Gold', 'penutupan-awal', 'zoom.us', 'btn-gold', 'h27-kick', 'class="eyebrow"', 'class="no"'):
     assert bad not in html, bad
 (R / 'index.html').write_text(html)

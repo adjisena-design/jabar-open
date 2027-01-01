@@ -10,8 +10,8 @@ import path from 'node:path';
 const kode = process.env.GI_KODE; const out = process.argv[2]; const sub = process.argv[3] || 'baru';
 if (!kode || !out) { console.error('GI_KODE dan folder keluaran wajib ada'); process.exit(1); }
 const ITER = 600000;
-const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-nav.css', 'assets/css/gi-app.css', 'assets/css/hasil.css', 'assets/js/gi-2027.js', 'assets/js/gi-nav.js', 'assets/js/gi-berita.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/doc/proposal-kemitraan-gi-jawa-barat.pdf', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
-const DIRS = ['assets/img/gi', 'assets/fonts'];
+const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-nav.css', 'assets/css/gi-app.css', 'assets/css/hasil.css', 'assets/js/gi-2027.js', 'assets/js/gi-nav.js', 'assets/js/gi-berita.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/js/faq.js', 'assets/js/faq-widget.js', 'assets/doc/proposal-kemitraan-gi-jawa-barat.pdf', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
+const DIRS = ['assets/img/gi', 'assets/fonts', 'assets/data'];
 const AKAR = ['hasil', 'status', 'startlist', 'atlet', 'faq', 'verifikasi', 'daftar', 'massal', 'susulan', 'pulih', 'musik', 'venue'];
 const HALAMAN = ['index.html', ...AKAR.map((n) => n + '.html'), ...fs.readdirSync('berita').filter((f) => f.endsWith('.html')).map((f) => 'berita/' + f)];
 const b64 = (u) => Buffer.from(u).toString('base64');
@@ -32,7 +32,7 @@ function ubahJs(s) {
   for (const n of AKAR) s = s.replaceAll('${base}' + n + '.html', '${base}' + sub + '/' + n + '.html');
   s = s.replaceAll('%B%index.html', '%B%' + sub + '/').replaceAll('%B%berita/', '%B%' + sub + '/berita/');
   for (const n of AKAR) s = s.replaceAll('%B%' + n + '.html', '%B%' + sub + '/' + n + '.html');
-  return s.replaceAll("'assets/img/gi/", `'${sub}/assets/img/gi/`).replaceAll("'assets/video/hero-2027'", `'${sub}/assets/video/hero-2027'`)
+  return s.replaceAll("'assets/img/gi/", `'${sub}/assets/img/gi/`).replaceAll("'assets/data/", `'${sub}/assets/data/`).replaceAll("'assets/video/hero-2027'", `'${sub}/assets/video/hero-2027'`)
     .replaceAll("'assets/js/terima-kasih.js", `'${sub}/assets/js/terima-kasih.js`)
     .replaceAll("['index.html', 'nav_home']", `['${sub}/', 'nav_home']`).replaceAll("['index.html#momen'", `['${sub}/#momen'`).replaceAll("['berita/', 'nav_news']", `['${sub}/berita/', 'nav_news']`).replaceAll("['hasil.html', 'nav_results']", `['${sub}/hasil.html', 'nav_results']`)
     .replaceAll('${base}index.html#', '${base}' + sub + '/#').replaceAll('href="${base}index.html"', 'href="${base}' + sub + '/"')
