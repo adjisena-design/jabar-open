@@ -283,6 +283,12 @@ async function rpcGuarded(fn, args, retried) {
     const links = g ? [['index.html', 'nav_home'], ['index.html#momen', 'nav_moments'], ['berita/', 'nav_news'], ['hasil.html', 'nav_results'], ['atlet.html', 'nav_athletes'], ['verifikasi.html', 'footer_verify']].concat(['startlist.html', 'status.html'].includes(active) ? [[active, active === 'status.html' ? 'nav_status' : 'nav_startlist']] : [])
       : [['index.html', 'nav_home'], ['daftar.html', 'nav_register'], ['status.html', 'nav_status'], ['startlist.html', 'nav_startlist'], ['atlet.html', 'nav_athletes'], ['hasil.html', 'nav_results']];
     const tail = g ? `<a href="${base}index.html#mitra" data-i18n="nav_partner"></a><a href="${base}index.html#kontak" data-i18n="nav_contact"></a>` : '';
+    // halaman bergaya 2027 memakai menu seragam (assets/js/gi-nav.js), sama persis dengan beranda dan berita
+    if (g && window.GINav) {
+      const nv = window.GINav.pasang(base);
+      nv.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+      return;
+    }
     const h = document.createElement('header');
     h.className = 'topbar';
     h.innerHTML = `<div class="topbar-in">

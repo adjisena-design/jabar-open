@@ -66,6 +66,42 @@ _AST = '<svg class="ast" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6v
 AST = '<span class="jo-t" role="img" aria-label="Jabar Open 2026">' + _AST + '<img class="jt-w" src="assets/img/brand/jabar-open.webp" alt="" width="360" height="246" loading="lazy"><img class="jt-p" src="assets/img/brand/jabar-open-white.webp" alt="" width="600" height="409" loading="lazy"></span>'
 def chip(svg=ARROW): return '<i class="cp" aria-hidden="true">%s</i>' % svg
 
+# ---------- menu seragam (1 Jan 2027): satu sumber untuk beranda, berita, dan halaman lain ----------
+# (kunci, tujuan, Indonesia, Inggris). Tujuan yang diawali # adalah bagian beranda.
+MENU_KIRI = [('beranda', '#top', 'Beranda', 'Home'), ('disiplin', '#disiplin', 'Disiplin', 'Disciplines'), ('berita', 'berita/', 'Berita', 'News')]
+MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'hasil.html', 'Hasil', 'Results'),
+           ('kartu', 'hasil.html#kartu', 'Kartu Prestasi', 'Achievement card'), ('atlet', 'atlet.html', 'Atlet', 'Athletes'),
+           ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
+           ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
+MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
+NAV_V = "0101c"
+
+def nav_html(mode, aktif=''):
+    """mode: 'beranda' (tautan bagian tetap #...), 'berita' (satu folder lebih dalam), 'js' (awalan %B% diisi saat halaman dibuka)."""
+    B = {'beranda': '', 'berita': '../', 'js': '%B%'}[mode]
+    def ke(h):
+        if h.startswith('#'):
+            return h if mode == 'beranda' else B + 'index.html' + ('' if h == '#top' else h)
+        return B + h
+    def cur(k): return ' aria-current="page"' if k == aktif else ''
+    def a(k, h, idn, en, cls='nv-a'):
+        return '<a class="%s" data-k="%s" href="%s"%s%s>%s</a>' % (cls, k, ke(h), cur(k), '' if idn == en else ' data-en="%s"' % e(en), idn)
+    tanda = ('<span class="nv-jt" aria-hidden="true">' + _AST.replace(' class="ast"', '')
+             + '<img class="w" src="%sassets/img/brand/jabar-open.webp" alt="" width="360" height="246"><img class="p" src="%sassets/img/brand/jabar-open-white.webp" alt="" width="600" height="409"></span>' % (B, B))
+    laci = ('<div class="nv-grp"><button class="nv-a nv-t" type="button" aria-expanded="false" aria-controls="nv-jo"><span>Jabar Open 2026</span>' + tanda
+            + '<svg class="nv-c" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+            + '<div class="nv-drop" id="nv-jo"><div class="nv-drop-in">' + ''.join(a(*m, cls='nv-d') for m in MENU_JO) + '</div></div></div>')
+    return ('<header class="nv" id="nav"><div class="nv-in">'
+            + '<a class="nv-logo" href="%s" aria-label="Gimnastik Indonesia Jawa Barat"><img src="%sassets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>' % (ke('#top'), B)
+            + '<nav class="nv-menu" id="nav-links" aria-label="Menu utama">' + ''.join(a(*m) for m in MENU_KIRI) + laci + ''.join(a(*m) for m in MENU_KANAN) + '</nav>'
+            + '<div class="nv-right"><span class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id" aria-pressed="true">ID</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>'
+            + '<button class="burger" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span></button></div>'
+            + '</div></header>')
+
+def tulis_nav_js():
+    src = (pathlib.Path(__file__).parent / 'nav.js').read_text(encoding='utf-8')
+    open('assets/js/gi-nav.js', 'w', encoding='utf-8').write(src.replace('__HTML__', json.dumps(nav_html('js'), ensure_ascii=False)))
+
 # ---------- data Jabar Open 2026 (basis data, 31 Des 2026) ----------
 DISC = [  # kode, nama id, nama en, atlet, kategori
  ('WAG', 'Artistik Putri', "Women's Artistic", 857, 15), ('MAG', 'Artistik Putra', "Men's Artistic", 66, 8),
@@ -149,7 +185,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101a">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101c">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -249,7 +285,7 @@ disiplin = f'''
 
 IK = {'WAG': 'artistik', 'MAG': 'artistik', 'RG': 'ritmik', 'AER': 'aerobik'}
 def hrow(k, idn, en, n, c):
-    ext = (' · ' + t('26 tim beregu', '26 teams')) if k == 'WAG' else ''
+    ext = (' · ' + t('26 tim', '26 teams')) if k == 'WAG' else ''
     return f'''<a class="hr rv" href="hasil.html#{k}"><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><span class="hr-n"><strong data-n="{n}">{f"{n:,}".replace(",", ".")}</strong> {t('atlet', 'athletes')} · {c} {t('kategori', 'categories')}{ext}</span><span class="hr-go">{t('Lihat hasil', 'See results')}{chip()}</span></a>'''
 def pill(href, idn, en, ext=False):
     return '<a class="pl27" href="%s"%s>%s%s</a>' % (href, ' target="_blank" rel="noopener"' if ext else '', t(idn, en), OUT if ext else ARROW)
@@ -574,7 +610,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101a"></script>
+<script src="assets/js/gi-2027.js?v=0101c"></script>
 </body>
 </html>
 '''
@@ -646,21 +682,11 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101a">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101c">
+<link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
-<header class="nav scrolled" id="nav">
-  <div class="nav-in">
-    <a class="brand" href="../index.html" aria-label="Gimnastik Indonesia Jawa Barat, beranda"><img class="gi" src="../assets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>
-    <ul class="nav-links nb-links">
-      <li><a href="../index.html" data-en="Home">Beranda</a></li>
-      <li><a href="./"{' class="on"' if aktif == 'daftar' else ''} data-en="News">Berita</a></li>
-      <li><a href="../hasil.html" data-en="Results">Hasil</a></li>
-      <li><a href="../index.html#kontak" data-en="Contact">Kontak</a></li>
-    </ul>
-    <div class="nav-right"><span class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id" aria-pressed="true">ID</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span></div>
-  </div>
-</header>
+{nav_html('berita', 'berita')}
 <main id="main">
 {isi}
 </main>
@@ -668,7 +694,8 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101a"></script>
+<script src="../assets/js/gi-berita.js?v=0101c"></script>
+<script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>
 """
@@ -758,13 +785,13 @@ assert disiplin.count('dc-tb') == 3 and 'dc-more' not in disiplin
 
 # Jabar Open 2026: foto atlet utuh yang memudar ke navy, angka sebagai teks biasa
 def hrow(k, idn, en, n, c):
-    ext = (' · ' + t('26 tim beregu', '26 teams')) if k == 'WAG' else ''
+    ext = (' · ' + t('26 tim', '26 teams')) if k == 'WAG' else ''
     return f'''<a class="hr" href="hasil.html#{k}"><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><span class="hr-n"><strong>{f"{n:,}".replace(",", ".")}</strong> {t('atlet', 'athletes')} · {c} {t('kategori', 'categories')}{ext}</span><span class="hr-go">{t('Lihat hasil', 'See results')}{chip()}</span></a>'''
 def pill(href, idn, en):
     return '<a class="pl27" href="%s">%s%s</a>' % (href, t(idn, en), AST)
 hub = f'''
 <!-- ============ JABAR OPEN 2026: hasil per disiplin ============ -->
-<section class="sec layar jo27" id="jabar-open">
+<section class="sec layar jo27 terang" id="jabar-open">
   <div class="jo-foto" aria-hidden="true"><img src="assets/img/sched/jadwal.webp" srcset="assets/img/sched/jadwal-600.webp 600w, assets/img/sched/jadwal.webp 1100w" sizes="(max-width:900px) 100vw, 44vw" alt="" width="1100" height="1375" loading="lazy"></div>
   <div class="wrap jo-in">
     <div class="jo-isi">
@@ -986,7 +1013,7 @@ tk = f'''
         <p class="lead" data-en="Three keepsakes from Jabar Open 2026, sized for Instagram Stories.">Tiga kenang-kenangan Jabar Open 2026, seukuran Cerita Instagram.</p>
         <div class="kns">
           {_kn('k-tk', '<img class="zoomable" data-k="1" src="assets/img/terima-kasih/slide_02_T.webp?v=q" alt="Kartu terima kasih warna terang, huruf T" width="540" height="720" loading="lazy"><img class="zoomable" data-k="0" src="assets/img/terima-kasih/slide_01_cover.webp?v=q" alt="Kartu terima kasih warna navy" width="540" height="720" loading="lazy">', 'Kartu terima kasih', 'Thank-you card', 'Dua warna. Namamu ada di dalam hurufnya.', 'Two colours. Your name is inside the letters.', '<a class="tk-go" href="#q" data-fokus="q">' + t('Cari namamu', 'Find your name') + '</a>')}
-          {_kn('k-kp', '<img src="assets/img/gi/kartu/contoh-kartu-terang.webp" alt="Contoh kartu prestasi warna terang" width="540" height="960" loading="lazy"><img src="assets/img/gi/kartu/contoh-kartu-bara.webp" alt="Contoh kartu prestasi warna merah" width="540" height="960" loading="lazy"><img src="assets/img/hasil/contoh-kartu.webp" alt="Contoh kartu prestasi warna navy" width="540" height="960" loading="lazy">', 'Kartu prestasi', 'Achievement card', 'Tiga warna. Medali dan nilaimu.', 'Three colours. Your medals and scores.', '<a class="tk-go" href="hasil.html#kartu">' + t('Buat kartu', 'Make a card') + '</a>')}
+          {_kn('k-kp', '<img src="assets/img/gi/kartu/contoh-kartu-terang.webp?v=2" alt="Contoh kartu prestasi warna terang" width="540" height="960" loading="lazy"><img src="assets/img/gi/kartu/contoh-kartu-bara.webp?v=2" alt="Contoh kartu prestasi warna merah" width="540" height="960" loading="lazy"><img src="assets/img/hasil/contoh-kartu.webp" alt="Contoh kartu prestasi warna navy" width="540" height="960" loading="lazy">', 'Kartu prestasi', 'Achievement card', 'Tiga warna. Medali dan nilaimu.', 'Three colours. Your medals and scores.', '<a class="tk-go" href="hasil.html#kartu">' + t('Buat kartu', 'Make a card') + '</a>')}
           {_kn('k-gr', '<img src="assets/img/hasil/contoh-grid.webp" alt="Contoh grid foto Momen Jabar Open 2026" width="540" height="960" loading="lazy">', 'Grid foto', 'Photo grid', 'Untuk Add Yours di Instagram.', 'For Add Yours on Instagram.', '<a class="tk-go" href="hasil.html#grid">' + t('Buat grid', 'Make a grid') + '</a>')}
         </div>
       </div>
@@ -998,7 +1025,84 @@ tk = f'''
 hero = hero.replace('<span>Jabar Open 2026</span>{0}'.format(chip()), '<span>Jabar Open 2026</span>' + AST + chip())
 assert hero.count('class="jo-t"') == 1
 arsip = arsip.replace('Jabar Open 2026.</em></h2>', 'Jabar Open 2026.</em>&#8288;' + AST + '</h2>')
-html = head + hero + cert + disiplin + hub + tk + momen + jeda + '\n' + tentang + '\n' + berita + potensi + mitra + kontak + arsip + footer
+# jeda: pita latar berjalan tanpa henti dan deret keping di dasar
+def _ulang(seg, n=3, w=1440):
+    return ' '.join(re.sub(r'\{(-?\d+)\}', lambda m: str(int(m.group(1)) + k * w), seg) for k in range(n))
+_pA = 'M{0} 380' + _ulang('C{180} 380 {260} 330 {440} 330C{600} 330 {700} 300 {650} 230C{596} 158 {480} 196 {494} 282C{510} 372 {640} 350 {800} 350C{1040} 350 {1200} 380 {1440} 380')
+_pB = 'M{0} 470' + _ulang('C{200} 470 {280} 400 {480} 400C{680} 400 {760} 520 {960} 520C{1160} 520 {1240} 470 {1440} 470')
+_pC = 'M{0} 300' + _ulang('C{240} 300 {360} 250 {600} 250C{840} 250 {900} 330 {1060} 330C{1220} 330 {1300} 300 {1440} 300')
+_pA, _pB, _pC = (x.replace('{0}', '0') for x in (_pA, _pB, _pC))
+def _pita(cls, d, warna, tebal):
+    return f'<svg class="jd-r {cls}" viewBox="0 0 4320 620" preserveAspectRatio="none"><path d="{d}" fill="none" stroke="{warna}" stroke-width="{tebal}" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+_latar = '<div class="jd-latar" aria-hidden="true">' + _pita('r1', _pA, '#DDE1E8', 18) + _pita('r2', _pB, '#E9C46F', 10) + _pita('r3', _pC, '#13284A', 5) + '</div>'
+_set = ''.join(tile1(MAKNA[(k * 3 + k // 7) % 7][0], *(('#13284A', '#E9C46F') if k % 11 == 4 else ('#FF5436', '#FFFFFF') if k % 11 == 9 else [('#F1F2F4', '#D9DCE1'), ('#E3E5E9', '#C8CCD3'), ('#D9DCE1', '#F1F2F4')][k % 3])) for k in range(33))
+_mq = '<div class="jd-mq" aria-hidden="true"><div class="jd-mq-in">' + _set + _set + '</div></div>'
+assert jeda.count('<div class="jd-pita" aria-hidden="true">') == 1 and jeda.count('</div>\n</section>') == 1
+jeda = jeda.replace('<div class="jd-pita" aria-hidden="true">', _latar + '\n  <div class="jd-pita" aria-hidden="true">').replace('</div>\n</section>', '</div>\n  ' + _mq + '\n</section>')
+# kemitraan: bidang emas, pola Formasi abu di sisi kanan
+_pola_mt = '<div class="mt-pola28" aria-hidden="true">' + ''.join(tile1(MAKNA[(k * 3 + k // 4) % 7][0], *(('#13284A', '#FF5436') if k == 13 else [('#F1F2F4', '#D9DCE1'), ('#E3E5E9', '#C8CCD3'), ('#D9DCE1', '#F1F2F4'), ('#ECEEF1', '#CFD3DA')][(k + k // 4) % 4])) for k in range(36)) + '</div>'
+assert mitra.count('<section class="sec layar mitra27" id="mitra">') == 1
+mitra = mitra.replace('<section class="sec layar mitra27" id="mitra">', '<section class="sec layar mitra27 emas" id="mitra">\n  ' + _pola_mt)
+# ---------- revisi kelima (1 Jan 2027, malam): bagian kontak dengan peta menjadi kaki halaman ----------
+_kaki_lama = re.search(r'<footer class="footer">.*?</footer>', footer, flags=re.S).group(0)
+_konsol = re.search(r'<a class="f-console".*?</a>', _kaki_lama, flags=re.S).group(0)
+_kredit = re.search(r'<span><span data-en="Built and maintained by">.*?</span>\s*(?=<a class="f-console")', _kaki_lama, flags=re.S).group(0).strip()
+_bar = f"""
+    <div class="k28-bar">
+      <div class="k28-logo"><img class="kg" src="assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240" loading="lazy"><img class="jo" src="assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246" loading="lazy"></div>
+      <nav class="k28-nav" aria-label="Tautan"><a href="hasil.html" data-en="Results">Hasil</a><a href="hasil.html#kartu" data-en="Achievement card">Kartu prestasi</a><a href="verifikasi.html" data-en="Certificate check">Verifikasi sertifikat</a><a href="atlet.html" data-en="Athletes">Atlet</a><a href="berita/" data-en="News">Berita</a><a href="#mitra" data-en="Partnership">Kemitraan</a><a href="#arsip" data-en="2026 archive">Arsip 2026</a></nav>
+    </div>
+    <div class="k28-bawah"><span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>{_kredit}{_konsol}</div>
+"""
+assert kontak.count('<section class="sec layar kontak27" id="kontak">') == 1
+kontak = kontak.replace('<section class="sec layar kontak27" id="kontak">', '<footer class="sec layar kontak27 kaki28" id="kontak">')
+_i = kontak.rindex('  </div>\n</section>')
+kontak = kontak[:_i] + _bar + '  </div>\n</footer>\n'
+footer = footer.replace(_kaki_lama, kontak.strip())
+# ---------- bab "Kilas balik Jabar Open 2026": pembuka, sertifikat, kartu, momen, arsip; pita bergerak menutupnya ----------
+_h2_lama = re.search(r'<h2 class="h2">.*?</h2>\s*<p class="lead".*?</p>', hub, flags=re.S).group(0)
+_h2_baru = f"""<h2 class="h2"><span data-en="Looking back:">Kilas balik</span> <em>Jabar Open 2026.&#8288;{AST}</em></h2>
+        <p class="kl-angka"><span><b data-n="1134">1.134</b> <span data-en="athletes">atlet</span></span><span><b data-n="80">80</b> <span data-en="clubs">klub</span></span><span><b data-n="14">14</b> <span data-en="provinces">provinsi</span></span></p>
+        <p class="lead" data-en="Six competition days at Gymnasium Arcamanik, Bandung, 13–20 December 2026. Every score, medal and card stays open here.">Enam hari pertandingan di Gymnasium Arcamanik, Bandung, 13–20 Desember 2026. Semua nilai, medali, dan kartu tetap terbuka di sini.</p>"""
+hub = hub.replace(_h2_lama, _h2_baru)
+_pola_kl = '<div class="kl-pola" aria-hidden="true">' + ''.join(tile1(MAKNA[(k * 3 + 1 + k // 7) % 7][0], *(('#13284A', '#E9C46F') if k % 13 == 6 else ('#FF5436', '#FFFFFF') if k % 13 == 11 else [('#E9EDF4', '#D5DCE8'), ('#DDE3EC', '#C6CFDD'), ('#D5DCE8', '#E9EDF4')][k % 3])) for k in range(30)) + '</div>'
+_i = hub.rindex('</section>')
+hub = hub[:_i] + '  ' + _pola_kl + '\n' + hub[_i:]
+_tab = f'<div class="kl-rel" aria-hidden="true"><span class="kl-tab">{_AST}<span data-en="Looking back · Jabar Open 2026">Kilas balik · Jabar Open 2026</span></span></div>'
+kilas = '\n<div class="kilas" id="kilas">\n' + _tab + hub + cert + tk + momen + arsip + '\n</div>\n'
+_pdf_lama = re.search(r'<a class="btn btn-ghost mt-pdf" href="[^"]*"[^>]*><span data-en="[^"]*">[^<]*</span>', mitra).group(0)
+mitra = mitra.replace(_pdf_lama, '<a class="btn btn-ghost mt-pdf" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf" target="_blank" rel="noopener"><span data-en="Partnership proposal (PDF, in Indonesian)">Proposal kemitraan (PDF)</span>')
+# ---------- spanduk di bawah pembuka: tiga kabar Jabar Open 2026 yang berganti pada selang tetap ----------
+_SP = [  # tujuan, judul id, judul en, ajakan id, ajakan en
+    ('hasil.html#kartu', 'Medalimu, ceritamu.', 'Your medals, your story.', 'Buat kartu prestasi', 'Make an achievement card'),
+    ('#terima-kasih', 'Namamu ada di huruf THANK YOU.', 'Your name is inside THANK YOU.', 'Cari namamu', 'Find your name'),
+    ('#momen', 'Satu arena, ratusan mimpi.', 'One arena, hundreds of dreams.', 'Buka dokumentasi foto', 'Open the photo documentation'),
+]
+_sp_isi = ''.join(
+    '<a class="sp%s" href="%s" data-k="%d"><span class="sp-t"><b data-en="%s">%s</b> <span class="sp-s"><span data-en="%s">%s</span>%s</span></span>%s</a>'
+    % (' on' if k == 0 else '', h, k, e(jen), jid, e(aen), aid, AST, chip())
+    for k, (h, jid, jen, aid, aen) in enumerate(_SP))
+_sp_fig = (
+    '<div class="sp-f f0 on"><img src="assets/img/gi/spanduk/kartu.webp" alt="" width="568" height="640"></div>'
+    '<div class="sp-f f1"><img class="a" src="assets/img/gi/spanduk/tk-terang.webp" alt="" width="420" height="560" loading="lazy"><img class="b" src="assets/img/gi/spanduk/tk-navy.webp" alt="" width="420" height="560" loading="lazy"></div>'
+    '<div class="sp-f f2" data-il="Ilustrasi"><i class="sp-kilat"></i>' + star('#FF5436', 'sp-bintang') + '<img src="assets/img/gi/spanduk/dokumentasi.webp" alt="" width="728" height="620" loading="lazy"></div>')
+_spanduk = f'''<div class="pk-band sp28" id="keping" role="region" aria-roledescription="carousel" aria-label="Jabar Open 2026">
+    <div class="sp-kartu">
+      <div class="sp-isi" aria-live="off">{_sp_isi}</div>
+      <div class="pk-view" aria-hidden="true"><div class="pk-track">{band()}{band()}</div></div>
+      <div class="sp-ctl"><span class="sp-bar" aria-hidden="true"><i class="on"><u></u></i><i><u></u></i><i><u></u></i></span><button class="sp-next" type="button" aria-label="Kabar berikutnya" data-en-label="Next banner"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div>
+    </div>
+    <div class="sp-figs" aria-hidden="true">{_sp_fig}</div>
+  </div>'''
+_pk_lama = re.search(r'<div class="pk-band" id="keping">.*?</div>\n  </div>\n', hero, flags=re.S).group(0)
+hero = hero.replace(_pk_lama, _spanduk + '\n')
+
+# menu seragam
+head = re.sub(r'<header class="nav" id="nav">.*?</header>', lambda m: nav_html('beranda', 'beranda'), head, flags=re.S)
+head = head.replace('</head>', '<link rel="stylesheet" href="assets/css/gi-nav.css?v=%s">\n</head>' % NAV_V, 1)
+footer = footer.replace('<script src="assets/js/gi-2027.js', '<script src="assets/js/gi-nav.js?v=%s"></script>\n<script src="assets/js/gi-2027.js' % NAV_V, 1)
+tulis_nav_js()
+html = head + hero + disiplin + kilas + jeda + '\n' + tentang + '\n' + berita + mitra + footer
 for bad in ('deco/', 'juri.html', 'paket Gold', 'penutupan-awal', 'zoom.us', 'btn-gold', 'h27-kick', 'class="eyebrow"', 'class="no"'):
     assert bad not in html, bad
 (R / 'index.html').write_text(html)
