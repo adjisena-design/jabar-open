@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Venue · Jabar Open 2026</title>
 <meta name="description" content="Model 3D Gymnasium Arcamanik, venue Jabar Open 2026: putar, zoom, lihat dari tribun, buka atap dan dinding, dan temukan pintu masuk serta keluar.">
-<meta name="theme-color" content="#13284a">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -107,11 +107,24 @@ body.no3d #mobile{display:flex}
 body.no3d header .date,body.no3d header .sub{display:none}
 @media (max-width:640px){header .logos .div,header .logos img:last-child{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- Identitas Visual 2027: bilah atas putih, merah-oranye sebagai aksen ---------- */
+:root{--gold:#FF5436;--mist:#FFF4F0}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:10px clamp(14px,3vw,40px);min-height:72px}
+header .logos img{height:40px}
+header h1{color:var(--ink);font-size:19px;letter-spacing:-.03em}
+header .sub{color:var(--ink-2);font-size:14px}
+header .date{color:#FF5436;font-size:14px}
+header .home{color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;font-size:15px;font-weight:700}
+header .lang{border:1px solid #cfd8e6;border-radius:999px;padding:2px}
+header .lang button{min-width:44px;min-height:40px;color:var(--ink-2);border-radius:999px;font-size:12.5px}
+header .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+@media (max-width:760px){header .logos img:last-child{display:block}header h1{font-size:16px}header .sub{display:none}header .date{display:none}header .logos img{height:34px}}
 </style>
 </head>
 <body>
 <header>
-  <a class="logos" href="index.html" aria-label="Jabar Open 2026, beranda"><img src="assets/img/brand/jabar-open-white.webp" alt="Jabar Open" width="360" height="246"><span class="div"></span><img src="assets/img/brand/gi-jabar-white.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>
+  <a class="logos" href="index.html" aria-label="Gimnastik Indonesia Jawa Barat, beranda"><img src="assets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>
   <div class="t"><h1 data-en="Gymnasium Arcamanik venue">Venue Gymnasium Arcamanik</h1><span class="sub" data-en="3D model · Jl. Pacuan Kuda, Bandung">Model 3D · Jl. Pacuan Kuda, Bandung</span></div>
   <div class="right">
     <span class="date" data-en="12–20 December 2026">12–20 Desember 2026</span>
@@ -187,7 +200,7 @@ body.no3d header .date,body.no3d header .sub{display:none}
   a.onload = function () {
     var m = document.createElement('script');
     m.type = 'module';
-    m.src = 'assets/js/venue.js?v=1411a';
+    m.src = 'assets/js/venue.js?v=0101dom';
     m.onerror = fail;
     document.body.appendChild(m);
   };

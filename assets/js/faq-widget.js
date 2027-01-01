@@ -105,6 +105,7 @@
       inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { st.q = inp.value; draw(); }, 120); });
       el.querySelectorAll('.faq-tab').forEach((b) => b.addEventListener('click', () => {
         st.tab = b.dataset.tab; st.q = ''; inp.value = ''; draw();
+        if (window.GIGerak) window.GIGerak.muncul(el.querySelector('.faq-list'));
       }));
       draw();
     }

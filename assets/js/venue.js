@@ -114,7 +114,7 @@ const texLED=canvasTex(1024,410,async(ctx,w,h)=>{
   await drawImgFit(ctx,'joWhite',40,50,330,310);
   ctx.fillStyle='#e4c87d'; ctx.font=F(800,58); ctx.fillText('JABAR OPEN 2026',410,170);
   ctx.fillStyle='#fff'; ctx.font=F(500,38); ctx.fillText('Kejuaraan Gimnastik',410,235);
-  ctx.fillStyle='#8fb3d9'; ctx.font=F(600,32); ctx.fillText('Hasil langsung · gimnastikjabaropen2026.com',410,300);
+  ctx.fillStyle='#8fb3d9'; ctx.font=F(600,32); ctx.fillText('Hasil langsung · gimnastikjabar.or.id',410,300);
 });
 const texSign=canvasTex(1600,200,async(ctx,w,h)=>{
   ctx.fillStyle='#b9bec6'; ctx.fillRect(0,0,w,h);

@@ -21,7 +21,10 @@ function adminKey(): string {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 }
 
+// Domain lama tetap diizinkan selama masa peralihan.
 const ALLOWED_ORIGINS = new Set([
+  "https://gimnastikjabar.or.id",
+  "https://www.gimnastikjabar.or.id",
   "https://gimnastikjabaropen2026.com",
   "https://www.gimnastikjabaropen2026.com",
 ]);
@@ -62,7 +65,7 @@ const ACTIONS: Record<Action, (payload: Record<string, unknown>, uid: string) =>
 function corsHeaders(origin: string | null) {
   const allow = origin && ALLOWED_ORIGINS.has(origin)
     ? origin
-    : "https://gimnastikjabaropen2026.com";
+    : "https://gimnastikjabar.or.id";
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
