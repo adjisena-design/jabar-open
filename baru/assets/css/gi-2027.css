@@ -1355,3 +1355,63 @@ html{scroll-padding-top:calc(var(--navh) + 1px)}
 /* satu layar: judul disiplin versi Inggris dua baris, dan dinding foto di layar sangat lebar */
 @media (min-width:1000px){html[lang=en] .dis27 .dc{height:clamp(340px,calc(100svh - var(--navh) - 266px),640px)}}
 @media (min-width:1700px){.layar.momen .mw{padding:6px 0 10px}}
+
+/* ================= REVISI KESEMBILAN: gerak ================= */
+/* arsip: selama menutup kartu sudah kembali ke kolomnya, tanda plus langsung kembali */
+.ar-lipat .ar-d[open].menutup{grid-column:auto}
+.ar-d[open].menutup>summary .tog{background:none;border-color:currentColor;color:var(--ink)}
+.ar-d[open].menutup>summary .tog::after{transform:rotate(90deg)}
+
+/* kemitraan: ikon emas di dalam kotak biru tua */
+.gi27 .mitra27 .bentuk .kp1.ik7{background:linear-gradient(160deg,#1B3761 0,#13284A 70%);border:0;padding:7px;border-radius:11px;color:#E9C46F;box-shadow:0 8px 16px -10px rgba(19,40,74,.8)}
+.gi27 .mitra27 .bentuk .kp1.ik7 *{stroke:#E9C46F}
+.gi27 .mitra27 .bentuk .kp1.ik7 .ti{fill:#E9C46F;stroke:none}
+
+/* kaki: satu kisi untuk dua baris, supaya kredit sejajar dengan tombol di atasnya dan tombol konsol */
+.k28-kaki{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:10px 28px;margin-top:clamp(14px,2.6vh,26px);padding-top:14px;border-top:1px solid var(--line)}
+.k28-kaki .k28-logo{display:flex;align-items:center;gap:18px}
+.k28-kaki .k28-logo img{display:block;width:auto;height:50px;padding:0;background:none;border-radius:0}
+.k28-kaki .k28-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0;justify-content:flex-start;min-width:0}
+.k28-kaki .k28-nav a{display:inline-flex;align-items:center;gap:7px;min-height:44px;min-width:0;margin:0;padding:6px 14px 6px 10px;border:1px solid var(--grs);border-radius:999px;background:#fff;box-shadow:0 6px 14px -12px rgba(19,40,74,.5);font-size:15px;font-weight:600;line-height:1.2;color:var(--ink);text-decoration:none;white-space:nowrap}
+.k28-kaki .k28-nav a:hover,.k28-kaki .k28-nav a:focus-visible{background:var(--ink);border-color:var(--ink);color:#fff;text-decoration:none}
+.k28-kaki .k28-nav a:active{transform:scale(.97)}
+.k28-i{width:19px;height:19px;flex:none;color:var(--ro)}
+.k28-kaki .k28-nav a:hover .k28-i,.k28-kaki .k28-nav a:focus-visible .k28-i{color:#FFD9CF}
+.k28-cp{font-size:14px;color:var(--muted)}
+.k28-kanan{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;font-size:14px;color:var(--muted)}
+.k28-kanan .k28-kr{line-height:1.5}
+.k28-kanan .k28-kr a{display:inline;color:var(--ink);font-weight:700;text-decoration:none;padding:14px 0;margin:-14px 0}
+.k28-kanan .k28-tk{white-space:nowrap}.k28-kanan .k28-tk i{font-style:normal}
+.k28-kanan .f-console{min-height:44px;flex:none}
+@media (hover:none){.k28-kaki .k28-nav a:hover{background:#fff;border-color:var(--grs);color:var(--ink)}.k28-kaki .k28-nav a:hover .k28-i{color:var(--ro)}.k28-kaki .k28-nav a:active{background:var(--ink);border-color:var(--ink);color:#fff}}
+@media (min-width:1000px) and (min-height:600px){.layar.kaki28 .k28-kaki{margin-top:clamp(8px,1.6vh,22px);padding-top:10px;gap:8px 28px}}
+@media (min-width:1000px) and (max-width:1439px){.k28-kaki .k28-nav{gap:5px}.k28-kaki .k28-nav a{padding:5px 10px 5px 8px;font-size:14px;gap:5px}.k28-i{width:17px;height:17px}}
+@media (max-width:999px){
+  .k28-kaki{grid-template-columns:1fr;gap:16px;margin-top:22px;padding-top:20px}
+  .k28-kaki .k28-nav{max-width:none}
+  .k28-cp{order:9;padding-bottom:8px}
+  .k28-kanan{flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line);font-size:14.5px}
+}
+@media (max-width:560px){
+  .k28-kaki .k28-logo img{height:46px}
+  .k28-kanan{display:grid;justify-items:start}
+  .k28-kanan .k28-tk{display:block}.k28-kanan .k28-tk i{display:none}
+}
+
+/* jendela surat permintaan menurunkan foto */
+.ts .ts-isi{margin:0 0 16px;padding:14px 16px;max-height:min(38vh,300px);overflow:auto;border:1px solid var(--grs);border-radius:16px;background:#F6F8FB;font:inherit;font-size:15px;line-height:1.55;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.ts .ts-isi b{color:#C8391D;font-weight:700}
+.ts .ts-aksi{display:flex;flex-wrap:wrap;gap:10px}
+.ts .ts-aksi .btn{flex:1 1 auto;justify-content:center;min-height:48px}
+.ts #ts-a{color:var(--ink);overflow-wrap:anywhere}
+
+/* spanduk di bawah pembuka: pergantian lebih tenang (teks lama pergi dulu, teks baru menyusul) */
+@media (min-width:1px){
+  .sp28 .sp{transition:opacity .3s ease,transform .3s ease,visibility 0s .3s}
+  .sp28 .sp.on{transition:opacity .55s ease .3s,transform .6s var(--ge,cubic-bezier(.16,1,.3,1)) .3s,visibility 0s}
+  .sp28 .sp-f{transition:opacity .3s ease}
+  .sp28 .sp-f.on{transition:opacity .55s ease .3s}
+}
+@media (prefers-reduced-motion:reduce){.sp28 .sp,.sp28 .sp.on,.sp28 .sp-f,.sp28 .sp-f.on{transition:none}}
+/* layar pendek dan sempit: tombol kaki jadi dua baris, ruang di atasnya dirapatkan supaya tetap satu layar */
+@media (min-width:1000px) and (max-width:1139px) and (min-height:600px) and (max-height:800px){.layar.kaki28{padding-top:10px}.layar.kaki28 .k28-kaki{margin-top:6px;padding-top:8px;gap:4px 24px}.layar.kaki28 .k28-kaki .k28-logo img{height:44px}}
