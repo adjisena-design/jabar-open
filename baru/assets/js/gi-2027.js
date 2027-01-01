@@ -94,6 +94,7 @@
     $$('.dc.buka').forEach((x) => { x.classList.remove('buka'); $('.dc-tb', x).setAttribute('aria-expanded', 'false'); });
     k.classList.toggle('buka', buka); b.setAttribute('aria-expanded', String(buka));
   }));
+  $$('a[data-fokus]').forEach((a) => a.addEventListener('click', (e) => { const f = document.getElementById(a.dataset.fokus); if (f) { e.preventDefault(); f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } }));
   $$('.dis27 .dc').forEach((k) => k.addEventListener('touchstart', () => { $$('.dc.warna').forEach((x) => x !== k && x.classList.remove('warna')); k.classList.add('warna'); }, { passive: true }));
 
   // ---------- momen: foto terbuka dari tempatnya, lalu kembali ke sana ----------
