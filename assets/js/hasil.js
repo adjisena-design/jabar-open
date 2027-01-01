@@ -8,7 +8,7 @@
     h_lead: ['Hasil resmi Jabar Open 2026. Ketuk nama atlet, klub, atau kab/kota untuk melihat rinciannya.', 'Official Jabar Open 2026 results. Tap an athlete, club or city to see the details.'],
     h_medals: ['Perolehan medali', 'Medal table'], h_general: ['Jabar Open', 'Jabar Open'], h_priangan: ['Priangan', 'Priangan'],
     h_by_region: ['Per kabupaten / kota', 'By regency / city'], h_by_club: ['Per klub', 'By club'],
-    h_name: ['Nama', 'Name'], h_club: ['Klub', 'Club'], h_total: ['Total', 'Total'],
+    h_name: ['Nama', 'Name'], h_club: ['Klub', 'Club'], h_tim: ['Tim', 'Team'], h_total: ['Total', 'Total'],
     h_gold: ['Emas', 'Gold'], h_silver: ['Perak', 'Silver'], h_bronze: ['Perunggu', 'Bronze'],
     h_empty: ['Belum ada hasil yang dipublikasikan untuk disiplin ini.', 'No results published for this discipline yet.'],
     h_empty_medal: ['Belum ada medali untuk pilihan ini.', 'No medals for this selection yet.'],
@@ -31,6 +31,7 @@
     h_rules_app: ['Medali per alat untuk peringkat 1–3, ditandai di samping nilai alat.', 'Apparatus medals for places 1–3, marked next to the apparatus score.'],
     h_rules_max2: ['Setiap atlet maksimal mendapat 2 medali alat, jadi medali bisa turun ke atlet berikutnya.', 'Each athlete can win at most 2 apparatus medals, so a medal may pass to the next athlete.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
+    h_rank_n: ['Peringkat {n}', 'Rank {n}'], h_n_members: ['{n} anggota', '{n} members'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
     h_hero: ['Hasil &amp; <em>perolehan medali.</em>', 'Results &amp; <em>medal table.</em>'], h_hero_alt: ['Pesenam putri menunjukkan kartu prestasi Jabar Open 2026 di ponsel', 'A gymnast showing her Jabar Open 2026 achievement card on a phone'],
     h_cele: ['Rayakan di Instagram', 'Celebrate on Instagram'], h_w_card: ['Medali dan nilai', 'Medals and scores'], h_w_grid: ['Untuk Add Yours', 'For Add Yours'],
@@ -64,7 +65,7 @@
   const DISCS = ['MAG', 'WAG', 'RG', 'AER'], LOGO = window.JO_KLUB_LOGO || {}, MED = ['emas', 'perak', 'perunggu'];
   let R = [], TR = [], K = 4;
   let tab = 'medals', pri = false, mdisc = '', mside = 'region', q = '', chip = '', club = '', want = '';
-  const open = new Set(), view = {}, full = {}, fest = {};   // status tiap kategori
+  const open = new Set(), tmOpen = new Set(), view = {}, full = {}, fest = {};   // status tiap kategori
   let ATH = new Map(), ENT = [];
 
   // ---------- alat bantu ----------
@@ -235,12 +236,20 @@
       <div class="hcat-b" ${on ? '' : 'hidden'}>${on ? catBody(c) : ''}</div></section>`;
   }
   function teamSection(lv) {
-    return `<section class="hcat is-team"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="tiny muted hnote">${esc(t('h_team_note', { k: K }))}</p>
-      <div class="tw"><table class="rt"><thead><tr><th class="c">${esc(t('h_rank'))}</th><th>${esc(t('h_team_name'))}</th><th>${esc(t('h_members'))}</th><th class="r">${esc(t('h_total'))}</th></tr></thead><tbody>
-      ${lv.results.map((r) => `<tr class="nohover"><td class="c rk"><span class="rank">${r.rank || '–'}</span>${r.trophy ? ' ' + dot(MED[r.rank - 1]) : ''}</td>
-        <td class="who"><span class="wh">${logo(r.club, 'sm')}<span><strong>${esc(r.name)}</strong><small>${esc(r.club)}</small></span></span></td>
-        <td class="small">${r.members.map((m) => `<button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button> <span class="num ${m.counted ? '' : 'muted'}">${m.total != null ? (m.counted ? '<strong>' + f3(m.total) + '</strong>' : f3(m.total)) : '–'}</span>`).join('<br>')}</td>
-        <td class="r num tot">${f3(r.total)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    // judul kartu selalu nama klub; label tim hanya bila klub itu punya lebih dari satu tim di level ini
+    const jml = {}, urut = {}; lv.results.forEach((r) => { jml[r.club] = (jml[r.club] || 0) + 1; });
+    const label = (r) => {
+      if (jml[r.club] < 2) return '';
+      const m = /tim\s*\(?\s*(\d+)\s*\)?/i.exec(r.name); if (m) return t('h_tim') + ' ' + m[1];
+      const kata = new Set(r.club.toLowerCase().split(/\s+/)), sisa = r.name.split(/\s+/).filter((w) => !kata.has(w.toLowerCase())).join(' ');
+      urut[r.club] = (urut[r.club] || 0) + 1; return sisa || t('h_tim') + ' ' + urut[r.club];
+    };
+    // kepala kartu selalu setinggi yang sama; daftar anggota terlipat dan dibuka lewat baris di bawahnya
+    return `<section class="hcat is-team"><div class="tmh"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="hnote">${esc(t('h_team_note', { k: K }))}</p></div>
+      <div class="tms">${lv.results.map((r, n) => { const lb = label(r), key = `${lv.discipline}-${lv.level}-${n}`.replace(/[^A-Za-z0-9-]+/g, '_'), on = tmOpen.has(key); return `<article class="tm${on ? ' buka' : ''}">
+        <header>${logo(r.club, 'md')}<span class="tm-n">${lb ? `<small class="tm-l">${esc(lb)}</small>` : ''}<strong>${esc(r.club)}</strong></span><span class="tm-t"><span class="tm-r">${r.trophy ? dot(MED[r.rank - 1]) : ''}<span>${r.rank ? esc(t('h_rank_n', { n: r.rank })) : '–'}</span></span><b class="num">${f3(r.total)}</b></span></header>
+        <button type="button" class="tm-x" aria-expanded="${on}" aria-controls="tm-${key}" data-tm="${key}"><span>${esc(t('h_n_members', { n: r.members.length }))}</span>${ic.chev}</button>
+        <div class="tm-d" id="tm-${key}"><ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></div></article>`; }).join('')}</div></section>`;
   }
   const catsHere = () => R.filter((c) => c.discipline === tab && (c.results.length || (c.dns || []).length));
   const catsShown = () => catsHere().filter((c) => (!chip || divLabel(c) === chip) && (!club || c.results.some((r) => r.club === club) || (c.dns || []).some((r) => r.club === club)));
@@ -291,7 +300,7 @@
   function render() {
     const tabs = [['medals', t('h_medals')], ...DISCS.map((d) => [d, dname(d)])];
     const mk = (k, a, b, img) => `<button type="button" class="hh-c" data-want="${k}" aria-pressed="${want === k}"><img src="assets/img/hasil/${img}.webp" alt="" width="540" height="960"><span><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>${ic.chev}</button>`;
-    app.innerHTML = `<section class="hh"><img class="hh-s" src="assets/img/deco/star-red.webp" alt="" width="420" height="420">
+    app.innerHTML = `<section class="hh"><span class="hh-s">${JO.star27}</span>
       <h1>${t('h_hero')}</h1>
       <div class="hh-v"><img src="assets/img/hero/atlet-kartu.webp" srcset="assets/img/hero/atlet-kartu-640.webp 640w, assets/img/hero/atlet-kartu.webp 1090w" sizes="(max-width:760px) 62vw, 42vw" alt="${esc(t('h_hero_alt'))}" width="1090" height="1228" fetchpriority="high"></div>
       <div class="hh-t"><p>${esc(t('h_lead'))}</p>
@@ -306,31 +315,45 @@
     box();
     const tb = app.querySelector('.htabs'), on = tb.querySelector('[aria-selected=true]');
     if (on) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2;
+    G.garisTab(tb, '[aria-selected=true]');
   }
   function redrawCat(code) {
     const s = document.getElementById('c-' + code), c = R.find((z) => z.code === code); if (!s || !c) return;
     const b = s.querySelector('.hcat-b'), on = open.has(code);
     s.querySelector('.hcat-h').setAttribute('aria-expanded', on); b.hidden = !on; b.innerHTML = on ? catBody(c) : ''; if (on) faces(b);
   }
+  const G = window.GIGerak || { muncul() {}, lipat(el, on, f) { el.hidden = !on; if (f) f(); }, garisTab() {} };
+  const lembut = () => app.querySelectorAll('#cats, .mcols').forEach((x) => G.muncul(x, true));   // hasil saringan muncul lembut, tombolnya sendiri tidak berkedip
   const toCat = (code, smooth) => { const s = document.getElementById('c-' + code); if (s) s.scrollIntoView({ block: 'start', behavior: smooth && !STILL ? 'smooth' : 'auto' }); };
   const STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   document.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s); let b;
     if ((b = g('[data-want]'))) { want = want === b.dataset.want ? '' : b.dataset.want; setWant(); if (want) { const i = app.querySelector('#hq'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center', behavior: STILL ? 'auto' : 'smooth' }); } return; }
-    if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); box(); return; }
+    if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); G.garisTab(b.parentNode, '[aria-selected=true]'); box(); G.muncul(app.querySelector('#tabbox')); return; }
     if ((b = g('[data-open]'))) { const s = window.getSelection && String(window.getSelection()); if (s && !e.target.closest('button')) return; push({ k: b.dataset.open, id: b.dataset.key, pri: q.length > 1 || (tab !== 'medals' && !stack.length) ? null : stack.length ? stack[stack.length - 1].pri : pri, disc: tab === 'medals' && !stack.length && !pri ? mdisc : '' }, b); return; }
-    if ((b = g('[data-toggle]'))) { const c = b.dataset.toggle; if (open.has(c)) open.delete(c); else open.add(c); redrawCat(c); const r = b.getBoundingClientRect(); if (r.top < 60) toCat(c); return; }
-    if ((b = g('[data-full]'))) { const k = b.dataset.full, was = full[k]; full[k] = !was; const s = b.closest('.hcat'); if (s) { redrawCat(s.dataset.cat); if (was) toCat(s.dataset.cat); } else box(true); return; }
-    if ((b = g('[data-fest]'))) { fest[b.dataset.fest] = fest[b.dataset.fest] === b.dataset.m ? '' : b.dataset.m; redrawCat(b.dataset.fest); return; }
-    if ((b = g('[data-chip]'))) { chip = b.dataset.chip; const S = catsShown(); if (chip && S.length === 1) open.add(S[0].code); box(true); return; }
-    if ((b = g('[data-mdisc]'))) { mdisc = b.dataset.mdisc; box(true); return; }
-    if (g('[data-reset]')) { chip = ''; club = ''; box(true); return; }
+    if ((b = g('[data-tm]'))) { const k = b.dataset.tm, on = !tmOpen.has(k); if (on) tmOpen.add(k); else tmOpen.delete(k); b.closest('.tm').classList.toggle('buka', on); b.setAttribute('aria-expanded', String(on)); return; }
+    if ((b = g('[data-toggle]'))) {
+      const c = b.dataset.toggle, s = document.getElementById('c-' + c), bd = s && s.querySelector('.hcat-b');
+      const nb = (document.querySelector('header.nv, .topbar') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
+      if (open.has(c)) {
+        open.delete(c); b.setAttribute('aria-expanded', 'false');
+        // kepala kategori sedang menempel di atas (isi sudah tergulir jauh): tutup langsung dan kembali ke kepalanya, supaya halaman tidak melompat
+        if (!bd || s.getBoundingClientRect().top < nb) { redrawCat(c); toCat(c); G.muncul(s, true); }
+        else G.lipat(bd, false, () => redrawCat(c));
+      } else { open.add(c); redrawCat(c); G.lipat(bd, true); }
+      return;
+    }
+    if ((b = g('[data-full]'))) { const k = b.dataset.full, was = full[k]; full[k] = !was; const s = b.closest('.hcat'); if (s) { redrawCat(s.dataset.cat); if (was) toCat(s.dataset.cat); G.muncul(s.querySelector('.hcat-b'), true); } else { box(true); lembut(); } return; }
+    if ((b = g('[data-fest]'))) { fest[b.dataset.fest] = fest[b.dataset.fest] === b.dataset.m ? '' : b.dataset.m; redrawCat(b.dataset.fest); { const z = document.getElementById('c-' + b.dataset.fest); if (z) G.muncul(z.querySelector('.hcat-b'), true); } return; }
+    if ((b = g('[data-chip]'))) { chip = b.dataset.chip; const S = catsShown(); if (chip && S.length === 1) open.add(S[0].code); box(true); lembut(); return; }
+    if ((b = g('[data-mdisc]'))) { mdisc = b.dataset.mdisc; box(true); lembut(); return; }
+    if (g('[data-reset]')) { chip = ''; club = ''; box(true); lembut(); return; }
     if (g('.totop')) { window.scrollTo({ top: 0, behavior: STILL ? 'auto' : 'smooth' }); }
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.name === 'mt') { pri = el.value === '1'; if (pri) mdisc = ''; box(true); } else if (el.name === 'ms') { mside = el.value; app.querySelector('.mcols').dataset.side = mside; } else if (el.dataset.view) { view[el.dataset.view] = el.value; redrawCat(el.dataset.view); const n = document.querySelector(`[data-view="${el.dataset.view}"][value="${el.value}"]`); if (n) n.focus({ preventScroll: true }); } else if (el.id === 'fclub') { club = el.value; if (club) catsShown().forEach((c) => open.add(c.code)); box(true); } else if (el.id === 'fcat' && el.value) { const c = el.value; chip = ''; club = ''; open.clear(); open.add(c); box(); toCat(c, true); }
+    if (el.name === 'mt') { pri = el.value === '1'; if (pri) mdisc = ''; box(true); lembut(); const n = app.querySelector('input[name=mt]:checked'); if (n) n.focus({ preventScroll: true }); } else if (el.name === 'ms') { mside = el.value; app.querySelector('.mcols').dataset.side = mside; lembut(); } else if (el.dataset.view) { view[el.dataset.view] = el.value; redrawCat(el.dataset.view); { const z = document.getElementById('c-' + el.dataset.view); if (z) G.muncul(z.querySelector('.hcat-b table, .hcat-b .tw, .hcat-b') , true); } const n = document.querySelector(`[data-view="${el.dataset.view}"][value="${el.value}"]`); if (n) n.focus({ preventScroll: true }); } else if (el.id === 'fclub') { club = el.value; if (club) catsShown().forEach((c) => open.add(c.code)); box(true); lembut(); } else if (el.id === 'fcat' && el.value) { const c = el.value; chip = ''; club = ''; open.clear(); open.add(c); box(); toCat(c, true); }
   });
 
   // ---------- jendela rincian (tombol Kembali di ponsel menutup satu tingkat) ----------
@@ -450,15 +473,23 @@
     if (/^#(MAG|WAG|RG|AER|medals)$/.test(location.hash)) tab = location.hash.slice(1);
     if (/^#(kartu|grid)$/.test(location.hash)) want = location.hash === '#grid' ? 'grid' : 'card';   // dari hero beranda
     history.replaceState(null, '', location.href);
-    try {
-      const [res, cfg, tr] = await Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]);
-      R = res; TR = tr || []; K = cfg.registration.team_counting || 4;
-      window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d]));
-    } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+    // Hasil sudah final dan dibekukan: halaman membaca satu berkas tetap (assets/data/hasil-2026.json), bukan basis data.
+    // Berkas dibuat ulang dengan: python3 tools/gi-2027/bekukan_hasil.py (lihat keterangan di berkas itu).
+    // Bila berkas tidak bisa diambil, halaman kembali bertanya ke basis data seperti dulu.
+    const BEKU = 'assets/data/hasil-2026.json?v=675c052163';
+    const pakai = (res, cfg, tr) => { R = res; TR = tr || []; K = cfg.registration.team_counting || 4; window.JO_DISC = Object.fromEntries(cfg.disciplines.map((d) => [d.code, d])); };
+    try { localStorage.removeItem('jo26-hasil-1'); } catch (e) {}   // salinan lama di peramban tidak dipakai lagi
+    let beku = null;
+    try { const f = await fetch(BEKU, { credentials: 'same-origin' }); if (f.ok) beku = await f.json(); } catch (e) { beku = null; }
+    if (beku && Array.isArray(beku.r) && beku.c && beku.c.disciplines) pakai(beku.r, beku.c, beku.t);
+    else {
+      try { const x = await Promise.all([rpc('public_results', { p_discipline: null }), rpc('public_config'), rpc('public_team_results', { p_discipline: null }).catch(() => [])]); pakai(x[0], x[1], x[2]); }
+      catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+    }
     index(); render(); if (want && window.matchMedia('(hover:hover)').matches) app.querySelector('#hq').focus({ preventScroll: true }); JO.onLang(() => { render(); if (stack.length) paint(); });
     const up = document.createElement('button'); up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', t('h_top')); up.innerHTML = ic.chev; document.body.appendChild(up);
-    const st = () => up.classList.toggle('on', window.scrollY > 900); window.addEventListener('scroll', st, { passive: true }); st();
-    const bar0 = document.querySelector('.topbar'); const hh = () => document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); hh(); window.addEventListener('resize', hh);
+    let y0 = window.scrollY; const st = () => { const y = window.scrollY, d = y - y0; if (Math.abs(d) < 6 && y > 900) return; y0 = y; up.classList.toggle('on', y > 900 && d < 0); }; window.addEventListener('scroll', st, { passive: true });
+    const hh = () => { const bar0 = document.querySelector('header.nv, .topbar'); document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); }; hh(); window.addEventListener('resize', hh);
   }
   window.JO_HASIL = { tally: (k, o) => tally(k, o) };
   init();
