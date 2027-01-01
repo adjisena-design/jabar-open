@@ -74,7 +74,7 @@ MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'h
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
 MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101c"
+NAV_V = "0101d"
 
 def nav_html(mode, aktif=''):
     """mode: 'beranda' (tautan bagian tetap #...), 'berita' (satu folder lebih dalam), 'js' (awalan %B% diisi saat halaman dibuka)."""
@@ -185,7 +185,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101c">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101d">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -610,7 +610,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101c"></script>
+<script src="assets/js/gi-2027.js?v=0101d"></script>
 </body>
 </html>
 '''
@@ -682,7 +682,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101c">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101d">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -694,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101c"></script>
+<script src="../assets/js/gi-berita.js?v=0101d"></script>
 <script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>
@@ -776,6 +776,9 @@ def dis(key, foto, nama, en, baris_id, baris_en, isi):
       </article>'''
 m = re.search(r"<div class=\"dcs\">\n(.*?)\n    </div>", disiplin, re.S)
 disiplin = disiplin.replace('class="sec dis27"', 'class="sec layar dis27"')
+# revisi keenam: di ponsel kartu disiplin berjajar ke samping; tiga garis kecil menunjukkan posisi
+disiplin = disiplin.replace('\n    </div>\n  </div>\n</section>', '\n    </div>\n    <div class="dc-bar" aria-hidden="true"><i class="on"></i><i></i><i></i></div>\n  </div>\n</section>')
+assert 'dc-bar' in disiplin
 disiplin = re.sub(r'<details class="dc-more"><summary>.*?</summary><dl>(.*?)</dl></details>', r'<button class="dc-tb" type="button" aria-expanded="false">' + t('Rincian', 'Details') + r'<i class="tog" aria-hidden="true"></i></button>', disiplin, flags=re.S) if False else disiplin
 def _dc(mm):
     isi = mm.group(1); return '<div class="dc-isi"><dl>' + isi + '</dl></div>'
@@ -1047,12 +1050,15 @@ mitra = mitra.replace('<section class="sec layar mitra27" id="mitra">', '<sectio
 _kaki_lama = re.search(r'<footer class="footer">.*?</footer>', footer, flags=re.S).group(0)
 _konsol = re.search(r'<a class="f-console".*?</a>', _kaki_lama, flags=re.S).group(0)
 _kredit = re.search(r'<span><span data-en="Built and maintained by">.*?</span>\s*(?=<a class="f-console")', _kaki_lama, flags=re.S).group(0).strip()
+# revisi keenam: titik pemisah tetap menempel pada nama situs saat baris terlipat
+_kredit6 = re.sub(r'</a>\s*·\s*(<a [^>]*>adjisena\.com</a>)', r'</a> <span class="k28-tk"><i>· </i>\1</span>', _kredit.replace('<span><span data-en="Built', '<span class="k28-kr"><span data-en="Built', 1))
+assert 'k28-tk' in _kredit6 and 'k28-kr' in _kredit6
 _bar = f"""
     <div class="k28-bar">
       <div class="k28-logo"><img class="kg" src="assets/img/logo-koni-gi.png?v=2" alt="KONI Jawa Barat dan Gimnastik Indonesia Jawa Barat" width="773" height="240" loading="lazy"><img class="jo" src="assets/img/brand/jabar-open.webp" alt="Jabar Open" width="360" height="246" loading="lazy"></div>
       <nav class="k28-nav" aria-label="Tautan"><a href="hasil.html" data-en="Results">Hasil</a><a href="hasil.html#kartu" data-en="Achievement card">Kartu prestasi</a><a href="verifikasi.html" data-en="Certificate check">Verifikasi sertifikat</a><a href="atlet.html" data-en="Athletes">Atlet</a><a href="berita/" data-en="News">Berita</a><a href="#mitra" data-en="Partnership">Kemitraan</a><a href="#arsip" data-en="2026 archive">Arsip 2026</a></nav>
     </div>
-    <div class="k28-bawah"><span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>{_kredit}{_konsol}</div>
+    <div class="k28-bawah"><span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>{_kredit6}{_konsol}</div>
 """
 assert kontak.count('<section class="sec layar kontak27" id="kontak">') == 1
 kontak = kontak.replace('<section class="sec layar kontak27" id="kontak">', '<footer class="sec layar kontak27 kaki28" id="kontak">')
@@ -1085,7 +1091,7 @@ _sp_isi = ''.join(
 _sp_fig = (
     '<div class="sp-f f0 on"><img src="assets/img/gi/spanduk/kartu.webp" alt="" width="568" height="640"></div>'
     '<div class="sp-f f1"><img class="a" src="assets/img/gi/spanduk/tk-terang.webp" alt="" width="420" height="560" loading="lazy"><img class="b" src="assets/img/gi/spanduk/tk-navy.webp" alt="" width="420" height="560" loading="lazy"></div>'
-    '<div class="sp-f f2" data-il="Ilustrasi"><i class="sp-kilat"></i>' + star('#FF5436', 'sp-bintang') + '<img src="assets/img/gi/spanduk/dokumentasi.webp" alt="" width="728" height="620" loading="lazy"></div>')
+    '<div class="sp-f f2"><i class="sp-kilat"></i>' + star('#FF5436', 'sp-bintang') + '<img src="assets/img/gi/spanduk/dokumentasi-2.webp" alt="" width="720" height="798" loading="lazy"></div>')
 _spanduk = f'''<div class="pk-band sp28" id="keping" role="region" aria-roledescription="carousel" aria-label="Jabar Open 2026">
     <div class="sp-kartu">
       <div class="sp-isi" aria-live="off">{_sp_isi}</div>

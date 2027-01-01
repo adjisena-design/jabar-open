@@ -1121,7 +1121,7 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
 @keyframes sp-kilat{0%{opacity:0}3%{opacity:.92}9%{opacity:0}13%{opacity:.7}24%,100%{opacity:0}}
 @keyframes sp-bintang{0%{opacity:0;transform:scale(.4) rotate(0)}4%{opacity:1;transform:scale(1) rotate(20deg)}26%{opacity:1;transform:scale(1) rotate(40deg)}40%,100%{opacity:0;transform:scale(.5) rotate(60deg)}}
 .sp28.jauh .sp-f *,.sp28.henti .sp-kilat,.sp28.henti .sp-bintang{animation-play-state:paused}
-.sp-f.f2::after{content:attr(data-il);position:absolute;right:10px;bottom:7px;z-index:4;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1.5}
+.sp-f.f2 img{width:auto;height:auto;max-width:100%;max-height:100%}
 @media (max-width:1180px){.sp28 .pk-view{opacity:.7}.sp-isi{max-width:64%}}
 @media (max-width:900px){.sp28 .pk-view{display:none}.sp-isi{flex:1;max-width:none}.sp .cp{display:none}.sp-t b{display:block;margin:0 0 2px}.sp-s{text-decoration:underline;text-underline-offset:4px}}
 @media (max-width:700px){
@@ -1134,7 +1134,6 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
   .sp-s{white-space:normal;flex-wrap:wrap;text-decoration:underline;text-underline-offset:4px}
   .sp-figs{border-radius:0 0 22px 0}
   .sp-f.f0 img{height:auto;width:100%}
-  .sp-f.f2 img{height:auto;width:122%}
   .sp-f.f1 img{height:84%}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1143,4 +1142,54 @@ dialog.lb::backdrop{background:rgba(10,20,40,.95)}
   .sp-f.f1.on .b,.sp-f.f2.on .sp-kilat,.sp-f.f2.on .sp-bintang{animation:none}
   .sp-f.f1 .a{transform:translateX(-82%) rotate(-7deg)}.sp-f.f1 .b{transform:translateX(-24%) rotate(7deg)}
   .sp-f.f2 .sp-bintang{opacity:1;transform:none}
+}
+
+/* =====================================================================
+   REVISI KEENAM (ulasan iPhone, 1 Jan 2027)
+   ===================================================================== */
+/* menu hari di Momen: di layar kecil membuka ke atas, menimpa dinding foto, dengan bayangan gelap yang memudar */
+@media (max-width:999px){
+  .bh{position:relative}
+  .bh-hari,.bh.buka .bh-hari{display:grid}
+  .bh-hari{position:absolute;z-index:3;left:0;bottom:calc(100% + 12px);width:min(100vw - 2 * var(--pad),348px);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .bh-hari::before{content:'';position:absolute;z-index:-1;left:calc(var(--pad) * -1);width:100vw;top:-72px;bottom:-14px;background:linear-gradient(180deg,rgba(6,14,29,0) 0,rgba(6,14,29,.86) 64px,rgba(6,14,29,.94) 100%);opacity:0;transition:opacity .45s var(--ease);pointer-events:none}
+  .bh.buka .bh-hari::before{opacity:1}
+  .bh-h{min-height:50px;padding:6px 14px;background:#13284A;border-color:rgba(255,255,255,.36);box-shadow:0 14px 26px -14px rgba(0,0,0,.8);transform:translateY(16px) scale(.96);transform-origin:0 100%}
+  .bh-h:active{transform:scale(.97)}
+  /* baris terdekat tombol muncul lebih dulu */
+  .bh.buka .bh-h:nth-child(n+5){transition-delay:0s}
+  .bh.buka .bh-h:nth-child(3),.bh.buka .bh-h:nth-child(4){transition-delay:.06s}
+  .bh.buka .bh-h:nth-child(1),.bh.buka .bh-h:nth-child(2){transition-delay:.12s}
+  .bh:not(.buka) .bh-h{transition:opacity .22s var(--ease),transform .3s var(--ease)}
+  .bh:not(.buka) .bh-hari{transition:visibility 0s .32s}
+}
+@media (prefers-reduced-motion:reduce){.bh-hari::before{transition:none}}
+
+/* tiga disiplin di ponsel dan tablet tegak: satu baris ke samping, berhenti per kartu */
+.dc-bar{display:none}
+@media (max-width:900px){
+  .dis27 .dcs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82%,340px);gap:12px;margin:0 calc(var(--pad) * -1);padding:4px var(--pad) 16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .dis27 .dcs::-webkit-scrollbar{display:none}
+  .dis27 .dc{scroll-snap-align:start;scroll-snap-stop:always;height:clamp(400px,62svh,480px);min-height:0}
+  .dc-bar{display:flex;justify-content:center;gap:6px;margin-top:2px}
+  .dc-bar i{display:block;width:22px;height:4px;border-radius:4px;background:#D9DFEA;transition:background .3s var(--ease),width .4s var(--e27)}
+  .dc-bar i.on{width:34px;background:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){.dc-bar i{transition:none}}
+
+/* kaki halaman: tautan kecil tidak lagi membuat celah tak rata; baris kredit rapat dan menyatu */
+.k28-nav a{min-width:0;padding:0 7px;margin:0 -7px}
+.k28-bawah .k28-kr{line-height:1.5}
+.k28-bawah .k28-kr a:not(.f-console){display:inline;min-height:0;padding:14px 0;margin:-14px 0}
+.k28-bawah .k28-tk{white-space:nowrap}
+.k28-bawah .k28-tk i{font-style:normal}
+@media (max-width:999px){
+  .k28-bar{display:grid;gap:14px;margin-top:22px;padding-top:20px}
+  .k28-nav{margin:0;gap:0 24px}
+}
+@media (max-width:760px){
+  .k28-bawah{display:grid;justify-items:start;gap:6px;margin-top:14px;padding:16px 0 4px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+  .k28-bawah .k28-tk{display:block}.k28-bawah .k28-tk i{display:none}
+  .k28-bawah .f-console{margin-top:12px}
+  .kaki28{padding-bottom:28px}
 }
