@@ -215,7 +215,7 @@ def dis(key, foto, nama, en, baris_id, baris_en, isi):
         <div class="dc-t">
           <h3 data-en="{en}">{nama}</h3>
           <p data-en="{e(baris_en)}">{baris_id}</p>
-          <details class="dc-more"><summary>{t('Alat dan nomor', 'Apparatus and events')}<i class="tog" aria-hidden="true"></i></summary><dl>{isi}</dl></details>
+          <details class="dc-more"><summary>{t('Rincian', 'Details')}<i class="tog" aria-hidden="true"></i></summary><dl>{isi}</dl></details>
         </div>
       </article>'''
 def dl(a, b, chips=None, en=None):
@@ -744,12 +744,12 @@ def dis(key, foto, nama, en, baris_id, baris_en, isi):
         <div class="dc-t">
           <h3 data-en="{en}">{nama}</h3>
           <p data-en="{e(baris_en)}">{baris_id}</p>
-          <button class="dc-tb" type="button" aria-expanded="false" aria-controls="dc-{key}">{t('Alat dan nomor', 'Apparatus and events')}<i class="tog" aria-hidden="true"></i></button>
+          <button class="dc-tb" type="button" aria-expanded="false" aria-controls="dc-{key}">{t('Rincian', 'Details')}<i class="tog" aria-hidden="true"></i></button>
         </div>
       </article>'''
 m = re.search(r"<div class=\"dcs\">\n(.*?)\n    </div>", disiplin, re.S)
 disiplin = disiplin.replace('class="sec dis27"', 'class="sec layar dis27"')
-disiplin = re.sub(r'<details class="dc-more"><summary>.*?</summary><dl>(.*?)</dl></details>', r'<button class="dc-tb" type="button" aria-expanded="false">' + t('Alat dan nomor', 'Apparatus and events') + r'<i class="tog" aria-hidden="true"></i></button>', disiplin, flags=re.S) if False else disiplin
+disiplin = re.sub(r'<details class="dc-more"><summary>.*?</summary><dl>(.*?)</dl></details>', r'<button class="dc-tb" type="button" aria-expanded="false">' + t('Rincian', 'Details') + r'<i class="tog" aria-hidden="true"></i></button>', disiplin, flags=re.S) if False else disiplin
 def _dc(mm):
     isi = mm.group(1); return '<div class="dc-isi"><dl>' + isi + '</dl></div>'
 disiplin = re.sub(r'(<span class="dc-ik">.*?</span>)(\s*<div class="dc-t">.*?)<details class="dc-more"><summary>(.*?)</summary><dl>(.*?)</dl></details>',
@@ -946,6 +946,55 @@ def bersih(x):
     x = re.sub(r'\s*<p class="eyebrow"[^>]*>.*?</p>', '', x)
     return x
 tentang = bersih(tentang)
+# ---------- revisi keempat (1 Jan 2027): palet Jabar Open (putih, abu, navy, emas; oranye hanya aksen) ----------
+head = head.replace('<body class="gi27">', '<body class="gi27 pal-jo">')
+# sertifikat: kembali putih, pola titik lama diganti keping Formasi
+cert = re.sub(r'<svg class="c27-pita".*?</svg>\s*', '', cert, flags=re.S)
+cert = re.sub(r'<div class="c27-kp" aria-hidden="true">.*?</div>\n', '', cert, flags=re.S)
+cert = re.sub(r'<svg class="kp1 c27-sudut".*?</svg>', '', cert, flags=re.S)
+_pola28 = '<div class="c28-pola" aria-hidden="true">' + ''.join(tile1(MAKNA[(k * 3 + 2) % 7][0], *(('#13284A', '#E9C46F') if k == 3 else ('#FF5436', '#FFFFFF') if k == 10 else [('#EEF2F8', '#DCE3EF'), ('#E3E9F3', '#CBD5E6'), ('#DCE3EF', '#EEF2F8')][k % 3])) for k in range(15)) + '</div>'
+cert = cert.replace('<div class="wrap c27-in">', '<div class="wrap"><div class="c28 rv">' + _pola28 + '<div class="c27-in">').replace('    </aside>\n  </div>\n</section>', '    </aside>\n  </div></div></div>\n</section>')
+cert = cert.replace('class="sec layar cert27"', 'class="sec layar cert27 cert28"').replace('<a class="btn btn-putih" href="faq.html#sertifikat">' + t('Baca di FAQ', 'Read the FAQ') + '</a>', '<a class="btn btn-utama" href="faq.html#sertifikat">' + t('Baca di FAQ', 'Read the FAQ') + chip() + '</a>')
+assert 'c28-pola' in cert and 'c27-sudut' not in cert and 'btn-utama' in cert and cert.count('</section>') == 1
+# disiplin: tanpa kalimat di bawah nama, ikon pindah ke samping nama
+disiplin = re.sub(r'(<span class="dc-ik">.*?</span>)(\s*)<div class="dc-t">\s*(<h3[^>]*>.*?</h3>)\s*<p[^>]*>.*?</p>', r'\2<div class="dc-t"><div class="dc-n">\1\3</div>', disiplin, flags=re.S)
+assert disiplin.count('class="dc-n"') == 3
+# Jabar Open: kartu prestasi sudah punya bagian sendiri di bawah
+_n = hub.count('class="pl27"')
+hub = re.sub(r'<a class="pl27" href="hasil\.html#kartu">.*?</a>', '', hub, count=1, flags=re.S)
+assert hub.count('class="pl27"') == _n - 1
+# kartu: pencarian di kiri dengan daftar tinggi, judul dan tiga kenang-kenangan di kanan
+def _kn(cls, gambar, judul, en, ket, ket_en, tombol):
+    return f'<figure class="kn {cls}"><div class="kn-g">{gambar}</div><figcaption><b data-en="{e(en)}">{judul}</b><small data-en="{e(ket_en)}">{ket}</small>{tombol}</figcaption></figure>'
+_tk_semua = tk[tk.index('<details class="more tk-semua">'):tk.index('</details>') + 10]
+tk = f'''
+<!-- ============ KARTU: terima kasih, prestasi, grid foto ============ -->
+<section class="sec layar tk tk28" id="terima-kasih">
+  <div class="wrap">
+    <div class="tk-box rv">
+      <div class="tk-cari">
+        <div class="find" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Ketik nama atlet" data-en-ph="Type an athlete's name" autocomplete="off" enterkeyhint="search" aria-label="Cari nama atlet">
+        </div>
+        <ul class="res" id="res" aria-live="polite"></ul>
+        <p class="empty" id="emp" hidden data-en="Name not found yet. Try the first name or the last name only.">Nama belum ditemukan. Coba ketik nama depan atau nama belakang saja.</p>
+        <div class="tk-kosong"><span aria-hidden="true">{"".join("<i>%s</i>" % c for c in "THANKYOU")}</span><p data-en="Type at least two letters. Matching names appear here; tap one to open its card.">Ketik sedikitnya dua huruf. Nama yang cocok muncul di sini; ketuk satu untuk membuka kartunya.</p></div>
+      </div>
+      <div class="tk-kanan">
+        <h2 class="h2">{t('Cari namamu,', 'Find your name,')} <em data-en="keep your card.">simpan kartumu.</em>&#8288;{AST}</h2>
+        <p class="lead" data-en="Three keepsakes from Jabar Open 2026, sized for Instagram Stories.">Tiga kenang-kenangan Jabar Open 2026, seukuran Cerita Instagram.</p>
+        <div class="kns">
+          {_kn('k-tk', '<img class="zoomable" data-k="1" src="assets/img/terima-kasih/slide_02_T.webp?v=q" alt="Kartu terima kasih warna terang, huruf T" width="540" height="720" loading="lazy"><img class="zoomable" data-k="0" src="assets/img/terima-kasih/slide_01_cover.webp?v=q" alt="Kartu terima kasih warna navy" width="540" height="720" loading="lazy">', 'Kartu terima kasih', 'Thank-you card', 'Dua warna. Namamu ada di dalam hurufnya.', 'Two colours. Your name is inside the letters.', '<a class="tk-go" href="#q" data-fokus="q">' + t('Cari namamu', 'Find your name') + '</a>')}
+          {_kn('k-kp', '<img src="assets/img/gi/kartu/contoh-kartu-terang.webp" alt="Contoh kartu prestasi warna terang" width="540" height="960" loading="lazy"><img src="assets/img/gi/kartu/contoh-kartu-bara.webp" alt="Contoh kartu prestasi warna merah" width="540" height="960" loading="lazy"><img src="assets/img/hasil/contoh-kartu.webp" alt="Contoh kartu prestasi warna navy" width="540" height="960" loading="lazy">', 'Kartu prestasi', 'Achievement card', 'Tiga warna. Medali dan nilaimu.', 'Three colours. Your medals and scores.', '<a class="tk-go" href="hasil.html#kartu">' + t('Buat kartu', 'Make a card') + '</a>')}
+          {_kn('k-gr', '<img src="assets/img/hasil/contoh-grid.webp" alt="Contoh grid foto Momen Jabar Open 2026" width="540" height="960" loading="lazy">', 'Grid foto', 'Photo grid', 'Untuk Add Yours di Instagram.', 'For Add Yours on Instagram.', '<a class="tk-go" href="hasil.html#grid">' + t('Buat grid', 'Make a grid') + '</a>')}
+        </div>
+      </div>
+    </div>
+    {_tk_semua}
+  </div>
+</section>
+'''
 hero = hero.replace('<span>Jabar Open 2026</span>{0}'.format(chip()), '<span>Jabar Open 2026</span>' + AST + chip())
 assert hero.count('class="jo-t"') == 1
 arsip = arsip.replace('Jabar Open 2026.</em></h2>', 'Jabar Open 2026.</em>&#8288;' + AST + '</h2>')

@@ -348,3 +348,14 @@ body[data-page=hasil]{overflow-x:clip}
 .tm li .nm{font-weight:550;min-width:0;overflow-wrap:anywhere}
 .tm li .num{flex:none;font-weight:700;color:var(--ink)}
 .tm li.tak .num{font-weight:400;color:var(--muted)}
+
+/* revisi keempat: kepala kartu beregu lebih ringkas, nama klub sebagai judul */
+.tm header{gap:9px;padding:10px 12px}
+.tm-r{min-width:0;gap:4px}
+.tm-r .rank{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:#eef2f8;font-size:.86rem;font-weight:800}
+.tm header .klogo{width:30px;height:30px;border-radius:8px;font-size:.68rem;flex:none}
+.tm-n{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
+.tm-n strong{font-size:.98rem;line-height:1.25}
+.tm-n .tm-l{flex:none;padding:2px 8px;border-radius:999px;background:#eef2f8;color:var(--ink);font-size:.74rem;font-weight:700;line-height:1.35}
+.tm-t small{font-size:.7rem;line-height:1.1}
+.tm-t b{font-size:1rem;line-height:1.15}
