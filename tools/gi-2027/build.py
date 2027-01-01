@@ -74,7 +74,7 @@ MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'h
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
 MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101e"
+NAV_V = "0101f"
 
 def nav_html(mode, aktif=''):
     """mode: 'beranda' (tautan bagian tetap #...), 'berita' (satu folder lebih dalam), 'js' (awalan %B% diisi saat halaman dibuka)."""
@@ -185,7 +185,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101e">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101f">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -610,7 +610,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101e"></script>
+<script src="assets/js/gi-2027.js?v=0101f"></script>
 </body>
 </html>
 '''
@@ -682,7 +682,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101e">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101f">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -694,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101e"></script>
+<script src="../assets/js/gi-berita.js?v=0101f"></script>
 <script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>
@@ -1189,6 +1189,11 @@ _pola_mt7 = '<div class="dk dk-mt" aria-hidden="true">' + pola7(6, 8, 41, 'dk-ub
 mitra = re.sub(r'<div class="mt-pola28" aria-hidden="true">.*?</div>', lambda m: _pola_mt7, mitra, count=1, flags=re.S)
 assert 'dk-mt' in mitra and 'mt-pola28' not in mitra
 mitra = mitra.replace('class="sec layar mitra27 emas"', 'class="sec layar mitra27 pudar"')
+
+# sertifikat: contoh sertifikat sungguhan (data contoh) di samping judul
+_ct_h2 = re.search(r'<h2 class="h2" id="ct-title">.*?</h2>', kilas, flags=re.S).group(0)
+assert kilas.count(_ct_h2) == 1
+kilas = kilas.replace(_ct_h2, '<div class="ct-kepala">' + _ct_h2 + '<img class="ct-contoh" src="assets/img/gi/sertifikat-contoh.webp" alt="Contoh sertifikat Jabar Open 2026" width="720" height="509" loading="lazy" decoding="async"></div>')
 
 # halaman berita: palet yang sama, pita di daftar, keping di sisi artikel
 _hal_berita_lama = hal_berita
