@@ -1,7 +1,10 @@
 /* Menu seragam Gimnastik Indonesia Jawa Barat: satu bentuk untuk beranda, berita, dan semua halaman lain.
    Isi menu ada di tools/gi-2027/build.py (MENU), perilaku di tools/gi-2027/nav.js. */
+/* huruf Hanken Grotesk dari situs sendiri (lisensi OFL, lihat assets/fonts/), supaya halaman tidak menunggu server lain */
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format('woff2');unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+1FA-1FB,U+2C6,U+2DA,U+2DC,U+300-304,U+308-30A,U+323,U+1EA0-1EA1,U+1EA4-1EAD,U+1EB8-1EB9,U+1EBE-1EC7,U+1ECC-1ECD,U+1ED0-1ED9,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/hanken-grotesk-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+19D,U+1A0-1A1,U+1AF-1B0,U+1CD-1D4,U+1E6-1E7,U+1EA-1EB,U+1FA-1FF,U+218-21B,U+232-233,U+237,U+259,U+272,U+2C7,U+2DD,U+2F5-2F6,U+306-307,U+30B-30C,U+31B,U+326-328,U+1E20-1E21,U+1E44-1E45,U+1E80-1E85,U+1E9E,U+1EF2-1EF9,U+2020,U+20AB,U+20B1,U+20B3-20B4,U+20B8,U+20BD}
 :root{--navh:76px}
-.nv{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.97);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s;font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
+.nv{position:sticky;top:0;z-index:60;background:#fff;border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s;font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
 .nv.scrolled{border-bottom-color:#E1E6EF;box-shadow:0 10px 30px -24px rgba(19,40,74,.45)}
 .nv *{box-sizing:border-box}
 .nv-in{max-width:1320px;height:var(--navh);margin:0 auto;padding:0 clamp(16px,3vw,40px);display:flex;align-items:center;gap:18px}
@@ -11,7 +14,7 @@
 .nv-a{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:8px 14px;border:0;border-radius:999px;background:none;font:inherit;font-size:15.5px;font-weight:600;line-height:1.2;letter-spacing:0;color:#13284A;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s}
 .nv-a:hover{background:#EEF2F8;color:#13284A}
 .nv-a:focus-visible,.nv-d:focus-visible,.nv .burger:focus-visible,.nv .lang-sw button:focus-visible{outline:2.5px solid #FF5436;outline-offset:2px}
-.nv-a[aria-current="page"],.nv-grp.aktif>.nv-t{background:#13284A;color:#fff}
+.nv-a[aria-current],.nv-grp.aktif>.nv-t{background:#13284A;color:#fff}
 
 /* tanda Jabar Open 2026: asterisk oranye dan logo kecil */
 .nv-jt{display:inline-flex;align-items:center;gap:4px;flex:none}
@@ -29,10 +32,15 @@
   opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-10px) scale(.94);transform-origin:50% 0;transition:opacity .26s ease,transform .5s cubic-bezier(.16,1,.3,1),visibility 0s .5s}
 .nv-drop::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
 .nv-grp.buka .nv-drop{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);transition-delay:0s}
-.nv-drop-in{display:grid;grid-template-columns:repeat(2,auto);gap:2px 6px}
-.nv-d{display:flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:14px;font-size:15.5px;font-weight:500;line-height:1.2;color:#13284A;text-decoration:none;white-space:nowrap;transition:background .25s}
-.nv-d:hover{background:#EEF2F8;color:#13284A}
-.nv-d[aria-current="page"]{color:#FF5436}
+.nv-drop-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nv-d{display:flex;align-items:center;gap:11px;min-height:52px;padding:7px 18px 7px 8px;border:1px solid #E3E8F1;border-radius:16px;background:#F6F8FB;font-size:15.5px;font-weight:600;line-height:1.2;color:#13284A;text-decoration:none;white-space:nowrap;transition:background .25s,border-color .25s,color .25s,transform .35s cubic-bezier(.16,1,.3,1)}
+.nv-i{flex:none;box-sizing:content-box;width:20px;height:20px;padding:8px;border-radius:50%;background:#fff;color:#13284A;box-shadow:0 1px 2px rgba(19,40,74,.12)}
+.nv-d:hover{background:#13284A;border-color:#13284A;color:#fff}
+.nv-d:active{transform:scale(.97)}
+.nv-d[aria-current]{border-color:#13284A;background:#fff}
+.nv-d[aria-current]:hover{background:#13284A}
+.nv-d[aria-current] .nv-i{background:#13284A;color:#fff}
+.nv-d[aria-current]:hover .nv-i{background:#fff;color:#13284A}
 
 .nv-right{flex:none;display:flex;align-items:center;gap:10px}
 .nv .lang-sw{display:inline-flex;padding:2px;border:1px solid #D5DCE8;border-radius:999px;background:#fff}
@@ -56,9 +64,13 @@
   .nv-menu{position:absolute;left:0;right:0;top:100%;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start;padding:4px clamp(16px,3vw,40px) 22px;background:#fff;border-bottom:1px solid #E1E6EF;box-shadow:0 30px 40px -30px rgba(19,40,74,.4);max-height:calc(100dvh - var(--navh));overflow:auto;overscroll-behavior:contain;
     opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-12px);transform-origin:50% 0;transition:opacity .24s ease,transform .45s cubic-bezier(.16,1,.3,1),visibility 0s .45s}
   .nv-menu.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
-  .nv-a,.nv-d{width:100%;min-height:52px;padding:13px 2px;border-radius:0;border-bottom:1px solid #E1E6EF;font-size:17px;white-space:normal}
-  .nv-a:hover,.nv-d:hover{background:none}
-  .nv-a[aria-current="page"]{background:none;color:#FF5436}
+  .nv-a,.nv-d{width:100%;min-height:52px;padding:13px 2px;border:0;border-radius:0;border-bottom:1px solid #E1E6EF;background:none;font-size:17px;font-weight:600;white-space:normal}
+  .nv-a:hover,.nv-d:hover,.nv-d[aria-current],.nv-d[aria-current]:hover{background:none;color:#13284A}
+  .nv-d[aria-current],.nv-d[aria-current]:hover{color:#FF5436}
+  .nv-d{font-weight:500}
+  .nv-i,.nv-d[aria-current] .nv-i,.nv-d[aria-current]:hover .nv-i{width:20px;height:20px;padding:0;border-radius:0;background:none;box-shadow:none;color:#6B7A95}
+  .nv-d:active{transform:none}
+  .nv-a[aria-current]{background:none;color:#FF5436}
   .nv-grp{grid-column:1/-1;order:9}
   .nv-grp>.nv-t,.nv-grp.aktif>.nv-t{pointer-events:none;background:none;color:#13284A;font-weight:800;padding-top:22px;border-bottom:0;min-height:0}
   .nv-grp.aktif>.nv-t .nv-jt .w{display:block}.nv-grp.aktif>.nv-t .nv-jt .p{display:none}

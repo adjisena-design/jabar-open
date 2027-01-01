@@ -74,7 +74,18 @@ MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'h
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
 MENU_KANAN = [('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101f"
+NAV_V = "0101g"
+# ikon umum untuk tiap butir laci Jabar Open 2026 (garis, 24x24)
+NAV_IK = {
+    'kilas': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
+    'hasil': '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    'kartu': '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 15.8c.6-1.4 1.7-1.9 3-1.9s2.4.5 3 1.9M14.5 10h4M14.5 14h3"/>',
+    'atlet': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6 8-6s8 2.1 8 6"/>',
+    'verifikasi': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14.5l2 2 4-4"/>',
+    'momen': '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+    'arsip': '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+    'faq': '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8M12 17h.01"/>',
+}
 
 def nav_html(mode, aktif=''):
     """mode: 'beranda' (tautan bagian tetap #...), 'berita' (satu folder lebih dalam), 'js' (awalan %B% diisi saat halaman dibuka)."""
@@ -86,11 +97,14 @@ def nav_html(mode, aktif=''):
     def cur(k): return ' aria-current="page"' if k == aktif else ''
     def a(k, h, idn, en, cls='nv-a'):
         return '<a class="%s" data-k="%s" href="%s"%s%s>%s</a>' % (cls, k, ke(h), cur(k), '' if idn == en else ' data-en="%s"' % e(en), idn)
+    def d(k, h, idn, en):
+        ik = '<svg class="nv-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % NAV_IK[k]
+        return '<a class="nv-d" data-k="%s" href="%s"%s>%s<span%s>%s</span></a>' % (k, ke(h), cur(k), ik, '' if idn == en else ' data-en="%s"' % e(en), idn)
     tanda = ('<span class="nv-jt" aria-hidden="true">' + _AST.replace(' class="ast"', '')
              + '<img class="w" src="%sassets/img/brand/jabar-open.webp" alt="" width="360" height="246"><img class="p" src="%sassets/img/brand/jabar-open-white.webp" alt="" width="600" height="409"></span>' % (B, B))
     laci = ('<div class="nv-grp"><button class="nv-a nv-t" type="button" aria-expanded="false" aria-controls="nv-jo"><span>Jabar Open 2026</span>' + tanda
             + '<svg class="nv-c" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-            + '<div class="nv-drop" id="nv-jo"><div class="nv-drop-in">' + ''.join(a(*m, cls='nv-d') for m in MENU_JO) + '</div></div></div>')
+            + '<div class="nv-drop" id="nv-jo"><div class="nv-drop-in">' + ''.join(d(*m) for m in MENU_JO) + '</div></div></div>')
     return ('<header class="nv" id="nav"><div class="nv-in">'
             + '<a class="nv-logo" href="%s" aria-label="Gimnastik Indonesia Jawa Barat"><img src="%sassets/img/brand/gi-jabar.webp" alt="Gimnastik Indonesia Jawa Barat" width="520" height="248"></a>' % (ke('#top'), B)
             + '<nav class="nv-menu" id="nav-links" aria-label="Menu utama">' + ''.join(a(*m) for m in MENU_KIRI) + laci + ''.join(a(*m) for m in MENU_KANAN) + '</nav>'
@@ -176,16 +190,14 @@ head = f'''<!doctype html>
 <meta property="og:image" content="https://gimnastikjabaropen2026.com/assets/img/og.jpg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/img/gi/ikon/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/gi/ikon/apple-touch-icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="preload" as="image" href="assets/img/gi/hero-2027.webp" media="(min-aspect-ratio:1/1)">
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101f">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101g">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -610,7 +622,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101f"></script>
+<script src="assets/js/gi-2027.js?v=0101g"></script>
 </body>
 </html>
 '''
@@ -677,12 +689,11 @@ def hal_berita(judul, isi, aktif=''):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{judul} · Gimnastik Indonesia (GI) Jawa Barat</title>
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="../assets/img/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="../assets/img/gi/ikon/favicon.png">
+<link rel="apple-touch-icon" href="../assets/img/gi/ikon/apple-touch-icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101f">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101g">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -694,7 +705,7 @@ def hal_berita(judul, isi, aktif=''):
   <span>© 2027 Gimnastik Indonesia (GI) Jawa Barat</span>
   <span>{t('Ringkasan ditulis oleh GI Jawa Barat. Foto dan artikel asli milik media masing-masing.', 'Summaries are written by GI West Java. Photos and original articles belong to their outlets.')}</span>
 </div></footer>
-<script src="../assets/js/gi-berita.js?v=0101f"></script>
+<script src="../assets/js/gi-berita.js?v=0101g"></script>
 <script src="../assets/js/gi-nav.js?v={NAV_V}"></script>
 </body>
 </html>

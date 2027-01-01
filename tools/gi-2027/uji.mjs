@@ -11,10 +11,18 @@ const kode = process.env.GI_KODE; const out = process.argv[2]; const sub = proce
 if (!kode || !out) { console.error('GI_KODE dan folder keluaran wajib ada'); process.exit(1); }
 const ITER = 600000;
 const BARU = ['assets/css/gi-2027.css', 'assets/css/gi-nav.css', 'assets/css/gi-app.css', 'assets/css/hasil.css', 'assets/js/gi-2027.js', 'assets/js/gi-nav.js', 'assets/js/gi-berita.js', 'assets/js/common.js', 'assets/js/hasil.js', 'assets/js/terima-kasih.js', 'assets/doc/proposal-kemitraan-gi-jawa-barat.pdf', 'assets/video/hero-2027.mp4', 'assets/video/hero-2027-hp.mp4'];
-const DIRS = ['assets/img/gi'];
+const DIRS = ['assets/img/gi', 'assets/fonts'];
 const AKAR = ['hasil', 'status', 'startlist', 'atlet', 'faq', 'verifikasi', 'daftar', 'massal', 'susulan', 'pulih', 'musik', 'venue'];
 const HALAMAN = ['index.html', ...AKAR.map((n) => n + '.html'), ...fs.readdirSync('berita').filter((f) => f.endsWith('.html')).map((f) => 'berita/' + f)];
 const b64 = (u) => Buffer.from(u).toString('base64');
+// berkas yang dibutuhkan halaman sesudah dibuka: diambil bersamaan dengan isi terenkripsi, supaya langsung tampil
+function pramuat(html, nama) {
+  const ke = (h) => /^https?:/.test(h) || nama.startsWith('berita/') ? h : h.startsWith(sub + '/') ? h.slice(sub.length + 1) : '../' + h;
+  const o = [];
+  for (const m of html.matchAll(/<link rel="preload"[^>]*>/g)) o.push(m[0].replace(/href="([^"]*)"/, (x, h) => `href="${ke(h)}"`));
+  for (const m of html.matchAll(/<link rel="stylesheet" href="([^"]*)"/g)) o.push(`<link rel="preload" as="style" href="${ke(m[1])}">`);
+  return o.join('\n') + '\n';
+}
 
 function salin(src, dst) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
 function jalan(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? jalan(path.join(d, e.name)) : [path.join(d, e.name)]); }
@@ -28,13 +36,28 @@ function ubahJs(s) {
     .replaceAll("'assets/js/terima-kasih.js", `'${sub}/assets/js/terima-kasih.js`)
     .replaceAll("['index.html', 'nav_home']", `['${sub}/', 'nav_home']`).replaceAll("['index.html#momen'", `['${sub}/#momen'`).replaceAll("['berita/', 'nav_news']", `['${sub}/berita/', 'nav_news']`).replaceAll("['hasil.html', 'nav_results']", `['${sub}/hasil.html', 'nav_results']`)
     .replaceAll('${base}index.html#', '${base}' + sub + '/#').replaceAll('href="${base}index.html"', 'href="${base}' + sub + '/"')
-    .replaceAll("active === href ?", `active === href.replace('${sub}/', '') ?`);
+    .replaceAll("active === href ?", `active === href.replace('${sub}/', '') ?`)
+    .replaceAll('var PRA_RENDER = true;', 'var PRA_RENDER = false;');
 }
+const PRA_ISI = `
+;(function () {
+  var s = {};
+  function p(e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.origin !== location.origin || a.pathname.indexOf('/${sub}/') < 0 || a.pathname === location.pathname || !/(\\.html|\\/)$/.test(a.pathname)) return;
+    var m = /^(.*\\/)([^\\/]*)$/.exec(a.pathname), u = m[1] + 'isi-' + (m[2] || 'index.html').replace(/\\.html$/, '') + '.js';
+    if (s[u]) return; s[u] = 1;
+    var l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = u; document.head.appendChild(l);
+  }
+  document.addEventListener('pointerover', p, { passive: true }); document.addEventListener('touchstart', p, { passive: true });
+})();
+`;
 // halaman berita ada satu folder lebih dalam dan memakai alamat relatif, tanpa <base>
 function ubahBerita(s) {
   s = s.replace('<head>', '<head>\n<meta name="robots" content="noindex,nofollow,noarchive">');
   s = s.replaceAll('../assets/', '../../assets/');
   for (const f of BARU) s = s.replaceAll('../../' + f, '../' + f);
+  for (const d of DIRS) s = s.replaceAll('../../' + d + '/', '../' + d + '/');
   return s.replaceAll('href="../index.html#', 'href="../#').replaceAll('href="../index.html"', 'href="../"');
 }
 function ubahHtml(s, nama) {
@@ -54,7 +77,10 @@ const KUNCI = (judul) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>${judul}</title>
-<style>
+IKON
+<script>try{if(localStorage.getItem('gi-uji'))document.documentElement.className='ada'}catch(e){}</script>
+PRAMUAT<style>
+.ada form{display:none}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#13284A;font:17px/1.5 'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
 form[hidden]{display:none}form{width:min(360px,calc(100% - 40px));text-align:center}
 svg{width:54px;height:54px;margin-bottom:18px}
@@ -78,19 +104,19 @@ button:disabled{opacity:.6}
 <script src="isi-NAMA.js"></script>
 <script>
 (function () {
-  var D = window.GI_UJI, f = document.getElementById('f'), k = document.getElementById('k'), m = document.getElementById('m'), SS = 'gi-uji';
+  var D = window.GI_UJI, f = document.getElementById('f'), k = document.getElementById('k'), m = document.getElementById('m'), SS = 'gi-uji', H = document.documentElement;
   function u(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function buka(raw) {
     return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(D.iv) }, key, u(D.data)); })
-      .then(function (buf) { try { sessionStorage.setItem(SS, btoa(String.fromCharCode.apply(null, new Uint8Array(raw)))); } catch (e) {} var h = new TextDecoder().decode(buf); document.open(); document.write(h); document.close(); });
+      .then(function (buf) { try { localStorage.setItem(SS, btoa(String.fromCharCode.apply(null, new Uint8Array(raw)))); } catch (e) {} var h = new TextDecoder().decode(buf); document.open(); document.write(h); document.close(); });
   }
   function turunkan(kode) {
     return crypto.subtle.importKey('raw', new TextEncoder().encode(kode), 'PBKDF2', false, ['deriveBits'])
       .then(function (b) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: u(D.salt), iterations: D.iter }, b, 256); });
   }
-  var simpan = null; try { simpan = sessionStorage.getItem(SS); } catch (e) {}
+  var simpan = null; try { simpan = localStorage.getItem(SS); } catch (e) {}
   // kunci tersimpan: sembunyikan formulir, lalu buka setelah halaman selesai dimuat (menulis ulang dokumen sebelum 'load' membuat skrip halaman tidak jalan)
-  if (simpan) { f.hidden = true; var mulai = function () { setTimeout(function () { buka(u(simpan).buffer).catch(function () { try { sessionStorage.removeItem(SS); } catch (e) {} f.hidden = false; }); }, 0); };
+  if (simpan) { f.hidden = true; var mulai = function () { setTimeout(function () { buka(u(simpan).buffer).catch(function () { try { localStorage.removeItem(SS); } catch (e) {} f.hidden = false; H.className = ''; }); }, 0); };
     if (document.readyState === 'complete') mulai(); else addEventListener('load', mulai); }
   f.addEventListener('submit', function (e) {
     e.preventDefault(); var b = f.querySelector('button'); b.disabled = true; m.textContent = '';
@@ -112,8 +138,8 @@ for (const nama of HALAMAN) {
   const data = new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(html)));
   const n = path.basename(nama, '.html'); fs.mkdirSync(path.dirname(path.join(out, nama)), { recursive: true });
   fs.writeFileSync(path.join(path.dirname(path.join(out, nama)), `isi-${n}.js`), `window.GI_UJI=${JSON.stringify({ iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) })};\n`);
-  fs.writeFileSync(path.join(out, nama), KUNCI('Halaman uji · Gimnastik Indonesia (GI) Jawa Barat').replace('isi-NAMA.js', `isi-${n}.js`));
+  fs.writeFileSync(path.join(out, nama), KUNCI('Halaman uji · Gimnastik Indonesia (GI) Jawa Barat').replace('isi-NAMA.js', `isi-${n}.js`).replace('PRAMUAT', () => pramuat(html, nama)).replace('IKON', () => { const b = nama.startsWith('berita/') ? '../' : ''; return `<link rel="icon" type="image/png" href="${b}assets/img/gi/ikon/favicon.png">\n<link rel="apple-touch-icon" href="${b}assets/img/gi/ikon/apple-touch-icon.png">`; }));
 }
-for (const f of BARU) { if (f.endsWith('.js')) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), ubahJs(fs.readFileSync(f, 'utf8'))); } else salin(f, path.join(out, f)); }
+for (const f of BARU) { if (f.endsWith('.js')) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), ubahJs(fs.readFileSync(f, 'utf8')) + (f.endsWith('gi-nav.js') ? PRA_ISI : '')); } else salin(f, path.join(out, f)); }
 for (const d of DIRS) for (const f of jalan(d)) salin(f, path.join(out, f));
 console.log('selesai:', out, jalan(out).length, 'berkas');
