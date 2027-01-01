@@ -31,6 +31,7 @@
     h_rules_app: ['Medali per alat untuk peringkat 1–3, ditandai di samping nilai alat.', 'Apparatus medals for places 1–3, marked next to the apparatus score.'],
     h_rules_max2: ['Setiap atlet maksimal mendapat 2 medali alat, jadi medali bisa turun ke atlet berikutnya.', 'Each athlete can win at most 2 apparatus medals, so a medal may pass to the next athlete.'],
     h_team: ['Beregu {d} {l}', 'Team {d} {l}'],
+    h_rank_n: ['Peringkat {n}', 'Rank {n}'], h_n_members: ['{n} anggota', '{n} members'],
     h_team_note: ['Nilai tim adalah jumlah {k} nilai serba bisa terbaik dari anggotanya. Nilai yang dihitung ditebalkan.', 'The team score is the sum of the best {k} all-around scores among its members. Counted scores are in bold.'],
     h_hero: ['Hasil &amp; <em>perolehan medali.</em>', 'Results &amp; <em>medal table.</em>'], h_hero_alt: ['Pesenam putri menunjukkan kartu prestasi Jabar Open 2026 di ponsel', 'A gymnast showing her Jabar Open 2026 achievement card on a phone'],
     h_cele: ['Rayakan di Instagram', 'Celebrate on Instagram'], h_w_card: ['Medali dan nilai', 'Medals and scores'], h_w_grid: ['Untuk Add Yours', 'For Add Yours'],
@@ -64,7 +65,7 @@
   const DISCS = ['MAG', 'WAG', 'RG', 'AER'], LOGO = window.JO_KLUB_LOGO || {}, MED = ['emas', 'perak', 'perunggu'];
   let R = [], TR = [], K = 4;
   let tab = 'medals', pri = false, mdisc = '', mside = 'region', q = '', chip = '', club = '', want = '';
-  const open = new Set(), view = {}, full = {}, fest = {};   // status tiap kategori
+  const open = new Set(), tmOpen = new Set(), view = {}, full = {}, fest = {};   // status tiap kategori
   let ATH = new Map(), ENT = [];
 
   // ---------- alat bantu ----------
@@ -243,10 +244,12 @@
       const kata = new Set(r.club.toLowerCase().split(/\s+/)), sisa = r.name.split(/\s+/).filter((w) => !kata.has(w.toLowerCase())).join(' ');
       urut[r.club] = (urut[r.club] || 0) + 1; return sisa || t('h_tim') + ' ' + urut[r.club];
     };
-    return `<section class="hcat is-team"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="tiny muted hnote">${esc(t('h_team_note', { k: K }))}</p>
-      <div class="tms">${lv.results.map((r) => { const lb = label(r); return `<article class="tm">
-        <header><span class="tm-r"><span class="rank">${r.rank || '–'}</span>${r.trophy ? dot(MED[r.rank - 1]) : ''}</span>${logo(r.club, 'sm')}<span class="tm-n"><strong>${esc(r.club)}</strong>${lb ? `<small class="tm-l">${esc(lb)}</small>` : ''}</span><span class="tm-t"><small>${esc(t('h_total'))}</small><b class="num">${f3(r.total)}</b></span></header>
-        <ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></article>`; }).join('')}</div></section>`;
+    // kepala kartu selalu setinggi yang sama; daftar anggota terlipat dan dibuka lewat baris di bawahnya
+    return `<section class="hcat is-team"><div class="tmh"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="hnote">${esc(t('h_team_note', { k: K }))}</p></div>
+      <div class="tms">${lv.results.map((r, n) => { const lb = label(r), key = `${lv.discipline}-${lv.level}-${n}`.replace(/[^A-Za-z0-9-]+/g, '_'), on = tmOpen.has(key); return `<article class="tm${on ? ' buka' : ''}">
+        <header>${logo(r.club, 'md')}<span class="tm-n">${lb ? `<small class="tm-l">${esc(lb)}</small>` : ''}<strong>${esc(r.club)}</strong></span><span class="tm-t"><span class="tm-r">${r.trophy ? dot(MED[r.rank - 1]) : ''}<span>${r.rank ? esc(t('h_rank_n', { n: r.rank })) : '–'}</span></span><b class="num">${f3(r.total)}</b></span></header>
+        <button type="button" class="tm-x" aria-expanded="${on}" aria-controls="tm-${key}" data-tm="${key}"><span>${esc(t('h_n_members', { n: r.members.length }))}</span>${ic.chev}</button>
+        <div class="tm-d" id="tm-${key}"><ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></div></article>`; }).join('')}</div></section>`;
   }
   const catsHere = () => R.filter((c) => c.discipline === tab && (c.results.length || (c.dns || []).length));
   const catsShown = () => catsHere().filter((c) => (!chip || divLabel(c) === chip) && (!club || c.results.some((r) => r.club === club) || (c.dns || []).some((r) => r.club === club)));
@@ -326,6 +329,7 @@
     if ((b = g('[data-want]'))) { want = want === b.dataset.want ? '' : b.dataset.want; setWant(); if (want) { const i = app.querySelector('#hq'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center', behavior: STILL ? 'auto' : 'smooth' }); } return; }
     if ((b = g('[data-tab]'))) { tab = b.dataset.tab; chip = ''; club = ''; history.replaceState(history.state, '', '#' + tab); app.querySelectorAll('[data-tab]').forEach((z) => z.setAttribute('aria-selected', z === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); box(); return; }
     if ((b = g('[data-open]'))) { const s = window.getSelection && String(window.getSelection()); if (s && !e.target.closest('button')) return; push({ k: b.dataset.open, id: b.dataset.key, pri: q.length > 1 || (tab !== 'medals' && !stack.length) ? null : stack.length ? stack[stack.length - 1].pri : pri, disc: tab === 'medals' && !stack.length && !pri ? mdisc : '' }, b); return; }
+    if ((b = g('[data-tm]'))) { const k = b.dataset.tm, on = !tmOpen.has(k); if (on) tmOpen.add(k); else tmOpen.delete(k); b.closest('.tm').classList.toggle('buka', on); b.setAttribute('aria-expanded', String(on)); return; }
     if ((b = g('[data-toggle]'))) { const c = b.dataset.toggle; if (open.has(c)) open.delete(c); else open.add(c); redrawCat(c); const r = b.getBoundingClientRect(); if (r.top < 60) toCat(c); return; }
     if ((b = g('[data-full]'))) { const k = b.dataset.full, was = full[k]; full[k] = !was; const s = b.closest('.hcat'); if (s) { redrawCat(s.dataset.cat); if (was) toCat(s.dataset.cat); } else box(true); return; }
     if ((b = g('[data-fest]'))) { fest[b.dataset.fest] = fest[b.dataset.fest] === b.dataset.m ? '' : b.dataset.m; redrawCat(b.dataset.fest); return; }
@@ -463,7 +467,7 @@
     } catch (e) { app.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
     index(); render(); if (want && window.matchMedia('(hover:hover)').matches) app.querySelector('#hq').focus({ preventScroll: true }); JO.onLang(() => { render(); if (stack.length) paint(); });
     const up = document.createElement('button'); up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', t('h_top')); up.innerHTML = ic.chev; document.body.appendChild(up);
-    const st = () => up.classList.toggle('on', window.scrollY > 900); window.addEventListener('scroll', st, { passive: true }); st();
+    let y0 = window.scrollY; const st = () => { const y = window.scrollY, d = y - y0; if (Math.abs(d) < 6 && y > 900) return; y0 = y; up.classList.toggle('on', y > 900 && d < 0); }; window.addEventListener('scroll', st, { passive: true });
     const bar0 = document.querySelector('.topbar'); const hh = () => document.documentElement.style.setProperty('--tb', (bar0 ? bar0.offsetHeight : 66) + 'px'); hh(); window.addEventListener('resize', hh);
   }
   window.JO_HASIL = { tally: (k, o) => tally(k, o) };

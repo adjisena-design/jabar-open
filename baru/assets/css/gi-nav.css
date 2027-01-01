@@ -69,3 +69,6 @@
 }
 @media (max-width:380px){.nv-in{gap:10px}.nv-logo img{height:32px}}
 @media (prefers-reduced-motion:reduce){.nv,.nv-drop,.nv-menu,.nv-c,.nv .burger span,.nv .burger span::before,.nv .burger span::after{transition:none}}
+/* halaman tidak pernah bergeser ke samping: geser mendatar hanya milik baris yang memang dibuat untuk itu */
+html{overflow-x:hidden}
+body{overflow-x:clip}
