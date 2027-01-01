@@ -236,11 +236,9 @@
   }
   function teamSection(lv) {
     return `<section class="hcat is-team"><h2 class="hcat-tm">${esc(t('h_team', { d: dname(lv.discipline), l: lv.level }))}</h2><p class="tiny muted hnote">${esc(t('h_team_note', { k: K }))}</p>
-      <div class="tw"><table class="rt"><thead><tr><th class="c">${esc(t('h_rank'))}</th><th>${esc(t('h_team_name'))}</th><th>${esc(t('h_members'))}</th><th class="r">${esc(t('h_total'))}</th></tr></thead><tbody>
-      ${lv.results.map((r) => `<tr class="nohover"><td class="c rk"><span class="rank">${r.rank || '–'}</span>${r.trophy ? ' ' + dot(MED[r.rank - 1]) : ''}</td>
-        <td class="who"><span class="wh">${logo(r.club, 'sm')}<span><strong>${esc(r.name)}</strong><small>${esc(r.club)}</small></span></span></td>
-        <td class="small">${r.members.map((m) => `<button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button> <span class="num ${m.counted ? '' : 'muted'}">${m.total != null ? (m.counted ? '<strong>' + f3(m.total) + '</strong>' : f3(m.total)) : '–'}</span>`).join('<br>')}</td>
-        <td class="r num tot">${f3(r.total)}</td></tr>`).join('')}</tbody></table></div></section>`;
+      <div class="tms">${lv.results.map((r) => `<article class="tm">
+        <header><span class="tm-r"><span class="rank">${r.rank || '–'}</span>${r.trophy ? ' ' + dot(MED[r.rank - 1]) : ''}</span>${logo(r.club, 'sm')}<span class="tm-n"><strong>${esc(r.name)}</strong><small>${esc(r.club)}</small></span><span class="tm-t"><small>${esc(t('h_total'))}</small><b class="num">${f3(r.total)}</b></span></header>
+        <ul>${r.members.map((m) => `<li class="${m.counted ? '' : 'tak'}"><button type="button" class="nm" data-open="athlete" data-key="${esc(m.athlete_id)}">${esc(m.name)}</button><span class="num">${m.total != null ? f3(m.total) : '–'}</span></li>`).join('')}</ul></article>`).join('')}</div></section>`;
   }
   const catsHere = () => R.filter((c) => c.discipline === tab && (c.results.length || (c.dns || []).length));
   const catsShown = () => catsHere().filter((c) => (!chip || divLabel(c) === chip) && (!club || c.results.some((r) => r.club === club) || (c.dns || []).some((r) => r.club === club)));

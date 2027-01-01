@@ -61,6 +61,9 @@ def ikon(n, cls='ik'): return '<svg class="%s" viewBox="-.1 0 4.2 4.1" aria-hidd
 
 ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>'
 OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg>'
+_AST = '<svg class="ast" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6v12.8M2.5 4.8l11 6.4M13.5 4.8l-11 6.4" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg>'
+# tanda Jabar Open 2026: asterisk oranye dan logo kecil, tanpa keterangan
+AST = '<span class="jo-t" role="img" aria-label="Jabar Open 2026">' + _AST + '<img class="jt-w" src="assets/img/brand/jabar-open.webp" alt="" width="360" height="246" loading="lazy"><img class="jt-p" src="assets/img/brand/jabar-open-white.webp" alt="" width="600" height="409" loading="lazy"></span>'
 def chip(svg=ARROW): return '<i class="cp" aria-hidden="true">%s</i>' % svg
 
 # ---------- data Jabar Open 2026 (basis data, 31 Des 2026) ----------
@@ -711,14 +714,15 @@ hero = hero.replace('<section class="h27" id="top">', '<section class="h27 penuh
 cert = f'''
 <!-- ============ PENGUMUMAN SERTIFIKAT: bidang merah-oranye ============ -->
 <section class="sec layar cert27" id="pengumuman-sertifikat" aria-labelledby="ct-title">
-  <div class="c27-kp" aria-hidden="true">{''.join(tile1(n, '#FF6A4F', '#FF8A73') for n in ('seperempat', 'bulat', 'setengah', 'diagonal', 'lengkung', 'balok'))}</div>
+<svg class="c27-pita" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-40 610H960C1100 610 1150 500 1085 430C1020 362 908 408 926 500C942 586 1040 610 1150 610H1256A110 110 0 0 0 1366 500V150" fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><g fill="#fff">{''.join('<rect x="1356" y="54" width="20" height="36" transform="rotate(%d 1366 112)"/>' % (k * 45) for k in range(8))}</g></svg>
+  <div class="c27-kp" aria-hidden="true">{''.join(tile1(n, a, b) for n, a, b in (('seperempat', '#FF6A4F', '#FF8A73'), ('bulat', '#13284A', '#FF5436'), ('setengah', '#FF6A4F', '#FFE3DB'), ('diagonal', '#FF6A4F', '#FF8A73'), ('lengkung', '#FFE3DB', '#FF5436'), ('balok', '#FF6A4F', '#FF8A73'), ('bintang', '#13284A', '#E9C46F')))}</div>
   <div class="wrap c27-in">
     <div class="rv">
       <h2 class="h2" id="ct-title">{t('Sertifikat', 'Certificates')} <em data-en="cannot be downloaded yet.">belum dapat diunduh.</em></h2>
       <p class="lead"><span data-en="Jabar Open 2026 certificates are waiting to be issued by">Sertifikat Jabar Open 2026 sedang menunggu penerbitan dari</span> <b>Puspreska</b>. <span data-en="No date has been set. Once issued, they can be downloaded from the">Tanggalnya belum ditetapkan. Begitu terbit, sertifikat dapat diunduh dari halaman</span> <a href="hasil.html" data-en="Results">Hasil</a> <span data-en="page, and we will announce it here and on Instagram">dan kami umumkan di sini serta di Instagram</span> <b>@gimnastikjabar</b>.</p>
       <div class="btns"><a class="btn btn-putih" href="faq.html#sertifikat">{t('Baca di FAQ', 'Read the FAQ')}</a></div>
     </div>
-    <aside class="c27-cat rv d1">
+    <aside class="c27-cat rv d1">{tile1('seperempat', '#FFE3DB', '#FF5436', 'kp1 c27-sudut')}
       <figure><img src="assets/img/brand/puspresnas-lama.webp" alt="Logo lama Puspresnas: Kemendikdasmen, Pusat Prestasi Nasional" width="900" height="168" loading="lazy"><figcaption data-en="Old logo (Puspresnas)">Logo lama (Puspresnas)</figcaption></figure>
       <b data-en="Puspreska, formerly Puspresnas">Puspreska, dahulu Puspresnas</b>
       <p><b>Puspreska</b> <span data-en="(Centre for Achievement Development and Character Building) is the new name of">(Pusat Pengembangan Prestasi dan Pembinaan Karakter) adalah nama baru dari</span> <b>Puspresnas</b> <span data-en="(National Achievement Centre), Ministry of Primary and Secondary Education.">(Pusat Prestasi Nasional), Kementerian Pendidikan Dasar dan Menengah.</span></p>
@@ -757,7 +761,7 @@ def hrow(k, idn, en, n, c):
     ext = (' · ' + t('26 tim beregu', '26 teams')) if k == 'WAG' else ''
     return f'''<a class="hr" href="hasil.html#{k}"><span class="hr-ik">{ikon(IK[k])}</span><b data-en="{e(en)}">{idn}</b><span class="hr-n"><strong>{f"{n:,}".replace(",", ".")}</strong> {t('atlet', 'athletes')} · {c} {t('kategori', 'categories')}{ext}</span><span class="hr-go">{t('Lihat hasil', 'See results')}{chip()}</span></a>'''
 def pill(href, idn, en):
-    return '<a class="pl27" href="%s">%s</a>' % (href, t(idn, en))
+    return '<a class="pl27" href="%s">%s%s</a>' % (href, t(idn, en), AST)
 hub = f'''
 <!-- ============ JABAR OPEN 2026: hasil per disiplin ============ -->
 <section class="sec layar jo27" id="jabar-open">
@@ -776,11 +780,18 @@ hub = f'''
 '''
 
 # momen: latar navy, terus bergerak, satu layar
-hari = ''.join(f'''<a class="hari" href="{DRV}{fo}" target="_blank" rel="noopener"><small>{t('Hari', 'Day')} {h}</small><b data-en="{e(den.split("'")[0].replace('Men', 'Artistic').replace('Women', 'Artistic'))}">{did.split(' ')[0]}</b></a>''' for h, tid, ten, did, den, ft, fo in DAYS)
+hari = ''.join(f'''<a class="bh-h" href="{DRV}{fo}" target="_blank" rel="noopener"><small>{t('Hari', 'Day')} {h}</small><b data-en="{e(den.split("'")[0].replace('Men', 'Artistic').replace('Women', 'Artistic'))}">{did.split(' ')[0]}</b></a>''' for h, tid, ten, did, den, ft, fo in DAYS)
+_sub = 'Permintaan menurunkan foto'
+_isi = 'Halo Gimnastik Indonesia Jawa Barat,\n\nSaya meminta foto berikut diturunkan dari situs.\n\nNama atlet di foto: \nNama saya dan hubungan dengan atlet: \nNomor WhatsApp untuk verifikasi: \nLetak foto (bagian situs, hari ke berapa, atau tautan): \n\nTerima kasih.'
+_sub_en = 'Photo removal request'
+_isi_en = 'Hello Gimnastik Indonesia Jawa Barat,\n\nPlease remove the following photo from the site.\n\nAthlete in the photo: \nMy name and relation to the athlete: \nWhatsApp number for verification: \nWhere the photo appears (section, which day, or link): \n\nThank you.'
+from urllib.parse import quote as _q
+def _mailto(su, isi): return 'mailto:' + EMAIL + '?subject=' + _q(su) + '&body=' + _q(isi)
 momen = f'''
 <!-- ============ MOMEN: dinding foto miring yang terus bergerak ============ -->
 <section class="sec layar momen" id="momen">
   <span id="kenangan"></span><span id="dokumentasi"></span>
+  <div class="mo-latar" aria-hidden="true">{tile1('bulat', 'none', '#fff', 'kp1 mo-k k1')}{tile1('lengkung', 'none', '#fff', 'kp1 mo-k k2')}{tile1('bintang', 'none', '#fff', 'kp1 mo-k k3')}</div>
   <div class="wrap">
     <div class="sec-head rv">
       <h2 class="h2">{t('Momen yang', 'The moments that')} <em data-en="brought us here.">membawa kita ke sini.</em></h2>
@@ -790,14 +801,29 @@ momen = f'''
   <div class="mw" id="mw"><div class="mw-plane">{baris(0)}{baris(1)}{baris(2)}</div></div>
   <div class="wrap">
     <div class="m-kaki rv">
-      <a class="btn btn-putih" href="{DRV}1ongIx0DxuW69U7-p3AZ7FGPzO-t_r8qb" target="_blank" rel="noopener">{t('Buka semua foto', 'Open all photos')}</a>
-      <button class="btn btn-garis" type="button" data-turun="">{t('Minta foto diturunkan', 'Ask for a photo to be removed')}</button>
-      <div class="haris">{hari}</div>
+      <div class="bh" id="bh">
+        <a class="bh-semua" href="{DRV}1ongIx0DxuW69U7-p3AZ7FGPzO-t_r8qb" target="_blank" rel="noopener">{t('Buka semua foto', 'Open all photos')}{AST}</a>
+        <button class="bh-plus" type="button" aria-expanded="false" aria-controls="bh-hari" aria-label="Pilih per hari" data-en-label="Choose a day"><i aria-hidden="true"></i></button>
+        <div class="bh-hari" id="bh-hari">{hari}</div>
+      </div>
+      <p class="m-cat"><span data-en="Not comfortable with your photo being shown?">Tidak nyaman fotomu ditampilkan?</span> <a data-turun href="{_mailto(_sub, _isi)}" data-href-en="{_mailto(_sub_en, _isi_en)}" data-href-id="{_mailto(_sub, _isi)}" data-en="Ask us to take it down">Minta foto diturunkan</a></p>
     </div>
   </div>
 </section>
 '''
 tk = tk.replace('class="sec tk"', 'class="sec layar tk"')
+_a, _b = tk.index('<div class="peek">'), tk.index('</div>\n    </div>\n    <details class="more tk-semua">')
+tk = tk[:_a] + f'''<div class="tk-dua">
+        <figure class="tk-f"><div class="peek">
+          <img class="zoomable" data-k="1" src="assets/img/terima-kasih/slide_02_T.webp?v=q" alt="Slide huruf T" width="540" height="720" loading="lazy">
+          <img class="zoomable" data-k="0" src="assets/img/terima-kasih/slide_01_cover.webp?v=q" alt="Sampul THANK YOU" width="540" height="720" loading="lazy">
+        </div><figcaption><b data-en="Thank-you card">Kartu terima kasih</b><small data-en="Find your name on the left.">Cari namamu di kolom pencarian.</small></figcaption></figure>
+        <figure class="tk-f"><a class="tk-kp" href="hasil.html#kartu"><img src="assets/img/hasil/contoh-kartu.webp" alt="Contoh kartu prestasi: medali, nama atlet, dan nilai" width="540" height="960" loading="lazy"></a>
+        <figcaption><b data-en="Achievement card">Kartu prestasi</b><small data-en="Your medals and scores on one card.">Medali dan nilaimu dalam satu kartu.</small><a class="tk-go" href="hasil.html#kartu">{t('Buat kartu prestasi', 'Make an achievement card')}{AST}</a></figcaption></figure>
+      ''' + tk[_b:]
+tk = tk.replace('<em data-en="one Jabar Open.">satu Jabar Open.</em></h2>', '<em data-en="one Jabar Open.">satu Jabar Open.</em>&#8288;' + AST + '</h2>')
+tk = tk.replace('<span data-en="Find your name, then save your thank-you card for Instagram Stories.">Cari namamu, lalu simpan kartu terima kasihmu untuk Cerita Instagram.</span>', '<span data-en="Find your name and save your thank-you card, or make an achievement card with your medals and scores.">Cari namamu dan simpan kartu terima kasihmu, atau buat kartu prestasi berisi medali dan nilaimu.</span>')
+assert 'tk-dua' in tk and 'Buat kartu prestasi' in tk
 
 # jeda: satu kalimat dan satu pita panjang, dari kiri, satu lingkaran, naik ke bintang
 _lengan = ''.join('<rect x="1169" y="60" width="22" height="57.6" transform="rotate(%d 1180 150)"/>' % (k * 45) for k in range(8))
@@ -920,6 +946,9 @@ def bersih(x):
     x = re.sub(r'\s*<p class="eyebrow"[^>]*>.*?</p>', '', x)
     return x
 tentang = bersih(tentang)
+hero = hero.replace('<span>Jabar Open 2026</span>{0}'.format(chip()), '<span>Jabar Open 2026</span>' + AST + chip())
+assert hero.count('class="jo-t"') == 1
+arsip = arsip.replace('Jabar Open 2026.</em></h2>', 'Jabar Open 2026.</em>&#8288;' + AST + '</h2>')
 html = head + hero + cert + disiplin + hub + tk + momen + jeda + '\n' + tentang + '\n' + berita + potensi + mitra + kontak + arsip + footer
 for bad in ('deco/', 'juri.html', 'paket Gold', 'penutupan-awal', 'zoom.us', 'btn-gold', 'h27-kick', 'class="eyebrow"', 'class="no"'):
     assert bad not in html, bad

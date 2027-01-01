@@ -160,7 +160,16 @@
   });
 
   // ---------- permintaan menurunkan foto ----------
-  $$('[data-turun]').forEach((b) => b.addEventListener('click', () => bukaTurun(b, '')));
+  // tautan surel siap kirim; tombol di penampil foto tetap membuka formulir
+  const suratTurun = () => $$('a[data-turun]').forEach((a) => { a.href = en() ? a.dataset.hrefEn : a.dataset.hrefId; });
+  suratTurun(); document.addEventListener('gi-bahasa', suratTurun);
+  $$('button[data-turun]').forEach((b) => b.addEventListener('click', () => bukaTurun(b, '')));
+  const bh = $('#bh');
+  if (bh) {
+    const bp = $('.bh-plus', bh);
+    bp.addEventListener('click', () => { const o = bh.classList.toggle('buka'); bp.setAttribute('aria-expanded', String(o)); });
+    const lab = () => bp.setAttribute('aria-label', en() ? bp.dataset.enLabel : 'Pilih per hari'); lab(); document.addEventListener('gi-bahasa', lab);
+  }
   if (tf) {
     const P = {
       id: { req: 'Mohon isi nama, nomor WhatsApp, dan foto yang dimaksud.', net: 'Belum terkirim. Periksa sambungan internet lalu coba lagi.', ok: 'Permintaan diterima. Kami periksa dan kabari lewat WhatsApp.' },
