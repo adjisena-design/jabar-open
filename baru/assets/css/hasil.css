@@ -1,5 +1,5 @@
 /* Jabar Open 2026 — hasil interaktif */
-:root{--tb:66px}
+:root{--tb:var(--navh,66px)}
 .ic{width:16px;height:16px;flex:none}
 html.dlg-on{overflow:hidden}
 .hnote{margin:0 0 12px}
