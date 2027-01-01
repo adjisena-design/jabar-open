@@ -5,7 +5,7 @@
     python3 tools/domain-switch/apply.py email
 
 Aman diulang. Bila cabang beranda baru (gi-jabar-2027) digabung, jalankan lagi:
-generator berandanya (tools/hero-2027) ikut diganti, lalu index.html dibuat ulang.
+generator berandanya (tools/gi-2027) ikut diganti, lalu index.html dibuat ulang.
 SQL lama yang bersifat catatan (setup.sql, seed, migrasi, patch) sengaja tidak diubah.
 """
 import re
@@ -21,8 +21,8 @@ DB = ['supabase/src/30_email.sql', 'supabase/kerangka-2027/kerangka.sql', 'supab
 
 
 def site_files():
-    names = subprocess.check_output(['git', 'ls-files', '*.html', 'assets/js/*.js', 'tools/hero-2027/*'], cwd=R, text=True).split('\n')
-    return [R / n for n in names if n.endswith(('.html', '.js', '.py')) and '/vendor/' not in n]
+    names = subprocess.check_output(['git', 'ls-files', '*.html', 'assets/js/*.js', 'tools/hero-2027/*', 'tools/gi-2027/*'], cwd=R, text=True).split('\n')
+    return [R / n for n in names if n.endswith(('.html', '.js', '.py')) and '/vendor/' not in n and not n.startswith('baru/')]
 
 
 def swap(paths, old, new):
@@ -56,8 +56,10 @@ def main(what):
     else:
         sys.exit(__doc__)
     bump(changed)
-    if (R / 'tools/hero-2027/merge.py').exists():
-        subprocess.check_call([sys.executable, 'tools/hero-2027/merge.py'], cwd=R)
+    for gen in ('tools/gi-2027/build.py', 'tools/hero-2027/merge.py'):
+        if (R / gen).exists():
+            subprocess.check_call([sys.executable, gen], cwd=R)
+            break
     for p in changed:
         print(p.relative_to(R))
 
