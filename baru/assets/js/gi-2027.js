@@ -53,6 +53,39 @@
     pv.addEventListener('click', () => pv.classList.toggle('henti'));
   }
 
+  // ---------- spanduk di bawah pembuka: berganti pada selang tetap, tombol berikutnya, dan geser di layar sentuh ----------
+  const sp = $('#keping.sp28');
+  if (sp) {
+    const ss = $$('.sp', sp), fg = $$('.sp-f', sp), bs = $$('.sp-bar i', sp), nx = $('.sp-next', sp);
+    let k = 0;
+    const ke = (n) => {
+      k = (n + ss.length) % ss.length;
+      ss.forEach((x, i) => x.classList.toggle('on', i === k));
+      fg.forEach((x, i) => x.classList.toggle('on', i === k));
+      bs.forEach((x) => x.classList.remove('on'));
+      void sp.offsetWidth; bs[k].classList.add('on');
+    };
+    // selang mengikuti garis kemajuan: saat garis penuh, kabar berganti; garis berhenti saat disentuh, difokus, atau di luar layar
+    sp.addEventListener('animationend', (e) => { if (e.animationName === 'sp-isi') ke(k + 1); });
+    nx.addEventListener('click', () => ke(k + 1));
+    if (matchMedia('(hover:hover)').matches) {
+      sp.addEventListener('mouseenter', () => sp.classList.add('henti'));
+      sp.addEventListener('mouseleave', () => { if (!sp.querySelector(':focus-visible')) sp.classList.remove('henti'); });
+    }
+    sp.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) sp.classList.add('henti'); });
+    sp.addEventListener('focusout', (e) => { if (!sp.contains(e.relatedTarget) && !sp.matches(':hover')) sp.classList.remove('henti'); });
+    let x0 = null, y0 = 0;
+    sp.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; sp.classList.add('henti'); }, { passive: true });
+    sp.addEventListener('touchend', (e) => {
+      sp.classList.remove('henti'); if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(dy)) ke(k + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    const f2 = $('.sp-f.f2', sp);
+    const lab = () => { nx.setAttribute('aria-label', en() ? nx.dataset.enLabel : 'Kabar berikutnya'); if (f2) f2.dataset.il = en() ? 'Illustration' : 'Ilustrasi'; };
+    lab(); document.addEventListener('gi-bahasa', lab);
+  }
+
   // ---------- angka odometer: tiap digit bergulir ke tempatnya ----------
   function pasang(el) {
     if (el._teks) { el.textContent = fmt(el.dataset.n); return; }
