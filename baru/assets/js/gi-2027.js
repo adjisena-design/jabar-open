@@ -81,8 +81,7 @@
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
       if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(dy)) ke(k + (dx < 0 ? 1 : -1));
     }, { passive: true });
-    const f2 = $('.sp-f.f2', sp);
-    const lab = () => { nx.setAttribute('aria-label', en() ? nx.dataset.enLabel : 'Kabar berikutnya'); if (f2) f2.dataset.il = en() ? 'Illustration' : 'Ilustrasi'; };
+    const lab = () => { nx.setAttribute('aria-label', en() ? nx.dataset.enLabel : 'Kabar berikutnya'); };
     lab(); document.addEventListener('gi-bahasa', lab);
   }
 
@@ -127,6 +126,16 @@
     $$('.dc.buka').forEach((x) => { x.classList.remove('buka'); $('.dc-tb', x).setAttribute('aria-expanded', 'false'); });
     k.classList.toggle('buka', buka); b.setAttribute('aria-expanded', String(buka));
   }));
+  // baris disiplin di ponsel: garis penunjuk mengikuti kartu yang sedang tampil
+  const rel = $('.dis27 .dcs'), grs = $$('.dc-bar i');
+  if (rel && grs.length) {
+    let tunggu = 0;
+    const tanda = () => { tunggu = 0; const ks = $$('.dc', rel); if (rel.scrollWidth <= rel.clientWidth + 4 || !ks.length) return;
+      const lg = ks.length > 1 ? ks[1].offsetLeft - ks[0].offsetLeft : 1, akhir = rel.scrollLeft >= rel.scrollWidth - rel.clientWidth - 6;
+      const n = akhir ? ks.length - 1 : Math.max(0, Math.min(ks.length - 1, Math.round(rel.scrollLeft / lg)));
+      grs.forEach((g, i) => g.classList.toggle('on', i === n)); };
+    rel.addEventListener('scroll', () => { if (!tunggu) tunggu = requestAnimationFrame(tanda); }, { passive: true });
+  }
   $$('a[data-fokus]').forEach((a) => a.addEventListener('click', (e) => { const f = document.getElementById(a.dataset.fokus); if (f) { e.preventDefault(); f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } }));
   $$('.dis27 .dc').forEach((k) => k.addEventListener('touchstart', () => { $$('.dc.warna').forEach((x) => x !== k && x.classList.remove('warna')); k.classList.add('warna'); }, { passive: true }));
 
@@ -201,7 +210,11 @@
   const bh = $('#bh');
   if (bh) {
     const bp = $('.bh-plus', bh);
-    bp.addEventListener('click', () => { const o = bh.classList.toggle('buka'); bp.setAttribute('aria-expanded', String(o)); });
+    const atur = (o) => { bh.classList.toggle('buka', o); bp.setAttribute('aria-expanded', String(o)); };
+    bp.addEventListener('click', () => atur(!bh.classList.contains('buka')));
+    // ketuk di luar atau Escape menutup kembali
+    document.addEventListener('click', (e) => { if (bh.classList.contains('buka') && !bh.contains(e.target)) atur(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bh.classList.contains('buka')) { atur(false); bp.focus(); } });
     const lab = () => bp.setAttribute('aria-label', en() ? bp.dataset.enLabel : 'Pilih per hari'); lab(); document.addEventListener('gi-bahasa', lab);
   }
   if (tf) {
