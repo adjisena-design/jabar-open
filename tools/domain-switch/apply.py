@@ -3,6 +3,9 @@
 
     python3 tools/domain-switch/apply.py domain
     python3 tools/domain-switch/apply.py email
+    python3 tools/domain-switch/patch_images.py    # alamat yang tercetak di dalam gambar
+    python3 tools/domain-switch/patch_pdfs.py      # PDF arsip 2026
+    python3 tools/domain-switch/check.py           # harus bersih sebelum digabung ke main
 
 Aman diulang. Bila cabang beranda baru (gi-jabar-2027) digabung, jalankan lagi:
 generator berandanya (tools/gi-2027) ikut diganti, lalu index.html dibuat ulang.
@@ -21,7 +24,7 @@ DB = ['supabase/src/30_email.sql', 'supabase/kerangka-2027/kerangka.sql', 'supab
 
 
 def site_files():
-    names = subprocess.check_output(['git', 'ls-files', '*.html', 'assets/js/*.js', 'tools/hero-2027/*', 'tools/gi-2027/*'], cwd=R, text=True).split('\n')
+    names = subprocess.check_output(['git', 'ls-files', '*.html', 'assets/js/*.js', 'tools/hero-2027/*', 'tools/gi-2027/*', 'tools/startlist-pdf/*', 'tools/live-demo-offline.py'], cwd=R, text=True).split('\n')
     return [R / n for n in names if n.endswith(('.html', '.js', '.py')) and '/vendor/' not in n and not n.startswith('baru/')]
 
 

@@ -14,6 +14,10 @@ update jo.faq_items
        a_en = replace(a_en, 'jabaropen2026@gmail.com', 'info@gimnastikjabar.or.id'), updated_at = now()
  where concat(a_id, a_en) like '%jabaropen2026@gmail.com%';
 
+-- Salinan siap pakai live view dan halaman publik masih memuat teks lama: paksa dibuat ulang.
+update jo.live_cache set at = '-infinity' where feed::text like '%gimnastikjabaropen2026.com%';
+update jo.pub_cache set at = '-infinity' where val::text ~ 'gimnastikjabaropen2026|jabaropen2026@';
+
 -- Hanya nilai cadangan yang berubah; nilai utama tetap dari pengaturan site_url.
 create or replace function jo.site_url() returns text
 language sql stable set search_path = '' as $$
