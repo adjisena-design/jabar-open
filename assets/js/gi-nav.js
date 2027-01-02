@@ -79,7 +79,8 @@
     // Bagian tanpa butir menu (jeda, tentang) tidak memindahkan pil: pil tetap di butir terakhir, jadi tidak bolak-balik.
     var PETA = { top: 'beranda', disiplin: 'disiplin', 'jabar-open': 'kilas', 'pengumuman-sertifikat': 'kilas', 'terima-kasih': 'kilas', momen: 'momen', arsip: 'arsip', napas: '', tentang: '', berita: 'berita', mitra: 'mitra', kontak: 'kontak' };
     var bagian = k === 'beranda' ? Object.keys(PETA).map(function (id) { return document.getElementById(id); }).filter(Boolean) : [];
-    var kunci = 0, batas = 0, tuju = null, antre = 0, calon = null, tCalon = 0;
+    var kunci = 0, batas = 0, tuju = null, antre = 0, calon = null, tCalon = 0, tGulir = 0;
+    function diam() { return performance.now() - tGulir > 220; }
     function lihat() {
       antre = 0;
       if (!bagian.length || kunci) return;
@@ -93,14 +94,17 @@
       calon = x; clearTimeout(tCalon); tCalon = setTimeout(function () { if (calon === x && !kunci) tandai(x); calon = null; }, 130);
     }
     // meluruskan posisi bila tinggi halaman di atasnya berubah (gambar atau huruf yang baru selesai dimuat)
+    // Hanya dipanggil setelah gulir diam: meluruskan di tengah gulir halus membuat halaman meloncat di akhir.
+    // Selisih kecil dirapikan seketika (tak terlihat); selisih besar digulir halus, bukan diloncati.
     function luruskan() {
       if (!tuju || !tuju.isConnected) return;
-      if (tuju.id === 'top') { if (window.scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' }); return; }
+      var cara = (GERAK && GERAK.diam) ? 'instant' : 'smooth';
+      if (tuju.id === 'top') { if (window.scrollY > 1) window.scrollTo({ top: 0, behavior: window.scrollY > 6 ? cara : 'instant' }); return; }
       var mau = h.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(tuju).scrollMarginTop) || 0);
       var d = tuju.getBoundingClientRect().top - mau;
       var sisa = root.scrollHeight - innerHeight - window.scrollY;
       if (d > 2 && sisa < 2) return;
-      if (Math.abs(d) > 2) window.scrollTo({ top: Math.max(0, window.scrollY + d), behavior: 'instant' });
+      if (Math.abs(d) > 2) window.scrollTo({ top: Math.max(0, window.scrollY + d), behavior: Math.abs(d) > 6 ? cara : 'instant' });
     }
     // selama gulir otomatis berjalan pil ditahan di tujuan; dilepas setelah gulir diam 160 md (paling lama 4 detik)
     function selesai() { if (!kunci) return; clearTimeout(kunci); clearTimeout(batas); kunci = 0; calon = null; clearTimeout(tCalon); luruskan(); lihat(); }
@@ -109,10 +113,10 @@
       tuju = el; calon = null; clearTimeout(tCalon);
       if (PETA[el.id]) tandai(PETA[el.id]);
       tahan(700); clearTimeout(batas); batas = setTimeout(selesai, 4000);
-      [1200, 2400, 3600].forEach(function (t) { setTimeout(function () { if (tuju === el && !kunci) luruskan(); }, t); });
+      [1200, 2400, 3600].forEach(function (t) { setTimeout(function () { if (tuju === el && !kunci && diam()) luruskan(); }, t); });
     }
     if (bagian.length) {
-      window.addEventListener('scroll', function () { if (kunci) tahan(160); }, { passive: true });
+      window.addEventListener('scroll', function () { tGulir = performance.now(); if (kunci) tahan(160); }, { passive: true });
       // begitu pengunjung menggulir sendiri, posisi tidak lagi diluruskan; pil tetap ditahan sampai gulir diam
       ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (n) { window.addEventListener(n, function (e) { if (n === 'mousedown' && h.contains(e.target)) return; if (n === 'keydown' && e.key === 'Enter') return; tuju = null; }, { passive: true }); });
       document.addEventListener('click', function (e) {
@@ -127,7 +131,7 @@
         if (!el) { lihat(); return; }
         tuju = el; if (PETA[el.id]) tandai(PETA[el.id]);
         tahan(400); batas = setTimeout(selesai, 4000);
-        [900, 1800, 3200].forEach(function (t) { setTimeout(function () { if (tuju === el) { luruskan(); if (!kunci) lihat(); } }, t); });
+        [1200, 2400, 3600].forEach(function (t) { setTimeout(function () { if (tuju === el && !kunci && diam()) { luruskan(); lihat(); } }, t); });
       };
       if (document.readyState === 'complete') datang(); else window.addEventListener('load', datang);
     }

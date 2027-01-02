@@ -336,7 +336,14 @@
     a.onload = () => { const b = document.createElement('script'); b.src = 'assets/js/terima-kasih.js?v=3112b'; document.body.appendChild(b); };
     document.body.appendChild(a);
   }
-  if (tk) { new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); muatTK(); } }, { rootMargin: '900px 0px' }).observe(tk); }
+  // Dimuat hanya setelah gulir berhenti di dekat bagian ini. Kalau dimuat saat halaman sedang digulir otomatis
+  // melewatinya (misalnya menuju Mitra), membangun seribu lebih nama membuat gulir tersendat.
+  if (tk) {
+    let dekat = false, tTK = 0;
+    const coba = () => { clearTimeout(tTK); if (dekat && !tkMuat) tTK = setTimeout(() => { if (dekat) { io.disconnect(); removeEventListener('scroll', coba); muatTK(); } }, 260); };
+    const io = new IntersectionObserver((e) => { dekat = e[0].isIntersecting; coba(); }, { rootMargin: '900px 0px' });
+    io.observe(tk); addEventListener('scroll', coba, { passive: true });
+  }
   if (location.hash === '#terima-kasih') muatTK();
   addEventListener('hashchange', () => { if (location.hash === '#terima-kasih') muatTK(); });
 
