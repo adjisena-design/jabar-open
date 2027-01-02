@@ -1,5 +1,5 @@
 """Gambar hiasan sertifikat Jabar Open (assets/img/cert-deco.png).
-Pakai: python3 tools/cert-deco/make.py S keluaran.png   (S = halus, yang dipakai; S0.6 = lebih samar; A, B, C = percobaan yang lebih ramai)
+Pakai: python3 tools/cert-deco/make.py S keluaran.png   (S0.6 = halus, yang dipakai 2 Jan 2027; S = sedikit lebih jelas; A, B, C = percobaan yang lebih ramai)
 Ukuran halaman A4 mendatar 297 x 210 mm; gambar ini menutup bidang putih 279 x 189,5 mm mulai (9; 11,5).
 Semua hiasan berada di luar daerah isi (logo, teks, tanda tangan, QR)."""
 import sys, random, math
