@@ -1089,10 +1089,10 @@ hub = hub[:_i] + '  ' + _pola_kl + '\n' + hub[_i:]
 _tab = f'<div class="kl-rel" aria-hidden="true"><span class="kl-tab">{_AST}<span data-en="Looking back · Jabar Open 2026">Kilas balik · Jabar Open 2026</span></span></div>'
 kilas = '\n<div class="kilas" id="kilas">\n' + _tab + hub + cert + tk + momen + arsip + '\n</div>\n'
 _pdf_lama = re.search(r'<a class="btn btn-ghost mt-pdf" href="[^"]*"[^>]*><span data-en="[^"]*">[^<]*</span>', mitra).group(0)
-mitra = mitra.replace(_pdf_lama, '<a class="btn btn-ghost mt-pdf" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf" target="_blank" rel="noopener"><span data-en="Partnership proposal (PDF, in Indonesian)">Proposal kemitraan (PDF)</span>')
+mitra = mitra.replace(_pdf_lama, '<a class="btn btn-ghost mt-pdf" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf?v=2" target="_blank" rel="noopener"><span data-en="Partnership proposal (PDF, in Indonesian)">Proposal kemitraan (PDF)</span>')
 # sampul proposal (halaman 1 PDF yang sama) sebagai gambar kecil di samping tombolnya; tautan kedua ini disembunyikan dari pembaca layar karena tombolnya sudah ada
 _pp = re.search(r'<a class="btn btn-ghost mt-pdf".*?</a>', mitra, re.S).group(0)
-mitra = mitra.replace(_pp, '<div class="pp-baris"><a class="pp-sampul" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="assets/img/gi/proposal-sampul.webp" width="520" height="736" alt="" loading="lazy" decoding="async"></a>' + _pp + '</div>')
+mitra = mitra.replace(_pp, '<div class="pp-baris"><a class="pp-sampul" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf?v=2" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="assets/img/gi/proposal-sampul.webp" width="520" height="736" alt="" loading="lazy" decoding="async"></a>' + _pp + '</div>')
 # ---------- spanduk di bawah pembuka: tiga kabar Jabar Open 2026 yang berganti pada selang tetap ----------
 _SP = [  # tujuan, judul id, judul en, ajakan id, ajakan en
     ('hasil.html#kartu', 'Medalimu, ceritamu.', 'Your medals, your story.', 'Buat kartu prestasi', 'Make an achievement card'),
