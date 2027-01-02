@@ -4,13 +4,13 @@
   const { t, esc } = JO;
   JO.addDict({
     f_title: ['Pertanyaan yang sering diajukan', 'Frequently asked questions'],
-    f_lead: ['Cari dengan kata kunci atau pilih kategori. Setiap pertanyaan punya tautan sendiri untuk dibagikan.', 'Search by keyword or pick a category. Every question has its own link to share.'],
+    f_lead: ['Tentang GI Jawa Barat, sertifikat, dan Puspreska. Pertanyaan Jabar Open 2026 tersimpan di arsip.', 'About GI West Java, certificates and Puspreska. Jabar Open 2026 questions are kept in the archive.'],
     f_empty: ['Daftar pertanyaan sedang disiapkan panitia. Sementara itu, hubungi kami lewat kontak di bawah.', 'The committee is preparing the questions. Meanwhile, reach us through the contacts below.'],
     f_help_t: ['Belum menemukan jawabannya?', 'Still need an answer?'],
-    f_mail_t: ['Pendaftaran dan pembayaran', 'Registration and payment'],
-    f_mail_d: ['Sertakan kode pendaftaran (JO26-…) agar cepat ditangani.', 'Include your registration code (JO26-…) for a faster reply.'],
-    f_ig: ['Pengumuman dan jadwal pertandingan dibagikan di Instagram lebih dulu.', 'Announcements and competition schedules appear on Instagram first.'],
-    f_wa: ['Narahubung per disiplin (WhatsApp)', 'Discipline contacts (WhatsApp)'],
+    f_mail_t: ['Email', 'Email'],
+    f_mail_d: ['Hasil, sertifikat, foto, atau kemitraan.', 'Results, certificates, photos or partnership.'],
+    f_ig: ['Pengumuman dibagikan di sini lebih dulu.', 'Announcements appear here first.'],
+    f_wa: ['Narahubung Jabar Open 2026 per disiplin (WhatsApp)', 'Jabar Open 2026 discipline contacts (WhatsApp)'],
     f_send: ['Kirim email', 'Send an email'],
     cp_mag: ['Artistik Putra', "Men's Artistic"], cp_wag: ['Artistik Putri', "Women's Artistic"], cp_rg: ['Ritmik', 'Rhythmic'], cp_aer: ['Aerobik', 'Aerobic'],
   });
@@ -27,17 +27,19 @@
         <div><p class="small muted" style="margin:0 0 2px">Instagram</p>
           <p style="margin:0"><a href="https://www.instagram.com/gimnastikjabar/" target="_blank" rel="noopener"><strong>@gimnastikjabar</strong></a></p>
           <p class="small" style="margin:4px 0 0">${esc(t('f_ig'))}</p></div>
-      </div>
-      <h3 style="margin:18px 0 6px;font-size:1rem">${esc(t('f_wa'))}</h3>
-      <ul class="faq-wa">${WA.map(([k, n, p]) => `<li><span class="small muted">${esc(t(k))}</span><span>${esc(n)}</span><a href="${waUrl(p)}" target="_blank" rel="noopener">${esc(p)}</a></li>`).join('')}</ul>`;
+      </div>`;
   }
+
+  // kontak WhatsApp per disiplin adalah narahubung kejuaraan 2026, jadi ikut di arsip
+  const kontak2026 = () => `<div class="faq-wa-box"><h3 class="faq-cat">${esc(t('f_wa'))}</h3>
+      <ul class="faq-wa">${WA.map(([k, n, p]) => `<li><span class="small muted">${esc(t(k))}</span><span>${esc(n)}</span><a href="${waUrl(p)}" target="_blank" rel="noopener">${esc(p)}</a></li>`).join('')}</ul></div>`;
 
   function init() {
     JO.header('faq.html'); JO.footer(); JO.applyI18n();
     help();
     const box = document.getElementById('faq-box');
     const w = window.JOFaq.mount(box, {
-      lang: JO.lang, mode: 'page',
+      lang: JO.lang, mode: 'page', arsipAkhir: kontak2026,
       onRender: (b) => { if (window.GIGerak) window.GIGerak.semuaRinci(b); },
       onReady: (has) => {
         if (has === false) box.innerHTML = `<p class="note info" style="margin:0">${esc(t('f_empty'))}</p>`;
