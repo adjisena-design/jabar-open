@@ -75,7 +75,7 @@ MENU_JO = [('kilas', '#jabar-open', 'Kilas balik', 'Looking back'), ('hasil', 'h
            ('verifikasi', 'verifikasi.html', 'Verifikasi sertifikat', 'Certificate check'), ('momen', '#momen', 'Momen', 'Moments'),
            ('arsip', '#arsip', 'Kategori dan biaya 2026', '2026 categories and fees'), ('faq', 'faq.html', 'FAQ', 'FAQ')]
 MENU_KANAN = [('berita', 'berita/', 'Berita', 'News'), ('mitra', '#mitra', 'Mitra', 'Partners'), ('kontak', '#kontak', 'Kontak', 'Contact')]
-NAV_V = "0101h"
+NAV_V = "0102k"
 # ikon umum untuk tiap butir laci Jabar Open 2026 (garis, 24x24)
 NAV_IK = {
     'kilas': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
@@ -198,7 +198,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0101h">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0102k">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -623,7 +623,7 @@ footer = f'''
 <script src="assets/js/faq-widget.js?v=1512b"></script>
 <script src="assets/js/landing.js?v=2412c"></script>
 <script src="assets/js/ticker.js?v=1511b"></script>
-<script src="assets/js/gi-2027.js?v=0101h"></script>
+<script src="assets/js/gi-2027.js?v=0102k"></script>
 </body>
 </html>
 '''
@@ -694,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="apple-touch-icon" href="../assets/img/gi/ikon/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0101h">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0102k">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -1090,6 +1090,9 @@ _tab = f'<div class="kl-rel" aria-hidden="true"><span class="kl-tab">{_AST}<span
 kilas = '\n<div class="kilas" id="kilas">\n' + _tab + hub + cert + tk + momen + arsip + '\n</div>\n'
 _pdf_lama = re.search(r'<a class="btn btn-ghost mt-pdf" href="[^"]*"[^>]*><span data-en="[^"]*">[^<]*</span>', mitra).group(0)
 mitra = mitra.replace(_pdf_lama, '<a class="btn btn-ghost mt-pdf" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf" target="_blank" rel="noopener"><span data-en="Partnership proposal (PDF, in Indonesian)">Proposal kemitraan (PDF)</span>')
+# sampul proposal (halaman 1 PDF yang sama) sebagai gambar kecil di samping tombolnya; tautan kedua ini disembunyikan dari pembaca layar karena tombolnya sudah ada
+_pp = re.search(r'<a class="btn btn-ghost mt-pdf".*?</a>', mitra, re.S).group(0)
+mitra = mitra.replace(_pp, '<div class="pp-baris"><a class="pp-sampul" href="assets/doc/proposal-kemitraan-gi-jawa-barat.pdf" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="assets/img/gi/proposal-sampul.webp" width="520" height="736" alt="" loading="lazy" decoding="async"></a>' + _pp + '</div>')
 # ---------- spanduk di bawah pembuka: tiga kabar Jabar Open 2026 yang berganti pada selang tetap ----------
 _SP = [  # tujuan, judul id, judul en, ajakan id, ajakan en
     ('hasil.html#kartu', 'Medalimu, ceritamu.', 'Your medals, your story.', 'Buat kartu prestasi', 'Make an achievement card'),
