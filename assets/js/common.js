@@ -458,6 +458,8 @@ async function rpcGuarded(fn, args, retried) {
     return doc;
   }
 
+  // Nama berkas logo Puspreska di assets/img/. Kosongkan ('') selama logonya belum diterima.
+  const CERT_PUSPRESKA = '';
   async function certificatePdf(c, docIn) {
     if (window.__joVendors) await window.__joVendors;
     const { jsPDF } = window.jspdf;
@@ -465,7 +467,9 @@ async function rpcGuarded(fn, args, retried) {
     if (docIn) doc.addPage('a4', 'landscape');
     const W = 297, H = 210;
     const [logo, gi, koni, fgi, deco] = await Promise.all(['logo-jabar-open.png', 'logo-gi-jabar-cert.png', 'logo-koni-jabar.png', 'logo-fgi.png', 'cert-deco.png']
-      .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=4')));
+      .map((f) => imgData(relRoot() + 'assets/img/' + f + '?v=5')));
+    // Logo Puspreska: tempatnya di tengah atas. Selama berkasnya (assets/img/logo-puspreska.png) belum ada, tempat itu kosong.
+    const pus = CERT_PUSPRESKA ? await imgData(relRoot() + 'assets/img/' + CERT_PUSPRESKA).catch(() => null) : null;
     doc.setFillColor(19, 40, 74); doc.rect(0, 0, W, H, 'F');
     doc.setFillColor(255, 255, 255); doc.rect(9, 9, W - 18, H - 18, 'F');
     doc.setFillColor(228, 200, 125); doc.rect(9, 9, W - 18, 2.5, 'F');
@@ -473,22 +477,39 @@ async function rpcGuarded(fn, args, retried) {
     doc.addImage(deco.data, 'PNG', 9, 11.5, W - 18, H - 20.5, 'jo-deco', 'FAST');
     // kiri: Jabar Open + GI Jawa Barat; kanan: KONI Jawa Barat + FGI pusat. Semua berpusat pada satu garis tengah.
     // Jabar Open & KONI sama tinggi; GI Jawa Barat & FGI sama lebar (logo resminya berbeda perbandingan).
-    const YC = 35, LH = 24, GAP = 7, GIH = 20, LOGOW = GIH * gi.w / gi.h;
+    const YC = 27, LH = 15, GAP = 5, GIH = 12.5, LOGOW = GIH * gi.w / gi.h;
     const put = (im, key, x, h) => { const w = h * im.w / im.h; doc.addImage(im.data, 'PNG', x, YC - h / 2, w, h, key, 'FAST'); return w; };
     let lx = 24; lx += put(logo, 'jo-logo', lx, LH) + GAP; put(gi, 'jo-gi', lx, GIH);
     const fh = LOGOW * fgi.h / fgi.w; const kw = LH * koni.w / koni.h;
     put(fgi, 'jo-fgi', W - 24 - LOGOW, fh); put(koni, 'jo-koni', W - 24 - LOGOW - GAP - kw, LH);
+    if (pus && pus.w) {   // muat dalam kotak 52 x 14 mm, di tengah, segaris dengan logo lain
+      const k = Math.min(52 / pus.w, 14 / pus.h), pw = pus.w * k, ph = pus.h * k;
+      doc.addImage(pus.data, 'PNG', W / 2 - pw / 2, YC - ph / 2, pw, ph, 'jo-pus', 'FAST');
+    }
+    // teks dikecilkan sampai muat; tidak pernah keluar dari lebar maxW
+    const fit = (txt, size, min, maxW) => { let z = size; doc.setFontSize(z); while (z > min && doc.getTextWidth(txt) > maxW) { z -= 0.5; doc.setFontSize(z); } return z; };
     const appFest = !!c.apparatus && c.discipline === 'RG' && !/junior/i.test(c.category || '');   // 17 Des 2026: Ritmik KU = festival 50/30/20, banyak emas, bukan Juara 1
     const winner = !!c.team || !!c.medal || !!c.mini || !!c.priangan_medal;
     doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(34);
-    doc.text('Sertifikat', W / 2, 62, { align: 'center' });
+    doc.text('Sertifikat', W / 2, 57, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.setTextColor(91, 107, 136);
-    doc.text(c.team ? 'Juara Beregu' : c.apparatus ? (appFest ? 'Medali Per Alat' : 'Juara Per Alat') : winner ? 'Pemenang' : 'Peserta', W / 2, 71, { align: 'center' });
-    doc.setFontSize(11); doc.text('diberikan kepada', W / 2, 84, { align: 'center' });
-    doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(28);
-    doc.text(c.name, W / 2, 98, { align: 'center' });
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(52, 71, 106);
-    doc.text(c.club || '', W / 2, 106, { align: 'center' });
+    doc.text(c.team ? 'Juara Beregu' : c.apparatus ? (appFest ? 'Medali Per Alat' : 'Juara Per Alat') : winner ? 'Pemenang' : 'Peserta', W / 2, 66, { align: 'center' });
+    doc.setFontSize(11); doc.text('diberikan kepada', W / 2, 79, { align: 'center' });
+    doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold');
+    // nama: 28 pt, dikecilkan sampai muat 190 mm; kalau di 18 pt masih terlalu lebar, dibagi dua baris
+    const NAME = String(c.name || '').trim(), NW = 190;
+    fit(NAME, 28, 18, NW);
+    if (doc.getTextWidth(NAME) <= NW) doc.text(NAME, W / 2, 93, { align: 'center' });
+    else {
+      const ws = NAME.split(/\s+/); let cut = 1, best = Infinity;
+      for (let i = 1; i < ws.length; i++) { const d = Math.abs(ws.slice(0, i).join(' ').length - ws.slice(i).join(' ').length); if (d < best) { best = d; cut = i; } }
+      const two = ws.length > 1 ? [ws.slice(0, cut).join(' '), ws.slice(cut).join(' ')] : [NAME];
+      const z = Math.min(...two.map((x) => fit(x, 18, 9, NW))); doc.setFontSize(z);
+      if (two.length === 1) doc.text(two[0], W / 2, 93, { align: 'center' });
+      else { doc.text(two[0], W / 2, 87.5, { align: 'center' }); doc.text(two[1], W / 2, 94.8, { align: 'center' }); }
+    }
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(52, 71, 106); fit(c.club || '', 12, 8, NW);
+    doc.text(c.club || '', W / 2, 101, { align: 'center' });
     let line;
     const mName = { emas: 'Medali Emas', perak: 'Medali Perak', perunggu: 'Medali Perunggu' };
     const mRank = { emas: 1, perak: 2, perunggu: 3 };
@@ -498,11 +519,12 @@ async function rpcGuarded(fn, args, retried) {
     else if (c.medal) line = `sebagai Juara ${c.rank} Serba Bisa (${mName[c.medal]})`;
     else if (c.mini) line = `meraih Peringkat ${c.rank} Serba Bisa`;
     else line = 'atas partisipasinya';
-    doc.setFontSize(14); doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold');
-    doc.text(line, W / 2, 119, { align: 'center' });
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(52, 71, 106);
-    doc.text(c.category, W / 2, 127, { align: 'center' });
-    let yy = 134;
+    doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); fit(line, 14, 9, NW);
+    doc.text(line, W / 2, 114, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(52, 71, 106); fit(c.category || '', 12, 8, NW);
+    doc.text(c.category || '', W / 2, 122, { align: 'center' });
+    doc.setFontSize(12);
+    let yy = 129;
     if (c.priangan_rank) {
       const pl = c.priangan_medal ? `Kategori Priangan: Juara ${c.priangan_rank} (${mName[c.priangan_medal]})` : `Kategori Priangan: peringkat ${c.priangan_rank}`;
       doc.setTextColor(138, 106, 31); doc.text(pl, W / 2, yy, { align: 'center' }); yy += 7;
@@ -521,7 +543,7 @@ async function rpcGuarded(fn, args, retried) {
           doc.addImage(im.data, 'PNG', xs[i] - sw / 2, 175 - sh, sw, sh, 'sig-' + i + '-' + s.sig.length, 'FAST');
         } catch (e) { /* tanda tangan gagal dimuat: lanjut tanpa gambar */ }
       }
-      doc.setDrawColor(201, 209, 224); doc.line(xs[i] - 40, 176, xs[i] + 40, 176);
+      doc.setDrawColor(201, 209, 224); doc.line(xs[i] - 34, 176, xs[i] + 34, 176);
       doc.setTextColor(19, 40, 74); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
       doc.text(s.name, xs[i], 182, { align: 'center' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(91, 107, 136);
