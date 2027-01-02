@@ -5722,7 +5722,7 @@ begin
     select * into c from jo.categories where id = en.category_id;
     select * into a from jo.athletes where id = ea.athlete_id;
     select * into s from jo.submissions where id = en.submission_id;
-    if not c.results_published or s.status <> 'lunas' then
+    if not c.results_published or s.status <> 'lunas' or en.status <> 'aktif' then
       return jsonb_build_object('type', 'certificate', 'valid', false);
     end if;
     select x into r from jsonb_array_elements(jo.category_results(c.id)) x where x->>'entry_id' = en.id::text;
@@ -9836,7 +9836,7 @@ AS $function$
         'result', case when cat.results_published and s.status = 'lunas' then (
             select r from jsonb_array_elements(jo.category_results(cat.id)) r
              where r->>'entry_id' = en.id::text limit 1) end,
-        'certificates', case when cat.results_published and s.status = 'lunas' and coalesce(jo.setting_bool('certificates_open'), false) then (
+        'certificates', case when cat.results_published and s.status = 'lunas' and en.status = 'aktif' and coalesce(jo.setting_bool('certificates_open'), false) then (
             select jsonb_agg(jsonb_build_object('athlete_id', ea.athlete_id, 'cert_code', ea.cert_code))
               from jo.entry_athletes ea where ea.entry_id = en.id) end
       ) order by cat.sort), '[]'::jsonb)
