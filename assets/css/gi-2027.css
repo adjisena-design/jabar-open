@@ -1458,3 +1458,14 @@ html{scroll-padding-top:calc(var(--navh) + 1px)}
 /* layar pendek: teks pengantar kemitraan memakai lebar penuh dan sampul sedikit lebih kecil, supaya seksi tetap satu layar */
 @media (min-width:1000px) and (min-height:600px) and (max-height:800px){.layar.mitra27 .lead{max-width:none}.layar.mitra27 .pp-sampul{width:clamp(84px,12.4vh,150px)}.layar.mitra27 .pp-baris{margin-top:clamp(10px,1.6vh,16px)}.layar.mitra27 .mt-angka{margin-top:clamp(10px,1.8vh,18px)}}
 @media (min-width:1000px) and (min-height:600px) and (max-height:760px){.layar.mitra27{padding-top:clamp(18px,3.5vh,56px);padding-bottom:clamp(18px,3.5vh,56px)}}
+/* ================= REVISI KESEBELAS (2 Jan 2027): bidang navy ala proposal PDF ================= */
+/* resep halaman 3 proposal: terang di tengah (#2B4A80), #1A3159 di 55%, #0E1F3C di tepi; keping senada memudar dari tepi */
+.momen{background:#13284A radial-gradient(ellipse 62% 62% at 50% 46%,#2B4A80 0,#1A3159 55%,#0E1F3C 100%)}
+.mo-pola7{position:absolute;right:0;top:0;display:block;width:min(40%,620px);height:100%;-webkit-mask-image:linear-gradient(270deg,#000 0,rgba(0,0,0,.85) 25%,transparent 100%);mask-image:linear-gradient(270deg,#000 0,rgba(0,0,0,.85) 25%,transparent 100%)}
+.momen::after{height:30%;background:linear-gradient(180deg,rgba(10,22,44,0),rgba(10,22,44,.5))}
+.momen .mf{box-shadow:0 26px 40px -18px rgba(5,12,28,.8),0 0 0 1px rgba(255,255,255,.08)}
+@media (max-width:999px){
+  .mo-pola7{top:0;right:0;width:100%;height:clamp(150px,42vw,260px);-webkit-mask-image:linear-gradient(200deg,#000 0,rgba(0,0,0,.8) 22%,transparent 62%);mask-image:linear-gradient(200deg,#000 0,rgba(0,0,0,.8) 22%,transparent 62%)}
+}
+/* kartu semboyan: terang di tengah seperti kotak navy besar di PDF, keping di kanan tetap */
+.gi27 .cause .motto{background:#13284A radial-gradient(ellipse 58% 150% at 40% 46%,#2B4A80 0,#1C3560 55%,#12264A 100%)}

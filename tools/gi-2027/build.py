@@ -198,7 +198,7 @@ head = f'''<!doctype html>
 <link rel="preload" as="image" href="assets/img/gi/hero-2027-hp.webp" media="(max-aspect-ratio:1/1)">
 <link rel="stylesheet" href="assets/css/landing.css?v=2412t">
 <link rel="stylesheet" href="assets/css/faq.css?v=1512b">
-<link rel="stylesheet" href="assets/css/gi-2027.css?v=0102k">
+<link rel="stylesheet" href="assets/css/gi-2027.css?v=0102n">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gi27">
@@ -694,7 +694,7 @@ def hal_berita(judul, isi, aktif=''):
 <link rel="apple-touch-icon" href="../assets/img/gi/ikon/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2">
 <link rel="stylesheet" href="../assets/css/landing.css?v=2412t">
-<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0102k">
+<link rel="stylesheet" href="../assets/css/gi-2027.css?v=0102n">
 <link rel="stylesheet" href="../assets/css/gi-nav.css?v={NAV_V}">
 </head>
 <body class="gi27 hal-berita">
@@ -1195,6 +1195,15 @@ tentang = tentang.replace('<div class="cause-head rv">', '<div class="cause-head
 _pola_tt = pola7(4, 3, 27, 'mt-pola7', warna=[('#1A3159', '#223C69'), ('#16294D', '#1F3863'), ('#1F3863', '#182E55')], aksen={(3, 0): ('#13284A', '#E9C46F')}, muat='xMaxYMin slice')
 tentang = re.sub(r'<span class="mt-pola" aria-hidden="true">.*?</span>', lambda m: _pola_tt, tentang, count=1, flags=re.S)
 assert 'mt-pola7' in tentang
+# revisi kesebelas (2 Jan 2027): bidang navy memakai resep halaman 3 proposal PDF: terang di tengah, keping senada memudar dari tepi
+GELAP7 = [('#1A3159', '#223C69'), ('#16294D', '#1F3863'), ('#1F3863', '#182E55')]
+_pola_mo = pola7(4, 6, 31, 'mo-pola7', warna=GELAP7, muat='xMaxYMin slice')
+assert kilas.count('<div class="mo-latar" aria-hidden="true">') == 1
+kilas = re.sub(r'(<div class="mo-latar" aria-hidden="true">).*?(</div>)', lambda m: m.group(1) + _pola_mo + m.group(2), kilas, count=1, flags=re.S)
+assert 'mo-pola7' in kilas and 'mo-k k1' not in kilas
+# keping yang sama sebagai berkas, untuk bidang navy kecil di halaman dalam (pita hari pada jadwal)
+_pola_berkas = pola7(8, 1, 44, 'x', warna=GELAP7).replace(' class="x"', ' xmlns="http://www.w3.org/2000/svg"').replace(' aria-hidden="true" focusable="false"', '')
+open('assets/img/gi/pola-navy.svg', 'w', encoding='utf-8').write(_pola_berkas)
 # berita: pita panjang di dasar bagian
 berita = _sisip(berita, re.search(r'<section class="[^"]*" id="berita">', berita).group(0), 'dk7',
     pita7('dk-br', '0 0 1440 200', 'M-30 120H360C430 120 470 150 540 150H820C872 150 896 122 884 96C870 64 822 70 820 106C818 138 866 150 914 150H1470',
